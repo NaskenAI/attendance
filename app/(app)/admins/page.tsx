@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { requireSuperAdmin, type Role } from "@/lib/auth";
 import { formatDate } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
+import { AdminTabs } from "./admin-tabs";
 import { DecisionForm, type Decision } from "./decision-form";
 
 export const metadata: Metadata = { title: "Admins" };
 
 const tabs = {
-  pending: { label: "Pending requests", roles: ["pending"], empty: "No requests are waiting." },
-  current: { label: "Current admins", roles: ["super_admin", "admin"], empty: "No admins yet." },
-  removed: { label: "Rejected and revoked", roles: ["rejected", "revoked"], empty: "Nobody has been rejected or revoked." },
-} satisfies Record<string, { label: string; roles: Role[]; empty: string }>;
+  pending: { roles: ["pending"], empty: "No requests are waiting." },
+  current: { roles: ["super_admin", "admin"], empty: "No admins yet." },
+  removed: { roles: ["rejected", "revoked"], empty: "Nobody has been rejected or revoked." },
+} satisfies Record<string, { roles: Role[]; empty: string }>;
 
 const optionsFor: Record<Role, Decision[]> = {
   super_admin: [],
@@ -45,18 +45,7 @@ export default async function AdminsPage({ searchParams }: PageProps<"/admins">)
   return (
     <>
       <h1 className="text-2xl font-bold">Admins</h1>
-      <nav aria-label="Admin lists" className="flex flex-wrap gap-2">
-        {Object.entries(tabs).map(([key, { label }]) => (
-          <Link
-            key={key}
-            href={`/admins?tab=${key}`}
-            aria-current={key === selected ? "page" : undefined}
-            className="flex min-h-11 items-center rounded-lg border border-line bg-surface px-3 aria-[current=page]:border-accent aria-[current=page]:font-bold aria-[current=page]:underline"
-          >
-            {label}
-          </Link>
-        ))}
-      </nav>
+      <AdminTabs current={selected} />
       {people.length === 0 ? (
         <p className="text-muted">{tabs[selected].empty}</p>
       ) : (

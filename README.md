@@ -4,27 +4,37 @@ A web app for taking class attendance, with Google sign-in and admin approval.
 
 **This repository is public.** Never commit secrets, keys, database dumps or real student data.
 
-**Status:** phase 1 of 5. Sign-in, admin approval and the database access rules are built. Classes and students, marking attendance, and reports follow.
+**Status:** phase 2 of 5. Sign-in, admin approval, classes, students and the audit log are built. Marking attendance and reports follow.
 
 ## How access works
 
 | Role | Can do |
 | --- | --- |
-| `super_admin` | Everything, including approving admins. One permanent account. |
+| `super_admin` | Everything, including approving admins, reading the audit log and permanently deleting students. One permanent account. |
 | `admin` | Manage every class, student and attendance record. |
 | `pending` | See a waiting page and edit their own access request. |
 | `rejected`, `revoked` | See a "not approved" page. |
 
 The rules are enforced in Postgres with Row Level Security, so they also hold for someone calling the Supabase API directly. Roles are read from the database on every request, so revoking an admin takes effect at once.
 
+## Adding many students
+
+Open **Students > Add many** and paste one student per line, or choose a CSV file of up to 500 students.
+
+- Lines can be `name` or `roll number, name`. Two columns copied from a spreadsheet also work.
+- If the first row has a **Name** heading, and optionally **Roll number**, the columns can be in any order and others are ignored.
+- The preview shows every row before anything is saved. Roll numbers already in the class are blocked, including those of archived students. Repeated names are left out unless you tick them.
+- Either every ticked row is added or none is.
+
 ## Run it on your computer
 
-You need Node.js 22 or later (CI uses 24) and Docker.
+You need Node.js 22.18 or later (CI uses 24) and Docker.
 
 1. Run `npm ci`.
 2. Run `npm run db:start`. It starts a local Supabase on ports 553xx and prints its URL and publishable key.
 3. Copy `.env.example` to `.env.local` and fill in those two values.
-4. Run `npm run dev` and open <http://localhost:3000>.
+4. Optional: run `npm run db:seed` to add a demo class with 30 made-up students. It writes only to the local database, and refuses to run in production or on Vercel.
+5. Run `npm run dev` and open <http://localhost:3000>.
 
 To sign in with Google locally, create `supabase/.env` with the two values described at the end of `.env.example`, using the "preview and local" OAuth client from step 2 below. Then run `npm run db:stop` and `npm run db:start`.
 
@@ -44,7 +54,7 @@ If tests fail with "Cannot find native binding", delete `node_modules` and run `
 
 ## Set up the hosted app
 
-You will have two Supabase projects. **Production** holds real data. **Preview** holds made-up data and serves every Vercel preview.
+You will have two Supabase projects. **Production** holds real data. **Preview** holds made-up data and serves every Vercel preview. The seed script does not run there, so add a test class through the app.
 
 ### 1. Supabase projects
 

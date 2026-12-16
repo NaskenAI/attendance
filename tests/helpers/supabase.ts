@@ -21,7 +21,7 @@ export const SUPER_ADMIN_EMAIL = "sandeshgv@nasken.ai";
 export type Role = Database["public"]["Enums"]["user_role"];
 
 /** Direct database access as the owner, for arranging data and checking results. */
-export const db = new pg.Pool({ connectionString: stack.DB_URL, max: 4 });
+export const db = new pg.Pool({ connectionString: stack.DB_URL, max: 4, allowExitOnIdle: true });
 
 export async function sql<T extends pg.QueryResultRow>(text: string, values: unknown[] = []) {
   return (await db.query<T>(text, values)).rows;

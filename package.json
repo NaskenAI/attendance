@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18"
   },
   "scripts": {
     "dev": "next dev",
@@ -16,7 +16,8 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "test:e2e": "playwright test",
-    "db:types": "supabase gen types typescript --local --schema public > lib/database.types.ts"
+    "db:types": "supabase gen types typescript --local --schema public > lib/database.types.ts",
+    "db:seed": "node scripts/seed.mts"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",

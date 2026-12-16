@@ -90,7 +90,7 @@ export function WeeklyChart({ weeks, threshold }: { weeks: ReportGroup[]; thresh
       </div>
       <p className="text-sm text-muted">
         {threshold !== undefined && `The dashed line is the project threshold, ${threshold}%. `}
-        {all.length === MAX_WEEKS && `Showing up to ${MAX_WEEKS} weeks; the Weekly table has them all.`}
+        {all.length === MAX_WEEKS && `Showing the latest ${MAX_WEEKS} weeks.`}
       </p>
     </figure>
   );

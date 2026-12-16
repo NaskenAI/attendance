@@ -19,11 +19,11 @@ export function uniqueCode() {
 export async function addEmployeeRow(
   projectId: string,
   name: string,
-  options: { code?: string; added?: string; archived?: string } = {},
+  options: { code?: string; added?: string; archived?: string; email?: string; start?: string } = {},
 ) {
   const [row] = await sql<{ id: string }>(
-    "insert into public.employees (project_id, full_name, employee_id, created_at) values ($1, $2, $3, $4) returning id",
-    [projectId, name, options.code ?? null, options.added ?? "2026-01-01T00:00:00Z"],
+    "insert into public.employees (project_id, full_name, employee_id, created_at, email, start_date) values ($1, $2, $3, $4, $5, $6) returning id",
+    [projectId, name, options.code ?? null, options.added ?? "2026-01-01T00:00:00Z", options.email ?? null, options.start ?? null],
   );
   if (options.archived) {
     await sql("update public.employees set status = 'archived' where id = $1", [row.id]);

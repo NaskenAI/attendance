@@ -12,18 +12,34 @@ A web app for recording who attends project meetings, with Google sign-in and ad
 | --- | --- |
 | `super_admin` | Everything, including approving admins, reading the audit log and permanently deleting employees. One permanent account. |
 | `admin` | Manage every project, employee, meeting and attendance record. |
-| `pending` | See a waiting page and edit their own access request. |
+| `employee` | See their own attendance and reports, and change their own name. Nothing else. |
+| `pending` | Ask to be added as an employee, or ask for admin access. |
 | `rejected`, `revoked` | See a "not approved" page. |
 
 The rules are enforced in Postgres with Row Level Security, so they also hold for someone calling the Supabase API directly. Roles are read from the database on every request, so revoking an admin takes effect at once.
+
+### Employees
+
+Employees sign in with Google too. There are two ways in:
+
+- **Added first:** put their Google email on their employee record, by hand or by CSV. The account is linked the first time they sign in, with no approval.
+- **Asking to join:** someone who is not recognised chooses **I'm an employee**, then enters their name and project. Any admin can correct and approve it under **Admins > Employee requests**. They start on the day they are approved, so earlier meetings do not count as missed. If they are already listed, add their email to that record instead of approving.
+
+Good to know:
+
+- Only an email that Google has verified counts. Changing it on the record, or archiving the employee, ends their access at the next request.
+- If the email belongs to an admin, admin access wins. If it belongs to a revoked admin, they stay revoked.
+- To make an employee an admin, remove the email from their employee record. They can then request admin access.
+- Employees have no direct access to any table. They use functions that return only their own data, because the tables also hold notes written by admins.
+- Anyone with a Google account can sign in and see the names of active projects, because the form has to list them.
 
 ## Adding many employees
 
 Open **Employees > Add many** and paste one employee per line, or choose a CSV file of up to 500 employees.
 
-- Lines can be `name` or `employee ID, name`. Two columns copied from a spreadsheet also work.
-- If the first row has a **Name** heading, and optionally **Employee ID**, the columns can be in any order and others are ignored.
-- The preview shows every row before anything is saved. Employee IDs already used in any project are blocked, including those of archived employees. Names already used in any project are left out unless you tick them.
+- Lines can be `name` or `employee ID, name`, with an optional email at the end. Columns copied from a spreadsheet also work.
+- If the first row has a **Name** heading, and optionally **Employee ID** and **Email**, the columns can be in any order and others are ignored.
+- The preview shows every row before anything is saved. Employee IDs already used in any project are blocked, including those of archived employees. So are emails of active employees. Names already used in any project are left out unless you tick them.
 - Either every ticked row is added or none is.
 
 ## Meetings
@@ -44,7 +60,7 @@ The attendance list has everyone who was active in the project on the meeting da
 
 ## How reports count
 
-- **Expected** for an employee: meetings held from the day they were added to the day they were archived, plus any meeting where they were ticked.
+- **Expected** for an employee: meetings held from their start date to the day they were archived, plus any meeting where they were ticked.
 - **Attendance %** is attended ÷ expected. For a project it is all ticks ÷ all expected, not an average of the employees' percentages.
 - **Cancelled and not recorded** dates are counted apart, and never as missed.
 - **Scheduled** covers dates up to today. Today counts once its meeting is started or cancelled. **Held** includes unscheduled meetings, so it can be higher than scheduled.
@@ -157,7 +173,7 @@ Keep the preview pattern out of the production project.
 ### 5. Check it
 
 1. Open the production site and sign in with the super admin account. You should see "super admin access" and an **Admins** link straight away.
-2. In a private window, sign in with a different Google account. You should see "Request received, waiting for approval".
+2. In a private window, sign in with a different Google account. You should be asked how you will use Attendance. Choose **Request admin access**.
 3. Approve that account under **Admins**, then choose **Check again** in the private window.
 4. With previews on, repeat on a preview deployment. Its users are separate from production's.
 

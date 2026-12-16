@@ -12,6 +12,10 @@ export const auditActions = {
   "employee.archived": "Archived employee",
   "employee.restored": "Restored employee",
   "employee.deleted": "Deleted employee",
+  "employee.linked": "Linked sign-in account",
+  "employee.unlinked": "Unlinked sign-in account",
+  "employee_request.approved": "Approved employee request",
+  "employee_request.rejected": "Rejected employee request",
   "attendance.marked": "Marked as attended",
   "attendance.cleared": "Marked as missed",
   "meeting.cancelled": "Cancelled meeting",
@@ -60,6 +64,7 @@ const employeeFields = {
   full_name: "Name",
   employee_id: "Employee ID",
   email: "Email",
+  start_date: "Start date",
   phone: "Phone",
   notes: "Notes",
 };

@@ -16,6 +16,7 @@ const tabs = {
 const optionsFor: Record<Role, Decision[]> = {
   super_admin: [],
   admin: ["revoke"],
+  employee: [],
   pending: ["approve", "reject"],
   rejected: ["approve"],
   revoked: ["restore"],
@@ -24,6 +25,7 @@ const optionsFor: Record<Role, Decision[]> = {
 const roleLabels: Record<Role, string> = {
   super_admin: "Super admin (permanent)",
   admin: "Admin",
+  employee: "Employee",
   pending: "Pending",
   rejected: "Rejected",
   revoked: "Revoked",
@@ -35,12 +37,14 @@ export default async function AdminsPage({ searchParams }: PageProps<"/admins">)
   const selected = typeof tab === "string" && Object.hasOwn(tabs, tab) ? (tab as keyof typeof tabs) : "pending";
 
   const supabase = await createClient();
-  const { data: people, error } = await supabase
+  const { data, error } = await supabase
     .from("profiles")
-    .select("id, email, full_name, organisation, request_reason, role, created_at, decided_at")
+    .select("id, email, full_name, organisation, request_reason, role, created_at, decided_at, employee_requests(status)")
     .in("role", tabs[selected].roles)
     .order("created_at");
   if (error) throw new Error("Could not load admins", { cause: error });
+  // Someone asking to be added as an employee is not asking to be an admin.
+  const people = data.filter(({ employee_requests }) => employee_requests?.status !== "open");
 
   return (
     <>

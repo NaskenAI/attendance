@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
-import { tidy } from "@/lib/employee-import";
+import type { Database } from "@/lib/database.types";
+import { emailPattern, tidy } from "@/lib/employee-import";
 import { createClient } from "@/lib/supabase/server";
 
 const PAGE_SIZE = 1000; // The most rows the API returns at once.
@@ -12,7 +13,7 @@ export async function listEmployees(projectId?: string) {
   for (;;) {
     let query = supabase
       .from("employees")
-      .select("id, full_name, employee_id, status, project:projects!inner(id, name)")
+      .select("id, full_name, employee_id, email, status, project:projects!inner(id, name)")
       .order("id")
       .range(employees.length, employees.length + PAGE_SIZE - 1);
     if (projectId) query = query.eq("project_id", projectId);
@@ -33,3 +34,25 @@ export const employeeCode = z
   .transform(tidy)
   .pipe(z.string().max(40, "Use 40 characters or fewer"))
   .transform((value) => value || null);
+
+/** Stored in lower case, so it matches the email Google gives at sign-in. */
+export const employeeEmail = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.union([z.literal(""), z.email({ pattern: emailPattern, error: "Enter a valid email address" }).max(254)]))
+  .transform((value) => value || null);
+
+export const emailTaken = "Another active employee has this email";
+export const idTaken = "Another employee, in any project and active or archived, has this ID";
+
+/** Which field broke a "must be unique" rule, as form errors. */
+export function duplicateErrors(error: { code: string; message: string } | null) {
+  if (error?.code !== "23505") return null;
+  return error.message.includes("employees_active_email_key") ? { email: [emailTaken] } : { employee_id: [idTaken] };
+}
+
+type Insert = Database["public"]["Tables"]["employees"]["Insert"];
+
+/** A trigger fills an empty start date, which the generated types cannot know. */
+export const newEmployee = (row: Omit<Insert, "start_date"> & { start_date?: string }) => row as Insert;

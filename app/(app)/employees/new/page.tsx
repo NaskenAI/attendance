@@ -16,7 +16,7 @@ export default async function NewEmployeePage({ searchParams }: PageProps<"/empl
         Back to {item.name}
       </Link>
       <h1 className="text-2xl font-bold">Add employee</h1>
-      <EmployeeForm save={addEmployee.bind(null, item.id)} submitLabel="Add employee" />
+      <EmployeeForm save={addEmployee.bind(null, item.id)} submitLabel="Add employee" isNew />
     </>
   );
 }

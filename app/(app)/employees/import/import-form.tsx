@@ -33,7 +33,7 @@ export function ImportForm({ projectId, existing }: { projectId: string; existin
   const tooMany = chosen.length > MAX_IMPORT_ROWS;
 
   const [state, action] = useActionState(
-    () => importEmployees(projectId, chosen.map(({ full_name, employee_id }) => ({ full_name, employee_id }))),
+    () => importEmployees(projectId, chosen.map(({ full_name, employee_id, email }) => ({ full_name, employee_id, email }))),
     null,
   );
 
@@ -67,7 +67,8 @@ export function ImportForm({ projectId, existing }: { projectId: string; existin
             Paste employees, one per line
           </label>
           <p id="list-hint" className="text-sm text-muted">
-            Use “name” or “employee ID, name”. You can also paste two columns from a spreadsheet.
+            Use “name” or “employee ID, name”. An email at the end of a line is optional. You can also paste these columns
+            from a spreadsheet.
           </p>
           <textarea
             id="list"
@@ -86,7 +87,7 @@ export function ImportForm({ projectId, existing }: { projectId: string; existin
             Or choose a CSV file
           </label>
           <p id="file-hint" className="text-sm text-muted">
-            If the first row has “Name” and “Employee ID” headings, other columns are ignored.
+            If the first row has headings, “Name”, “Employee ID” and “Email” are used and other columns are ignored.
           </p>
           <input
             id="file"
@@ -133,6 +134,7 @@ export function ImportForm({ projectId, existing }: { projectId: string; existin
                   <span className="min-w-0 flex-1 break-words">
                     {row.full_name || "(no name)"}
                     {row.employee_id && <span className="text-muted"> · {row.employee_id}</span>}
+                    {row.email && <span className="text-muted"> · {row.email}</span>}
                     {row.error && (
                       <span className="block text-sm text-danger">
                         Error on line {row.line}: {row.error}

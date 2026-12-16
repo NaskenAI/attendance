@@ -5,8 +5,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAdmin, requireSuperAdmin } from "@/lib/auth";
 import { readFields, type FormState } from "@/lib/forms";
-import { MAX_IMPORT_ROWS, matchKey } from "@/lib/employee-import";
-import { employeeCode, employeeName } from "@/lib/employees";
+import { MAX_IMPORT_ROWS, matchKey, type EmployeeRow } from "@/lib/employee-import";
+import { duplicateErrors, emailTaken, employeeCode, employeeEmail, employeeName, newEmployee } from "@/lib/employees";
 import { createClient } from "@/lib/supabase/server";
 
 const optionalText = (max: number) =>
@@ -19,11 +19,9 @@ const optionalText = (max: number) =>
 const employeeSchema = z.object({
   full_name: employeeName,
   employee_id: employeeCode,
-  email: z
-    .string()
-    .trim()
-    .pipe(z.union([z.literal(""), z.email("Enter a valid email address").max(254)]))
-    .transform((value) => value || null),
+  email: employeeEmail,
+  // Left empty for a new employee, the database uses today in the project's timezone.
+  start_date: z.union([z.literal(""), z.iso.date("Enter a valid date")]).transform((value) => value || undefined),
   phone: z
     .string()
     .trim()
@@ -32,11 +30,9 @@ const employeeSchema = z.object({
   notes: optionalText(1000),
 });
 
-const fields = ["full_name", "employee_id", "email", "phone", "notes"] as const;
+const fields = ["full_name", "employee_id", "email", "start_date", "phone", "notes"] as const;
 export type EmployeeFormState = FormState<(typeof fields)[number]>;
 
-const UNIQUE_VIOLATION = "23505";
-const idTaken = "Another employee, in any project and active or archived, has this ID";
 const notSaved = "The employee was not saved. Check your connection and try again.";
 
 async function isOpenProject(projectId: string) {
@@ -58,8 +54,9 @@ export async function addEmployee(
   if (!(await isOpenProject(project_id))) return { values, message: "This project is archived. Restore it first." };
 
   const supabase = await createClient();
-  const { error } = await supabase.from("employees").insert({ project_id, ...parsed.data });
-  if (error?.code === UNIQUE_VIOLATION) return { values, errors: { employee_id: [idTaken] } };
+  const { error } = await supabase.from("employees").insert(newEmployee({ project_id, ...parsed.data }));
+  const duplicate = duplicateErrors(error);
+  if (duplicate) return { values, errors: duplicate };
   if (error) return { values, message: notSaved };
   revalidatePath("/employees");
   return { saved: `${parsed.data.full_name} added. You can add another.` };
@@ -75,16 +72,21 @@ export async function updateEmployee(
   const values = readFields(formData, fields);
   const parsed = employeeSchema.safeParse(values);
   if (!parsed.success) return { values, errors: z.flattenError(parsed.error).fieldErrors };
+  if (!parsed.data.start_date) return { values, errors: { start_date: ["Enter a start date"] } };
 
   const supabase = await createClient();
   const { data, error } = await supabase.from("employees").update(parsed.data).eq("id", id).select("id");
-  if (error?.code === UNIQUE_VIOLATION) return { values, errors: { employee_id: [idTaken] } };
+  const duplicate = duplicateErrors(error);
+  if (duplicate) return { values, errors: duplicate };
   if (error || data.length === 0) return { values, message: notSaved };
   revalidatePath("/employees");
   return { values, saved: "Employee saved." };
 }
 
-export async function setEmployeeStatus(employeeId: string, status: "active" | "archived") {
+export async function setEmployeeStatus(
+  employeeId: string,
+  status: "active" | "archived",
+): Promise<{ message?: string }> {
   await requireAdmin();
   const values = z.object({ id: z.uuid(), status: z.enum(["active", "archived"]) }).parse({ id: employeeId, status });
   const supabase = await createClient();
@@ -93,8 +95,10 @@ export async function setEmployeeStatus(employeeId: string, status: "active" | "
     .update({ status: values.status })
     .eq("id", values.id)
     .select("id");
-  if (error || data.length === 0) throw new Error("Could not change the employee", { cause: error });
+  if (duplicateErrors(error)) return { message: `${emailTaken}. Change one of them first.` };
+  if (error || data.length === 0) return { message: "Not changed. Check your connection and try again." };
   revalidatePath("/employees");
+  return {};
 }
 
 export async function deleteEmployee(
@@ -127,6 +131,11 @@ const importSchema = z
         .nullable()
         .transform((value) => value ?? "")
         .pipe(employeeCode),
+      email: z
+        .string()
+        .nullable()
+        .transform((value) => value ?? "")
+        .pipe(employeeEmail),
     }),
   )
   .min(1)
@@ -135,7 +144,7 @@ const importSchema = z
 /** Adds every row or none. Returns an error, or redirects to the project. */
 export async function importEmployees(
   projectId: string,
-  rows: { full_name: string; employee_id: string | null }[],
+  rows: EmployeeRow[],
 ): Promise<{ error: string }> {
   await requireAdmin();
   const project_id = z.uuid().parse(projectId);
@@ -144,10 +153,10 @@ export async function importEmployees(
   if (!(await isOpenProject(project_id))) return { error: "This project is archived. Restore it first." };
 
   const supabase = await createClient();
-  const { error } = await supabase.from("employees").insert(parsed.data.map((row) => ({ project_id, ...row })));
+  const { error } = await supabase.from("employees").insert(parsed.data.map((row) => newEmployee({ project_id, ...row })));
   revalidatePath("/employees");
-  if (error?.code === UNIQUE_VIOLATION) {
-    return { error: "A employee ID is already in use. No employees were added. Check the list again." };
+  if (duplicateErrors(error)) {
+    return { error: "An employee ID or email is already in use. No employees were added. Check the list again." };
   }
   if (error) return { error: "No employees were added. Check your connection and try again." };
   redirect(`/employees?project=${project_id}&added=${parsed.data.length}`);

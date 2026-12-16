@@ -2,15 +2,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { SubmitButton } from "@/components/button";
 import { ButtonLink } from "@/components/button-link";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { setEmployeeStatus, updateEmployee } from "../actions";
+import { updateEmployee } from "../actions";
 import { EmployeeForm } from "../employee-form";
 import { DeleteForm } from "./delete-form";
+import { StatusForm } from "./status-form";
 
 export const metadata: Metadata = { title: "Edit employee" };
+
+const signInNotes: Record<string, string> = {
+  linked: "Signed in with Google. This account sees only this employee's own attendance.",
+  waiting: "Has not signed in yet. The account is linked the first time they sign in with Google.",
+  admin: "This email belongs to an admin. Admin access is kept, so the account is not linked to this employee.",
+  revoked: "This email belongs to someone whose admin access was revoked, so they cannot sign in as an employee.",
+};
 
 export default async function EmployeePage({ params }: PageProps<"/employees/[employeeId]">) {
   const profile = await requireAdmin();
@@ -18,12 +25,17 @@ export default async function EmployeePage({ params }: PageProps<"/employees/[em
   if (!id.success) notFound();
 
   const supabase = await createClient();
-  const { data: employee, error } = await supabase
-    .from("employees")
-    .select("id, full_name, employee_id, email, phone, notes, status, project:projects!inner(id, name), attendance(count)")
-    .eq("id", id.data)
-    .maybeSingle();
-  if (error) throw new Error("Could not load the employee", { cause: error });
+  const [{ data: employee, error }, signIn] = await Promise.all([
+    supabase
+      .from("employees")
+      .select(
+        "id, full_name, employee_id, email, start_date, phone, notes, status, project:projects!inner(id, name), attendance(count)",
+      )
+      .eq("id", id.data)
+      .maybeSingle(),
+    supabase.rpc("employee_sign_in", { p_employee_id: id.data }),
+  ]);
+  if (error || signIn.error) throw new Error("Could not load the employee", { cause: error ?? signIn.error });
   if (!employee) notFound();
 
   const archived = employee.status === "archived";
@@ -42,6 +54,11 @@ export default async function EmployeePage({ params }: PageProps<"/employees/[em
         {archived && " (archived)"}
       </h1>
       <ButtonLink href={`/reports/employees/${employee.id}`}>Attendance history</ButtonLink>
+      {signIn.data in signInNotes && (
+        <p className="max-w-xl text-muted">
+          <span className="font-medium text-text">Sign-in:</span> {signInNotes[signIn.data]}
+        </p>
+      )}
       <EmployeeForm
         save={updateEmployee.bind(null, employee.id)}
         submitLabel="Save employee"
@@ -49,6 +66,7 @@ export default async function EmployeePage({ params }: PageProps<"/employees/[em
           full_name: employee.full_name,
           employee_id: employee.employee_id ?? "",
           email: employee.email ?? "",
+          start_date: employee.start_date,
           phone: employee.phone ?? "",
           notes: employee.notes ?? "",
         }}
@@ -58,18 +76,16 @@ export default async function EmployeePage({ params }: PageProps<"/employees/[em
         <p className="text-muted">
           {archived
             ? "Puts the employee back on the active list."
-            : "Takes the employee off the active list. Past attendance is kept, and you can restore them."}
+            : "Takes the employee off the active list. Past attendance is kept, and you can restore them. If they sign in, their access ends straight away."}
         </p>
-        <form action={setEmployeeStatus.bind(null, employee.id, archived ? "active" : "archived")}>
-          <SubmitButton variant="secondary">{archived ? "Restore employee" : "Archive employee"}</SubmitButton>
-        </form>
+        <StatusForm id={employee.id} archived={archived} />
       </section>
       {profile.role === "super_admin" && (
         <section className="max-w-xl space-y-3 border-t border-line pt-5">
           <h2 className="text-lg font-semibold">Delete permanently</h2>
           <p className="text-muted">
-            Deletes the employee and {marks === 1 ? "1 attendance mark" : `${marks} attendance marks`}, and removes their
-            details from the audit log. This cannot be undone.
+            Deletes the employee and {marks === 1 ? "1 attendance mark" : `${marks} attendance marks`}, and removes
+            their details from the audit log. This cannot be undone.
           </p>
           <DeleteForm id={employee.id} name={employee.full_name} />
         </section>

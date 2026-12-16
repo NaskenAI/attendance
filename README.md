@@ -73,6 +73,10 @@ You will have two Supabase projects. **Production** holds real data. **Preview**
 
    Then repeat `link` and `db push` with `<production-ref>`. Without `--remote`, `db push` changes only your local database.
 
+   **Do this for every project, including one created through Vercel's Supabase integration.** The integration creates an empty database: no tables, no access rules and no super admin. Deploying on Vercel never applies migrations, so sign-in cannot work until you run `db push`.
+
+   Push before anyone signs in. The migrations do not create profiles for accounts that already exist. Such an account has no access until it signs in with Google again.
+
 ### 2. Google sign-in
 
 In the [Google Cloud console](https://console.cloud.google.com), create a project and open **Google Auth Platform**.

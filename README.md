@@ -81,15 +81,17 @@ If tests fail with "Cannot find native binding", delete `node_modules` and run `
 
 ## Set up the hosted app
 
-You will have two Supabase projects. **Production** holds real data. **Preview** holds made-up data and serves every Vercel preview. The seed script does not run there, so add a test project through the app.
+**Production** is the only hosted environment for now. Vercel deploys `main` and nothing else, and changes are tested locally and in CI before merging.
+
+The steps below also cover an optional **preview** environment, with its own Supabase project and made-up data. Skip everything marked preview unless you are [turning previews on](#turn-preview-deployments-on-optional).
 
 ### 1. Supabase projects
 
-1. In the [Supabase dashboard](https://supabase.com/dashboard), check how many active projects you have. The free plan allows two, and this app needs both.
-2. Create `attendance-production` and `attendance-preview`. Choose the Mumbai region (`ap-south-1`) if your users are in India; the region cannot be changed later. Save each database password in a password manager.
+1. In the [Supabase dashboard](https://supabase.com/dashboard), check how many active projects you have. The free plan allows two. This app needs one, or two with previews.
+2. Create `attendance-production`, and `attendance-preview` if you want previews. Choose the Mumbai region (`ap-south-1`) if your users are in India; the region cannot be changed later. Save each database password in a password manager.
 3. Note each project's reference: the 20 letters in `https://<ref>.supabase.co`.
 4. In each project, open **Authentication > Sign In / Providers** and **turn the Email provider off**. Leave Phone and anonymous sign-ins off. Google must be the only way in.
-5. Apply the migrations from this repository. Start with preview:
+5. Apply the migrations from this repository. If you have a preview project, start with it:
 
    ```sh
    npx supabase login
@@ -157,7 +159,15 @@ Keep the preview pattern out of the production project.
 1. Open the production site and sign in with the super admin account. You should see "super admin access" and an **Admins** link straight away.
 2. In a private window, sign in with a different Google account. You should see "Request received, waiting for approval".
 3. Approve that account under **Admins**, then choose **Check again** in the private window.
-4. Repeat on a preview deployment. Its users are separate from production's.
+4. With previews on, repeat on a preview deployment. Its users are separate from production's.
+
+### Turn preview deployments on (optional)
+
+`vercel.json` switches off deployments for every branch except `main`, because there is no preview database. To turn them on:
+
+1. Create the preview Supabase project and follow steps 1, 2 and 4 for it.
+2. In Vercel, add the **Preview** variables from step 3. They must point at the preview project. The build stops if they point at production.
+3. Delete `vercel.json` and merge that change. Branches created after that get a preview for each push.
 
 ### Email about access requests (optional)
 
@@ -198,7 +208,7 @@ Add the domain in Vercel (for example `attendance.nasken.ai`) and create the DNS
 
 For business use, plan on **Vercel Pro** ($20 per developer a month) and **Supabase Pro** (from $25 a month). Prices were checked in December 2026.
 
-Before real data goes in, set up the separate private repository `NaskenAI/attendance-ops`. It keeps the production project awake and takes encrypted nightly backups. Until its first backup has run and you have restored it once, **there are no backups**.
+Before real data goes in, set up the separate private repository `attendance-ops`. It keeps the production project awake and takes encrypted nightly backups. Until its first backup has run and you have restored it once, **there are no backups**.
 
 ## Changing the super admin
 

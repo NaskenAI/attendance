@@ -1,0 +1,61 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // Local development and CI only. Hosted projects are configured in the
+  // Supabase dashboard (see README.md).
+  // Ports are 553xx rather than the default 543xx so this project can run
+  // beside another local Supabase project.
+  "project_id": "attendance",
+
+  "api": {
+    "enabled": true,
+    "port": 55321,
+    "schemas": ["public"],
+    "extra_search_path": ["public", "extensions"],
+    "max_rows": 1000,
+    // Migrations grant access explicitly, so nothing is exposed by accident.
+    "auto_expose_new_tables": false
+  },
+
+  "db": {
+    "port": 55322,
+    "shadow_port": 55320,
+    "major_version": 17,
+    "migrations": { "enabled": true },
+    "seed": { "enabled": false }
+  },
+
+  "studio": { "enabled": true, "port": 55323, "api_url": "http://127.0.0.1" },
+
+  // Not used by this app.
+  "realtime": { "enabled": false },
+  "local_smtp": { "enabled": false },
+  "storage": { "enabled": false },
+  "edge_runtime": { "enabled": false },
+  "analytics": { "enabled": false },
+
+  "auth": {
+    "enabled": true,
+    "site_url": "http://localhost:3000",
+    "additional_redirect_urls": ["http://localhost:3000/**"],
+    "jwt_expiry": 3600,
+    "enable_refresh_token_rotation": true,
+    "refresh_token_reuse_interval": 10,
+    "enable_signup": true,
+    "enable_anonymous_sign_ins": false,
+    "enable_manual_linking": false,
+
+    // Google is the only way in. Keep email and phone off in hosted projects too.
+    "email": { "enabled": false },
+    "sms": { "enabled": false },
+
+    "external": {
+      "google": {
+        "enabled": true,
+        // Read from supabase/.env, which is never committed.
+        "client_id": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)",
+        "secret": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)",
+        "skip_nonce_check": false
+      }
+    }
+  }
+}

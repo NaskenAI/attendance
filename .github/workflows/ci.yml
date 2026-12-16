@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# This repository and its logs are public. CI uses only a throwaway local
+# database and needs no repository secrets.
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+
+      # The output is hidden because it lists the local stack's demo keys.
+      - name: Start local Supabase
+        run: npx supabase start > /dev/null
+      - name: Check that generated database types are current
+        run: npm run db:types && git diff --exit-code lib/database.types.ts
+      - name: Unit and access-rule tests
+        run: npm test
+
+      - name: Build
+        run: |
+          npx supabase status -o json 2> /dev/null | node -e '
+            const s = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+            require("node:fs").writeFileSync(".env.local",
+              `NEXT_PUBLIC_SUPABASE_URL=${s.API_URL}\nNEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${s.PUBLISHABLE_KEY}\n`);'
+          npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Browser tests
+        run: npm run test:e2e

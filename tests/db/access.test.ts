@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "@/lib/database.types";
+import { addScheduleRow, uniqueCode } from "../helpers/project-data";
 import {
   apiClient,
   createUserWithRole,
@@ -8,24 +9,25 @@ import {
   sql,
 } from "../helpers/supabase";
 
-const tables = ["classes", "students", "sessions", "attendance"] as const;
+const tables = ["projects", "project_schedules", "employees", "meetings", "attendance"] as const;
+const code = uniqueCode();
 
 let superAdminId: string;
 let adminId: string;
-let classId: string;
-let studentId: string;
-let sessionId: string;
+let projectId: string;
+let employeeId: string;
+let meetingId: string;
 
 type Mark = Database["public"]["Tables"]["attendance"]["Insert"];
 
-/** A trigger fills class_id, which the generated types cannot know. */
-function mark(session_id: string, student_id: string, status: Mark["status"]) {
-  return { session_id, student_id, status } as Mark;
+/** A trigger fills project_id, which the generated types cannot know. */
+function mark(meeting_id: string, employee_id: string) {
+  return { meeting_id, employee_id } as Mark;
 }
 
-async function addClass(name: string) {
+async function addProject(name: string) {
   const { data, error } = await apiClient(adminId)
-    .from("classes")
+    .from("projects")
     .insert({ name, timezone: "Asia/Kolkata" })
     .select("id, created_by, low_attendance_threshold")
     .single();
@@ -33,20 +35,20 @@ async function addClass(name: string) {
   return data;
 }
 
-async function addStudent(class_id: string, full_name: string, roll_number?: string) {
+async function addEmployee(project_id: string, full_name: string, employee_id?: string) {
   const { data, error } = await apiClient(adminId)
-    .from("students")
-    .insert({ class_id, full_name, roll_number })
+    .from("employees")
+    .insert({ project_id, full_name, employee_id })
     .select("id")
     .single();
   if (error) throw error;
   return data.id;
 }
 
-async function addSession(class_id: string, session_date: string, label?: string) {
+async function addMeeting(project_id: string, meeting_date: string, start_time = "09:00") {
   const { data, error } = await apiClient(adminId)
-    .from("sessions")
-    .insert({ class_id, session_date, label })
+    .from("meetings")
+    .insert({ project_id, meeting_date, start_time, name: "Weekly" })
     .select("id")
     .single();
   if (error) throw error;
@@ -56,12 +58,13 @@ async function addSession(class_id: string, session_date: string, label?: string
 beforeAll(async () => {
   superAdminId = await ensureSuperAdmin();
   adminId = await createUserWithRole("admin");
-  classId = (await addClass("Access test class")).id;
-  studentId = await addStudent(classId, "Access Test Student", "A1");
-  sessionId = await addSession(classId, "2026-12-01");
+  projectId = (await addProject("Access test project")).id;
+  employeeId = await addEmployee(projectId, "Access Test Employee", code);
+  meetingId = await addMeeting(projectId, "2026-12-01");
+  await addScheduleRow(projectId, "2026-12-01", [1], "09:00");
   const { error } = await apiClient(adminId)
     .from("attendance")
-    .insert(mark(sessionId, studentId, "present"));
+    .insert(mark(meetingId, employeeId));
   if (error) throw error;
 });
 afterAll(() => db.end());
@@ -72,7 +75,7 @@ describe.each(["pending", "rejected", "revoked", "signed out"] as const)("a user
     api = apiClient(who === "signed out" ? undefined : await createUserWithRole(who));
   });
 
-  it("reads no rows from any class table or the audit log", async () => {
+  it("reads no rows from any project table or the audit log", async () => {
     for (const table of [...tables, "audit_log"] as const) {
       const { data } = await api.from(table).select("*");
       expect(data ?? [], table).toEqual([]);
@@ -81,37 +84,38 @@ describe.each(["pending", "rejected", "revoked", "signed out"] as const)("a user
 
   it("cannot add anything", async () => {
     const results = await Promise.all([
-      api.from("classes").insert({ name: "x", timezone: "Asia/Kolkata" }),
-      api.from("students").insert({ class_id: classId, full_name: "x" }),
-      api.from("sessions").insert({ class_id: classId, session_date: "2026-12-02" }),
-      api.from("attendance").insert(mark(sessionId, studentId, "absent")),
+      api.from("projects").insert({ name: "x", timezone: "Asia/Kolkata" }),
+      api.from("employees").insert({ project_id: projectId, full_name: "x" }),
+      api.from("meetings").insert({ project_id: projectId, meeting_date: "2026-12-02", start_time: "09:00", name: "x" }),
+      api.from("attendance").insert(mark(meetingId, employeeId)),
     ]);
     for (const { error } of results) expect(error).not.toBeNull();
   });
 
   it("cannot change or delete anything", async () => {
-    await api.from("classes").update({ name: "changed" }).eq("id", classId);
-    await api.from("students").update({ full_name: "changed" }).eq("id", studentId);
-    await api.from("sessions").update({ label: "changed" }).eq("id", sessionId);
-    await api.from("attendance").update({ status: "absent" }).eq("session_id", sessionId);
-    await api.from("attendance").delete().eq("session_id", sessionId);
-    await api.from("sessions").delete().eq("id", sessionId);
-    await api.from("students").delete().eq("id", studentId);
+    await api.from("projects").update({ name: "changed" }).eq("id", projectId);
+    await api.from("employees").update({ full_name: "changed" }).eq("id", employeeId);
+    await api.from("meetings").update({ name: "changed" }).eq("id", meetingId);
+    await api.from("project_schedules").delete().eq("project_id", projectId);
+    await api.from("attendance").delete().eq("meeting_id", meetingId);
+    await api.from("meetings").delete().eq("id", meetingId);
+    await api.from("employees").delete().eq("id", employeeId);
 
     const [row] = await sql(
-      `select c.name, s.full_name, se.label, a.status
-       from public.classes c
-       join public.students s on s.class_id = c.id
-       join public.sessions se on se.class_id = c.id
-       join public.attendance a on a.session_id = se.id and a.student_id = s.id
-       where c.id = $1`,
-      [classId],
+      `select p.name as project, e.full_name, m.name as meeting, s.weekdays
+       from public.projects p
+       join public.employees e on e.project_id = p.id
+       join public.meetings m on m.project_id = p.id
+       join public.attendance a on a.meeting_id = m.id and a.employee_id = e.id
+       join public.project_schedules s on s.project_id = p.id
+       where p.id = $1`,
+      [projectId],
     );
     expect(row).toEqual({
-      name: "Access test class",
-      full_name: "Access Test Student",
-      label: null,
-      status: "present",
+      project: "Access test project",
+      full_name: "Access Test Employee",
+      meeting: "Weekly",
+      weekdays: [1],
     });
   });
 });
@@ -120,100 +124,111 @@ describe("an approved admin", () => {
   it("loses access on the next request after being revoked", async () => {
     const id = await createUserWithRole("admin");
     const api = apiClient(id);
-    expect((await api.from("classes").select("id").eq("id", classId)).data).toHaveLength(1);
+    expect((await api.from("projects").select("id").eq("id", projectId)).data).toHaveLength(1);
     await apiClient(superAdminId).rpc("decide_access", { p_profile_id: id, p_decision: "revoke" });
-    expect((await api.from("classes").select("id").eq("id", classId)).data).toEqual([]);
+    expect((await api.from("projects").select("id").eq("id", projectId)).data).toEqual([]);
   });
 
   it("cannot forge who created or marked something", async () => {
-    const created = await addClass("Forgery test");
+    const created = await addProject("Forgery test");
     expect(created).toMatchObject({ created_by: adminId, low_attendance_threshold: 75 });
     const { error } = await apiClient(adminId)
-      .from("classes")
+      .from("projects")
       .insert({ name: "x", timezone: "Asia/Kolkata", created_by: superAdminId });
     expect(error?.code).toBe("42501");
-    const [mark] = await sql("select marked_by from public.attendance where session_id = $1", [sessionId]);
+    const [mark] = await sql("select marked_by from public.attendance where meeting_id = $1", [meetingId]);
     expect(mark).toEqual({ marked_by: adminId });
   });
 
-  it("cannot permanently delete a student or read the audit log", async () => {
+  it("cannot permanently delete an employee or read the audit log", async () => {
     const api = apiClient(adminId);
-    expect((await api.from("students").delete().eq("id", studentId).select("id")).data).toEqual([]);
+    expect((await api.from("employees").delete().eq("id", employeeId).select("id")).data).toEqual([]);
     expect((await api.from("audit_log").select("id")).data).toEqual([]);
-    expect((await api.from("students").select("id").eq("id", studentId)).data).toHaveLength(1);
+    expect((await api.from("employees").select("id").eq("id", employeeId)).data).toHaveLength(1);
   });
 });
 
 describe("data rules", () => {
-  it("rejects a mark for a student from another class", async () => {
-    const other = await addClass("Other class");
-    const outsider = await addStudent(other.id, "Outsider");
+  it("rejects a mark for an employee from another project", async () => {
+    const other = await addProject("Other project");
+    const outsider = await addEmployee(other.id, "Outsider");
     const { error } = await apiClient(adminId)
       .from("attendance")
-      .insert(mark(sessionId, outsider, "present"));
+      .insert(mark(meetingId, outsider));
     expect(error?.code).toBe("23503");
   });
 
-  it("rejects a second session that differs only by blanks, and allows a label", async () => {
-    await expect(addSession(classId, "2026-12-01")).rejects.toMatchObject({ code: "23505" });
-    await expect(addSession(classId, "2026-12-01", "Lab")).resolves.toBeTruthy();
+  it("allows one meeting at each date and time in a project", async () => {
+    await expect(addMeeting(projectId, "2026-12-01")).rejects.toMatchObject({ code: "23505" });
+    await expect(addMeeting(projectId, "2026-12-01", "14:00")).resolves.toBeTruthy();
+    const other = await addProject("Meeting project");
+    await expect(addMeeting(other.id, "2026-12-01")).resolves.toBeTruthy();
   });
 
-  it("keeps roll numbers unique within a class but not across classes", async () => {
-    await expect(addStudent(classId, "Duplicate", " a1 ")).rejects.toMatchObject({ code: "23505" });
-    const other = await addClass("Roll number class");
-    await expect(addStudent(other.id, "Same roll", "A1")).resolves.toBeTruthy();
+  it("keeps employee IDs unique across all projects, ignoring case, even when archived", async () => {
+    const other = await addProject("Employee ID project");
+    await apiClient(adminId).from("employees").update({ status: "archived" }).eq("id", employeeId);
+    await expect(addEmployee(other.id, "Duplicate", ` ${code.toLowerCase()} `)).rejects.toMatchObject({ code: "23505" });
+    await apiClient(adminId).from("employees").update({ status: "active" }).eq("id", employeeId);
+    await addEmployee(other.id, "No ID");
+    await expect(addEmployee(other.id, "No ID either")).resolves.toBeTruthy();
+  });
+
+  it("cannot link a meeting to a schedule by hand", async () => {
+    const api = apiClient(adminId);
+    const row = { project_id: projectId, meeting_date: "2026-12-04", start_time: "09:00", name: "x" };
+    expect((await api.from("meetings").insert({ ...row, scheduled_for: "2026-12-07" })).error?.code).toBe("42501");
   });
 
   it("rejects an unknown timezone", async () => {
-    await expect(sql("update public.classes set timezone = 'Mars/Base' where id = $1", [classId])).rejects.toThrow(
+    await expect(sql("update public.projects set timezone = 'Mars/Base' where id = $1", [projectId])).rejects.toThrow(
       "unknown timezone",
     );
   });
 
   it("sets and clears archived_at with the status", async () => {
-    const id = await addStudent(classId, "Archive Me");
+    const id = await addEmployee(projectId, "Archive Me");
     const api = apiClient(adminId);
-    const archived = await api.from("students").update({ status: "archived" }).eq("id", id).select("archived_at").single();
+    const archived = await api.from("employees").update({ status: "archived" }).eq("id", id).select("archived_at").single();
     expect(archived.data?.archived_at).not.toBeNull();
-    const restored = await api.from("students").update({ status: "active" }).eq("id", id).select("archived_at").single();
+    const restored = await api.from("employees").update({ status: "active" }).eq("id", id).select("archived_at").single();
     expect(restored.data?.archived_at).toBeNull();
   });
 });
 
 describe("audit log", () => {
-  it("permanent deletion removes the student's marks and scrubs their details", async () => {
-    const id = await addStudent(classId, "Scrub Me", "S-9");
+  it("permanent deletion removes the employee's marks and scrubs their details", async () => {
+    const id = await addEmployee(projectId, "Scrub Me", uniqueCode());
     await apiClient(adminId)
       .from("attendance")
-      .insert(mark(sessionId, id, "absent"));
-    const { error } = await apiClient(superAdminId).from("students").delete().eq("id", id);
+      .insert(mark(meetingId, id));
+    const { error } = await apiClient(superAdminId).from("employees").delete().eq("id", id);
     expect(error).toBeNull();
 
-    expect(await sql("select 1 from public.attendance where student_id = $1", [id])).toEqual([]);
+    expect(await sql("select 1 from public.attendance where employee_id = $1", [id])).toEqual([]);
     const log = await sql(
       "select action, actor_id, before, after from public.audit_log where entity_id = $1 order by id",
       [id],
     );
     const scrubbed = { before: null, after: null };
     expect(log).toEqual([
-      { action: "student.created", actor_id: adminId, ...scrubbed },
+      { action: "employee.created", actor_id: adminId, ...scrubbed },
       { action: "attendance.marked", actor_id: adminId, ...scrubbed },
-      { action: "student.deleted", actor_id: superAdminId, ...scrubbed },
+      { action: "employee.deleted", actor_id: superAdminId, ...scrubbed },
     ]);
     expect(await sql("select 1 from public.audit_log where (before::text || after::text) like '%Scrub Me%'")).toEqual([]);
   });
 
-  it("records a deleted session with its counts", async () => {
-    const id = await addSession(classId, "2026-12-03");
-    await apiClient(adminId).from("attendance").insert(mark(id, studentId, "present"));
-    await apiClient(adminId).from("sessions").delete().eq("id", id);
+  it("records a deleted meeting with its attendance", async () => {
+    const id = await addMeeting(projectId, "2026-12-03");
+    await apiClient(adminId).from("attendance").insert(mark(id, employeeId));
+    await apiClient(adminId).from("meetings").delete().eq("id", id);
     const log = await sql<{ action: string; before: object }>(
       "select action, before from public.audit_log where entity_id = $1 or related_id = $1 order by id",
       [id],
     );
-    expect(log.map((entry) => entry.action)).toEqual(["attendance.marked", "session.deleted"]);
-    expect(log[1].before).toMatchObject({ present: 1, absent: 0, session_date: "2026-12-03" });
+    expect(log.map((entry) => entry.action)).toEqual(["attendance.marked", "meeting.deleted"]);
+    expect(log[1].before).toMatchObject({ attended: 1, name: "Weekly", meeting_date: "2026-12-03" });
   });
 });
 

@@ -1,0 +1,189 @@
+import { formatDay, formatMonth, formatTime, formatWeek, meetingName } from "@/lib/dates";
+import { byName } from "@/lib/employee-sort";
+import type { AttendanceReport, MeetingInfo, ReportEmployee, ReportGroup } from "@/lib/report";
+
+export type Cell = string | number | null;
+
+/** A report as plain rows. Pages, CSV files and Excel files all show these. */
+export type Table = {
+  columns: string[];
+  rows: Cell[][];
+  /** Totals under the rows. */
+  footer?: Cell[][];
+  /** Ids matching `rows`, for links to each employee or meeting. */
+  ids?: string[];
+};
+
+/** Adds a Project column only when a report covers more than one. */
+const projectColumn = (report: AttendanceReport) => (report.project ? [] : ["Project"]);
+const projectCell = (report: AttendanceReport, name: string | null) => (report.project ? [] : [name]);
+
+const employeeColumns = (report: AttendanceReport) => ["Employee", "Employee ID", ...projectColumn(report)];
+const employeeCells = (report: AttendanceReport, employee: ReportEmployee) => [
+  employee.archived ? `${employee.full_name} (archived)` : employee.full_name,
+  employee.employee_id,
+  ...projectCell(report, employee.project_name),
+];
+
+/** Lowest attendance first. People with no meetings go last. */
+export function byAttendance(a: ReportEmployee, b: ReportEmployee) {
+  return (a.percent ?? Infinity) - (b.percent ?? Infinity) || byName(a, b);
+}
+
+export function employeesTable(report: AttendanceReport): Table {
+  const employees = report.employees.toSorted(byAttendance);
+  return {
+    columns: [...employeeColumns(report), "Attendance %", "Below threshold", "Expected", "Attended", "Missed"],
+    rows: employees.map((employee) => [
+      ...employeeCells(report, employee),
+      employee.percent,
+      employee.low ? "Low" : null,
+      employee.expected,
+      employee.attended,
+      employee.missed,
+    ]),
+    ids: employees.map(({ id }) => id),
+  };
+}
+
+/** Meetings held, with cancelled and unrecorded dates in their place. */
+export function meetingsTable(report: AttendanceReport, withNotes = true): Table {
+  const { figures } = report;
+  const held = report.meetings.map((meeting) => ({ ...meeting, status: "Held" }));
+  const gaps = report.gaps.map((gap) => ({
+    ...gap,
+    id: "",
+    name: meetingName(gap.meeting_date, gap.start_time),
+    status: gap.status === "cancelled" ? `Cancelled: ${gap.cancel_reason}` : "Not recorded",
+    attended: null,
+    expected: null,
+    percent: null,
+    notes: null,
+  }));
+  const when = (meeting: MeetingInfo) => `${meeting.meeting_date} ${meeting.start_time}`;
+  const rows = [...held, ...gaps].sort((a, b) => (when(a) < when(b) ? -1 : when(a) > when(b) ? 1 : 0));
+  const blanks = [null, null, ...projectCell(report, null), null];
+  return {
+    columns: [
+      "Meeting",
+      "Date",
+      "Time",
+      ...projectColumn(report),
+      "Status",
+      "Attended",
+      "Expected",
+      "Attendance %",
+      ...(withNotes ? ["Discussion notes"] : []),
+    ],
+    rows: rows.map((meeting) => [
+      meeting.name,
+      formatDay(meeting.meeting_date),
+      formatTime(meeting.start_time),
+      ...projectCell(report, meeting.project_name),
+      meeting.status,
+      meeting.attended,
+      meeting.expected,
+      meeting.percent,
+      ...(withNotes ? [meeting.notes] : []),
+    ]),
+    footer: [
+      ["Total", ...blanks, figures.attended, figures.expected, figures.percent],
+      ["Average per meeting", ...blanks, figures.average_attended, null, null],
+    ],
+    ids: rows.map(({ id }) => id),
+  };
+}
+
+function groupTable(name: string, groups: ReportGroup[], title: (group: ReportGroup) => string): Table {
+  return {
+    columns: [
+      name,
+      "Scheduled",
+      "Held",
+      "Cancelled",
+      "Not recorded",
+      "Total attendances",
+      "Average per meeting",
+      "Attendance %",
+    ],
+    rows: groups.map((group) => [
+      title(group),
+      group.scheduled,
+      group.held,
+      group.cancelled,
+      group.not_recorded,
+      group.attended,
+      group.average_attended,
+      group.percent,
+    ]),
+  };
+}
+
+export const weeklyTable = (report: AttendanceReport) => groupTable("Week", report.weeks, ({ key }) => formatWeek(key));
+export const monthlyTable = (report: AttendanceReport) =>
+  groupTable("Month", report.months, ({ key }) => formatMonth(key));
+export const projectsTable = (report: AttendanceReport) =>
+  groupTable("Project", report.projects, (group) => group.project_name ?? "");
+
+/** The meeting's name, with its date unless the name already is the date. */
+function meetingHeading(meeting: MeetingInfo) {
+  const usual = meetingName(meeting.meeting_date, meeting.start_time);
+  return meeting.name === usual ? usual : `${meeting.name} (${usual})`;
+}
+
+export function registerTable(report: AttendanceReport): Table {
+  const employees = report.employees.toSorted(byName);
+  return {
+    columns: [
+      ...employeeColumns(report),
+      ...report.meetings.map((meeting) => [meetingHeading(meeting), ...projectCell(report, meeting.project_name)].join(", ")),
+    ],
+    rows: employees.map((employee) => {
+      const marks: Cell[] = report.meetings.map(() => null);
+      for (const position of employee.attended_at) marks[position - 1] = "Attended";
+      for (const position of employee.missed_at) marks[position - 1] = "Missed";
+      return [...employeeCells(report, employee), ...marks];
+    }),
+    footer: [["Attended", null, ...projectCell(report, null), ...report.meetings.map(({ attended }) => attended)]],
+    ids: employees.map(({ id }) => id),
+  };
+}
+
+/** One employee's own meetings, newest first. */
+export function historyTable(report: AttendanceReport): Table {
+  const [employee] = report.employees;
+  const attended = new Set(employee.attended_at);
+  const positions = [...employee.attended_at, ...employee.missed_at].sort((a, b) => b - a);
+  const meetings = positions.map((position) => ({ meeting: report.meetings[position - 1], position }));
+  return {
+    columns: ["Meeting", "Date", "Time", "Attendance"],
+    rows: meetings.map(({ meeting, position }) => [
+      meeting.name,
+      formatDay(meeting.meeting_date),
+      formatTime(meeting.start_time),
+      attended.has(position) ? "Attended" : "Missed",
+    ]),
+    ids: meetings.map(({ meeting }) => meeting.id),
+  };
+}
+
+/** Every downloadable report. The keys appear in addresses and file names. */
+export const reportTables = {
+  meetings: meetingsTable,
+  weekly: weeklyTable,
+  monthly: monthlyTable,
+  projects: projectsTable,
+  employees: employeesTable,
+  register: registerTable,
+  history: historyTable,
+};
+
+export type ReportKind = keyof typeof reportTables;
+
+export function describePeriod(period: string, { project, from, to }: Pick<AttendanceReport, "project" | "from" | "to">) {
+  if (period === "project-start" && !project) return "Since each project started";
+  if (from && to) return from === to ? formatDay(from) : `${formatDay(from)} to ${formatDay(to)}`;
+  if (from) return `From ${formatDay(from)}`;
+  if (to) return `Up to ${formatDay(to)}`;
+  return "All meetings";
+}

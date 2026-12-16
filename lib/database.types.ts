@@ -7,34 +7,34 @@ export type Database = {
           Tables: {
             "attendance": {
                   Row: {
-                    "class_id": string,"marked_at": string,"marked_by": string | null,"session_id": string,"status": Database["public"]['Enums']["attendance_status"],"student_id": string,"updated_at": string
+                    "employee_id": string,"marked_at": string,"marked_by": string | null,"meeting_id": string,"project_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "class_id": string,"marked_at"?: string,"marked_by"?: string | null,"session_id": string,"status": Database["public"]['Enums']["attendance_status"],"student_id": string,"updated_at"?: string
+                    "employee_id": string,"marked_at"?: string,"marked_by"?: string | null,"meeting_id": string,"project_id": string
                   }
                   Update: {
-                    "class_id"?: string,"marked_at"?: string,"marked_by"?: string | null,"session_id"?: string,"status"?: Database["public"]['Enums']["attendance_status"],"student_id"?: string,"updated_at"?: string
+                    "employee_id"?: string,"marked_at"?: string,"marked_by"?: string | null,"meeting_id"?: string,"project_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "attendance_employee_id_project_id_fkey"
+      columns: ["employee_id","project_id"]
+isOneToOne: false
+      referencedRelation: "employees"
+      referencedColumns: ["id","project_id"]
+    },{
       foreignKeyName: "attendance_marked_by_fkey"
       columns: ["marked_by"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     },{
-      foreignKeyName: "attendance_session_id_class_id_fkey"
-      columns: ["session_id","class_id"]
+      foreignKeyName: "attendance_meeting_id_project_id_fkey"
+      columns: ["meeting_id","project_id"]
 isOneToOne: false
-      referencedRelation: "sessions"
-      referencedColumns: ["id","class_id"]
-    },{
-      foreignKeyName: "attendance_student_id_class_id_fkey"
-      columns: ["student_id","class_id"]
-isOneToOne: false
-      referencedRelation: "students"
-      referencedColumns: ["id","class_id"]
+      referencedRelation: "meetings"
+      referencedColumns: ["id","project_id"]
     }
                   ]
                 },"audit_log": {
@@ -51,36 +51,62 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"classes": {
+                },"employees": {
                   Row: {
-                    "archived": boolean,"created_at": string,"created_by": string | null,"description": string | null,"id": string,"low_attendance_threshold": number,"name": string,"term_start_date": string | null,"timezone": string
+                    "archived_at": string | null,"created_at": string,"email": string | null,"employee_id": string | null,"full_name": string,"id": string,"notes": string | null,"phone": string | null,"project_id": string,"status": Database["public"]['Enums']["employee_status"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived"?: boolean,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"low_attendance_threshold"?: number,"name": string,"term_start_date"?: string | null,"timezone": string
+                    "archived_at"?: string | null,"created_at"?: string,"email"?: string | null,"employee_id"?: string | null,"full_name": string,"id"?: string,"notes"?: string | null,"phone"?: string | null,"project_id": string,"status"?: Database["public"]['Enums']["employee_status"],"updated_at"?: string
                   }
                   Update: {
-                    "archived"?: boolean,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"low_attendance_threshold"?: number,"name"?: string,"term_start_date"?: string | null,"timezone"?: string
+                    "archived_at"?: string | null,"created_at"?: string,"email"?: string | null,"employee_id"?: string | null,"full_name"?: string,"id"?: string,"notes"?: string | null,"phone"?: string | null,"project_id"?: string,"status"?: Database["public"]['Enums']["employee_status"],"updated_at"?: string
                   }
                   Relationships: [
                     {
-      foreignKeyName: "classes_created_by_fkey"
+      foreignKeyName: "employees_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"meetings": {
+                  Row: {
+                    "cancel_reason": string | null,"created_at": string,"created_by": string | null,"finished_at": string | null,"id": string,"meeting_date": string,"name": string,"notes": string | null,"notes_version": number,"project_id": string,"scheduled_for": string | null,"start_time": string,"status": Database["public"]['Enums']["meeting_status"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cancel_reason"?: string | null,"created_at"?: string,"created_by"?: string | null,"finished_at"?: string | null,"id"?: string,"meeting_date": string,"name": string,"notes"?: string | null,"notes_version"?: number,"project_id": string,"scheduled_for"?: string | null,"start_time": string,"status"?: Database["public"]['Enums']["meeting_status"]
+                  }
+                  Update: {
+                    "cancel_reason"?: string | null,"created_at"?: string,"created_by"?: string | null,"finished_at"?: string | null,"id"?: string,"meeting_date"?: string,"name"?: string,"notes"?: string | null,"notes_version"?: number,"project_id"?: string,"scheduled_for"?: string | null,"start_time"?: string,"status"?: Database["public"]['Enums']["meeting_status"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "meetings_created_by_fkey"
       columns: ["created_by"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "meetings_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
       referencedColumns: ["id"]
     }
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"decided_at": string | null,"decided_by": string | null,"email": string,"full_name": string | null,"id": string,"organisation": string | null,"request_reason": string | null,"role": Database["public"]['Enums']["user_role"]
+                    "created_at": string,"decided_at": string | null,"decided_by": string | null,"email": string,"full_name": string | null,"id": string,"organisation": string | null,"request_notified_at": string | null,"request_reason": string | null,"role": Database["public"]['Enums']["user_role"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"email": string,"full_name"?: string | null,"id": string,"organisation"?: string | null,"request_reason"?: string | null,"role"?: Database["public"]['Enums']["user_role"]
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"email": string,"full_name"?: string | null,"id": string,"organisation"?: string | null,"request_notified_at"?: string | null,"request_reason"?: string | null,"role"?: Database["public"]['Enums']["user_role"]
                   }
                   Update: {
-                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"email"?: string,"full_name"?: string | null,"id"?: string,"organisation"?: string | null,"request_reason"?: string | null,"role"?: Database["public"]['Enums']["user_role"]
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"email"?: string,"full_name"?: string | null,"id"?: string,"organisation"?: string | null,"request_notified_at"?: string | null,"request_reason"?: string | null,"role"?: Database["public"]['Enums']["user_role"]
                   }
                   Relationships: [
                     {
@@ -91,49 +117,49 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"sessions": {
+                },"project_schedules": {
                   Row: {
-                    "class_id": string,"created_at": string,"created_by": string | null,"id": string,"label": string | null,"session_date": string,"start_time": string | null
+                    "created_at": string,"created_by": string | null,"effective_from": string,"paused": boolean,"project_id": string,"start_time": string | null,"weekdays": (number)[]
                   }
                   ComputedFields: never
                   Insert: {
-                    "class_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"label"?: string | null,"session_date": string,"start_time"?: string | null
+                    "created_at"?: string,"created_by"?: string | null,"effective_from": string,"paused"?: boolean,"project_id": string,"start_time"?: string | null,"weekdays": (number)[]
                   }
                   Update: {
-                    "class_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"label"?: string | null,"session_date"?: string,"start_time"?: string | null
+                    "created_at"?: string,"created_by"?: string | null,"effective_from"?: string,"paused"?: boolean,"project_id"?: string,"start_time"?: string | null,"weekdays"?: (number)[]
                   }
                   Relationships: [
                     {
-      foreignKeyName: "sessions_class_id_fkey"
-      columns: ["class_id"]
-isOneToOne: false
-      referencedRelation: "classes"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "sessions_created_by_fkey"
+      foreignKeyName: "project_schedules_created_by_fkey"
       columns: ["created_by"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "project_schedules_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
     }
                   ]
-                },"students": {
+                },"projects": {
                   Row: {
-                    "archived_at": string | null,"class_id": string,"created_at": string,"email": string | null,"full_name": string,"id": string,"notes": string | null,"phone": string | null,"roll_number": string | null,"status": Database["public"]['Enums']["student_status"],"updated_at": string
+                    "archived": boolean,"created_at": string,"created_by": string | null,"description": string | null,"id": string,"low_attendance_threshold": number,"name": string,"start_date": string | null,"timezone": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"class_id": string,"created_at"?: string,"email"?: string | null,"full_name": string,"id"?: string,"notes"?: string | null,"phone"?: string | null,"roll_number"?: string | null,"status"?: Database["public"]['Enums']["student_status"],"updated_at"?: string
+                    "archived"?: boolean,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"low_attendance_threshold"?: number,"name": string,"start_date"?: string | null,"timezone": string
                   }
                   Update: {
-                    "archived_at"?: string | null,"class_id"?: string,"created_at"?: string,"email"?: string | null,"full_name"?: string,"id"?: string,"notes"?: string | null,"phone"?: string | null,"roll_number"?: string | null,"status"?: Database["public"]['Enums']["student_status"],"updated_at"?: string
+                    "archived"?: boolean,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"low_attendance_threshold"?: number,"name"?: string,"start_date"?: string | null,"timezone"?: string
                   }
                   Relationships: [
                     {
-      foreignKeyName: "students_class_id_fkey"
-      columns: ["class_id"]
+      foreignKeyName: "projects_created_by_fkey"
+      columns: ["created_by"]
 isOneToOne: false
-      referencedRelation: "classes"
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -143,15 +169,47 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "decide_access":
+            "attendance_report":
+{ Args: { "p_employee_id"?: string,"p_from"?: string,"p_include_notes"?: boolean,"p_period"?: string,"p_project_id"?: string,"p_to"?: string }; Returns: Json
+                           },
+"claim_request_notification":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "recipient": string,"requester_email": string,"requester_name": string
+            }[]
+                           },
+"decide_access":
 { Args: { "p_decision": Database["public"]['Enums']["access_decision"],"p_profile_id": string }; Returns: Database["public"]['Enums']["user_role"]
+                           },
+"mark_everyone_attended":
+{ Args: { "p_meeting_id": string }; Returns: number
+                           },
+"meeting_checklist":
+{ Args: { "p_meeting_id": string }; Returns: Json
+                           },
+"project_meetings":
+{ Args: { "p_limit"?: number,"p_project_id": string }; Returns: Json
+                           },
+"save_meeting_notes":
+{ Args: { "p_meeting_id": string,"p_notes": string,"p_version": number }; Returns: number
+                           },
+"save_project":
+{ Args: { "p_description"?: string,"p_id"?: string,"p_name": string,"p_start_date"?: string,"p_start_time"?: string,"p_threshold": number,"p_timezone": string,"p_weekdays": (number)[] }; Returns: string
+                           },
+"save_scheduled_meeting":
+{ Args: { "p_cancel_reason"?: string,"p_date": string,"p_project_id": string }; Returns: string
+                           },
+"set_attended":
+{ Args: { "p_attended": boolean,"p_employee_id": string,"p_meeting_id": string }; Returns: undefined
                            },
 "submit_access_request":
 { Args: { "p_full_name": string,"p_organisation": string,"p_reason": string }; Returns: undefined
+                           },
+"today_meetings":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            }
           }
           Enums: {
-            "access_decision": "approve"|"reject"|"revoke"|"restore","attendance_status": "present"|"absent","student_status": "active"|"archived","user_role": "super_admin"|"admin"|"pending"|"rejected"|"revoked"
+            "access_decision": "approve"|"reject"|"revoke"|"restore","employee_status": "active"|"archived","meeting_status": "held"|"cancelled","user_role": "super_admin"|"admin"|"pending"|"rejected"|"revoked"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -267,7 +325,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "access_decision": ["approve", "reject", "revoke", "restore"],"attendance_status": ["present", "absent"],"student_status": ["active", "archived"],"user_role": ["super_admin", "admin", "pending", "rejected", "revoked"]
+            "access_decision": ["approve", "reject", "revoke", "restore"],"employee_status": ["active", "archived"],"meeting_status": ["held", "cancelled"],"user_role": ["super_admin", "admin", "pending", "rejected", "revoked"]
           }
         }
 } as const

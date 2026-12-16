@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "Attendance", template: "%s · Attendance" },
-  description: "Take class attendance and see who is falling behind.",
+  description: "Record who attends project meetings and see who is falling behind.",
   robots: { index: false, follow: false },
 };
 

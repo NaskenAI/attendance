@@ -1,30 +1,57 @@
 # Attendance
 
-A web app for taking class attendance, with Google sign-in and admin approval.
+A web app for recording who attends project meetings, with Google sign-in and admin approval.
 
-**This repository is public.** Never commit secrets, keys, database dumps or real student data.
+**This repository is public.** Never commit secrets, keys, database dumps or real employee data.
 
-**Status:** phase 2 of 5. Sign-in, admin approval, classes, students and the audit log are built. Marking attendance and reports follow.
+**Status:** phase 4 of 5. Everything is built except the final polish: accessibility review, error handling and a full setup test.
 
 ## How access works
 
 | Role | Can do |
 | --- | --- |
-| `super_admin` | Everything, including approving admins, reading the audit log and permanently deleting students. One permanent account. |
-| `admin` | Manage every class, student and attendance record. |
+| `super_admin` | Everything, including approving admins, reading the audit log and permanently deleting employees. One permanent account. |
+| `admin` | Manage every project, employee, meeting and attendance record. |
 | `pending` | See a waiting page and edit their own access request. |
 | `rejected`, `revoked` | See a "not approved" page. |
 
 The rules are enforced in Postgres with Row Level Security, so they also hold for someone calling the Supabase API directly. Roles are read from the database on every request, so revoking an admin takes effect at once.
 
-## Adding many students
+## Adding many employees
 
-Open **Students > Add many** and paste one student per line, or choose a CSV file of up to 500 students.
+Open **Employees > Add many** and paste one employee per line, or choose a CSV file of up to 500 employees.
 
-- Lines can be `name` or `roll number, name`. Two columns copied from a spreadsheet also work.
-- If the first row has a **Name** heading, and optionally **Roll number**, the columns can be in any order and others are ignored.
-- The preview shows every row before anything is saved. Roll numbers already in the class are blocked, including those of archived students. Repeated names are left out unless you tick them.
+- Lines can be `name` or `employee ID, name`. Two columns copied from a spreadsheet also work.
+- If the first row has a **Name** heading, and optionally **Employee ID**, the columns can be in any order and others are ignored.
+- The preview shows every row before anything is saved. Employee IDs already used in any project are blocked, including those of archived employees. Names already used in any project are left out unless you tick them.
 - Either every ticked row is added or none is.
+
+## Meetings
+
+Each project can have a schedule: the weekdays it meets and a usual start time, in the project's timezone. Set it under **Projects > Edit**. Changes apply from today, so past dates keep the schedule they had.
+
+- **Today** lists every meeting due today across all projects. **Start** creates it and opens the attendance list. Starting it twice opens the same meeting.
+- A past scheduled date without a meeting shows as **Not recorded**. Record it late, or mark it as cancelled with a reason. If any unscheduled meeting was held that day, the date counts as held.
+- You can also start an unscheduled meeting at any date and time. The same project, date and time always opens the same meeting.
+- Future meetings are never stored. They are worked out from the schedule.
+
+The attendance list has everyone who was active in the project on the meeting date. Ticked means attended; not ticked means missed.
+
+- Each tap saves straight away. A failed save shows **Not saved** with a **Retry** button.
+- Ticks by other admins appear within about 15 seconds. If two admins change the same person, the later tap wins.
+- **Discussion notes** save by themselves as plain text. If someone else changed them while you were typing, the app shows both versions and asks which to keep.
+- **Mark meeting as done** only changes the status on the Today list. Everything can still be edited.
+
+## How reports count
+
+- **Expected** for an employee: meetings held from the day they were added to the day they were archived, plus any meeting where they were ticked.
+- **Attendance %** is attended ÷ expected. For a project it is all ticks ÷ all expected, not an average of the employees' percentages.
+- **Cancelled and not recorded** dates are counted apart, and never as missed.
+- **Scheduled** covers dates up to today. Today counts once its meeting is started or cancelled. **Held** includes unscheduled meetings, so it can be higher than scheduled.
+- Weeks run from Monday to Sunday. Only meetings inside the chosen period count, so a week at its edge can be partial.
+- In CSV files, text that starts like a formula gets a leading `'`. Excel files store it as text instead.
+
+Every figure comes from one SQL function, `attendance_report`, so all views agree.
 
 ## Run it on your computer
 
@@ -33,7 +60,7 @@ You need Node.js 22.18 or later (CI uses 24) and Docker.
 1. Run `npm ci`.
 2. Run `npm run db:start`. It starts a local Supabase on ports 553xx and prints its URL and publishable key.
 3. Copy `.env.example` to `.env.local` and fill in those two values.
-4. Optional: run `npm run db:seed` to add a demo class with 30 made-up students. It writes only to the local database, and refuses to run in production or on Vercel.
+4. Optional: run `npm run db:seed` to add a demo project with 30 made-up employees and eight weeks of meetings. It writes only to the local database, and refuses to run in production or on Vercel.
 5. Run `npm run dev` and open <http://localhost:3000>.
 
 To sign in with Google locally, create `supabase/.env` with the two values described at the end of `.env.example`, using the "preview and local" OAuth client from step 2 below. Then run `npm run db:stop` and `npm run db:start`.
@@ -54,7 +81,7 @@ If tests fail with "Cannot find native binding", delete `node_modules` and run `
 
 ## Set up the hosted app
 
-You will have two Supabase projects. **Production** holds real data. **Preview** holds made-up data and serves every Vercel preview. The seed script does not run there, so add a test class through the app.
+You will have two Supabase projects. **Production** holds real data. **Preview** holds made-up data and serves every Vercel preview. The seed script does not run there, so add a test project through the app.
 
 ### 1. Supabase projects
 
@@ -107,8 +134,9 @@ In the [Google Cloud console](https://console.cloud.google.com), create a projec
    | `PRIVACY_CONTACT_EMAIL` (optional) | a public contact address | the same |
 
    The publishable key is in Supabase under **Project Settings > API Keys**. Do not add a secret or `service_role` key.
+   If you connected Supabase through Vercel's integration, it also adds secret keys and `POSTGRES_*` variables. Delete them: the app uses only the variables above.
 4. On the **Environment Variables** page, tick **Enable access to System Environment Variables**. Builds stop without it, because the app could not tell a preview from production.
-5. **Opt out of AI model training** in your Vercel team settings before adding real students. On Hobby, [Vercel's terms](https://vercel.com/legal/terms) allow it to train AI models on your content, and to share it with others for that, unless you opt out.
+5. **Opt out of AI model training** in your Vercel team settings before adding real employees. On Hobby, [Vercel's terms](https://vercel.com/legal/terms) allow it to train AI models on your content, and to share it with others for that, unless you opt out.
 6. Deploy. Environment variable changes apply only to new deployments.
 
 ### 4. Supabase redirect URLs
@@ -131,6 +159,32 @@ Keep the preview pattern out of the production project.
 3. Approve that account under **Admins**, then choose **Check again** in the private window.
 4. Repeat on a preview deployment. Its users are separate from production's.
 
+### Email about access requests (optional)
+
+Without this, new requests appear only under **Admins**. To get one email for each new person:
+
+1. Create a [Resend](https://resend.com) account, verify a domain you own, and create an API key with sending access only.
+2. In Vercel, add these for **Production** only, then redeploy:
+
+   | Name | Value |
+   | --- | --- |
+   | `RESEND_API_KEY` | the key, marked as sensitive |
+   | `ACCESS_REQUEST_EMAIL_FROM` | a sender on that domain, such as `Attendance <attendance@example.com>` |
+
+The email goes to the super admin and contains the person's name and address. The privacy page mentions it once it is on.
+
+### Updating the hosted database
+
+Deploying never changes the database. When a pull request adds files to `supabase/migrations`, apply them just **before** merging, because the new code needs them:
+
+```sh
+npx supabase link --project-ref <production-ref>
+npx supabase db push --remote --dry-run   # should list only the new files
+npx supabase db push --remote
+```
+
+If a migration renames tables, the version already running stops working until the new one is deployed. Merge straight after the push.
+
 ### Custom domain (optional)
 
 Add the domain in Vercel (for example `attendance.nasken.ai`) and create the DNS record Vercel shows. Then update the production project's Site URL and Redirect URLs, and the privacy link in Google.
@@ -144,7 +198,7 @@ Add the domain in Vercel (for example `attendance.nasken.ai`) and create the DNS
 
 For business use, plan on **Vercel Pro** ($20 per developer a month) and **Supabase Pro** (from $25 a month). Prices were checked in December 2026.
 
-Before real data goes in, a separate private repository, `NaskenAI/attendance-ops`, will keep the production project awake and take encrypted nightly backups. Until it exists and a restore has been tested, **there are no backups**.
+Before real data goes in, set up the separate private repository `NaskenAI/attendance-ops`. It keeps the production project awake and takes encrypted nightly backups. Until its first backup has run and you have restored it once, **there are no backups**.
 
 ## Changing the super admin
 

@@ -1,0 +1,36 @@
+# dependencies
+node_modules/
+
+# builds
+.next/
+out/
+build/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# tests
+coverage/
+playwright-report/
+test-results/
+
+# secrets: only .env.example is ever committed
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.age
+
+# database dumps
+*.dump
+*.sql.gz
+
+# supabase local state
+supabase/.temp/
+supabase/.branches/
+
+# tools
+.vercel/
+npm-debug.log*
+.DS_Store

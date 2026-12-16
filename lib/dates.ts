@@ -20,3 +20,55 @@ export function formatDateTime(instant: string | Date, timeZone = "Asia/Kolkata"
 export function formatDay(date: string) {
   return formatDate(`${date}T00:00:00Z`, "UTC");
 }
+
+/** Today's calendar date, such as "2026-12-16", in the given timezone. */
+export function todayIn(timeZone: string, now = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const part = (type: string) => parts.find((p) => p.type === type)?.value;
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
+/** Moves a calendar date by whole days. */
+export function addDays(date: string, days: number) {
+  const moved = new Date(`${date}T00:00:00Z`);
+  moved.setUTCDate(moved.getUTCDate() + days);
+  return moved.toISOString().slice(0, 10);
+}
+
+/** Formats the week starting on a Monday as "14–20 Dec 2026". */
+export function formatWeek(monday: string) {
+  const first = formatDay(monday).split(" ");
+  const last = formatDay(addDays(monday, 6));
+  const [, month, year] = last.split(" ");
+  if (first[2] !== year) return `${first.join(" ")} – ${last}`;
+  if (first[1] !== month) return `${first[0]} ${first[1]} – ${last}`;
+  return `${first[0]}–${last}`;
+}
+
+/** Formats the month containing a date as "Dec 2026". */
+export function formatMonth(date: string) {
+  return formatDay(date).split(" ").slice(1).join(" ");
+}
+
+/** Formats a time such as "17:09" as "5:09 pm". */
+export function formatTime(time: string) {
+  const [hours, minutes] = time.split(":");
+  const hour = Number(hours);
+  return `${hour % 12 || 12}:${minutes} ${hour < 12 ? "am" : "pm"}`;
+}
+
+/** The name a meeting gets by default. The SQL function meeting_name has the same rule. */
+export function meetingName(date: string, time: string) {
+  return `${formatDay(date)}, ${formatTime(time)}`;
+}
+
+/** The current date and time in a timezone, as form fields expect them. */
+export function nowIn(timeZone: string, now = new Date()) {
+  const time = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit" }).format(now);
+  return { date: todayIn(timeZone, now), time };
+}

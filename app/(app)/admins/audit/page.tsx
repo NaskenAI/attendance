@@ -14,7 +14,7 @@ import {
 } from "@/lib/audit";
 import { requireSuperAdmin } from "@/lib/auth";
 import type { Tables } from "@/lib/database.types";
-import { formatDateTime, formatDay } from "@/lib/dates";
+import { formatDateTime } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 import { AdminTabs } from "../admin-tabs";
 
@@ -45,23 +45,23 @@ async function loadNames(entries: Entry[]) {
     ...new Set(entries.map(pick).filter((id): id is string => id !== null)),
   ];
   const isMark = (entry: Entry) => entry.entity === "attendance";
-  const [students, sessions, classes] = await Promise.all([
-    supabase.from("students").select("id, full_name").in("id", ids((e) => (e.entity === "session" ? null : e.entity_id))),
-    supabase.from("sessions").select("id, session_date, label").in("id", ids((e) => (isMark(e) ? e.related_id : null))),
-    supabase.from("classes").select("id, name").in("id", ids((e) => (isMark(e) ? null : e.related_id))),
+  const [employees, meetings, projects] = await Promise.all([
+    supabase.from("employees").select("id, full_name").in("id", ids((e) => (e.entity === "meeting" ? null : e.entity_id))),
+    supabase
+      .from("meetings")
+      .select("id, name")
+      .in("id", ids((e) => (isMark(e) ? e.related_id : e.entity === "meeting" ? e.entity_id : null))),
+    supabase.from("projects").select("id, name").in("id", ids((e) => (isMark(e) ? null : e.related_id))),
   ]);
-  if (students.error || sessions.error || classes.error) {
+  if (employees.error || meetings.error || projects.error) {
     throw new Error("Could not load names for the audit log", {
-      cause: students.error ?? sessions.error ?? classes.error,
+      cause: employees.error ?? meetings.error ?? projects.error,
     });
   }
   return new Map<string, string>([
-    ...students.data.map(({ id, full_name }) => [id, full_name] as const),
-    ...sessions.data.map(
-      ({ id, session_date, label }) =>
-        [id, `session on ${formatDay(session_date)}${label ? `, ${label}` : ""}`] as const,
-    ),
-    ...classes.data.map(({ id, name }) => [id, name] as const),
+    ...employees.data.map(({ id, full_name }) => [id, full_name] as const),
+    ...meetings.data.map(({ id, name }) => [id, name] as const),
+    ...projects.data.map(({ id, name }) => [id, name] as const),
   ]);
 }
 
@@ -81,9 +81,9 @@ export default async function AuditPage({ searchParams }: PageProps<"/admins/aud
 
   const subject = (entry: Entry) => {
     if (entry.entity === "profile") return emails.get(entry.entity_id) ?? "Deleted account";
-    if (entry.entity === "session") return "Session";
+    if (entry.entity === "meeting") return names.get(entry.entity_id) ?? "Deleted meeting";
     const recorded = asObject(entry.after)?.full_name ?? asObject(entry.before)?.full_name;
-    return names.get(entry.entity_id) ?? (recorded ? String(recorded) : "Deleted student");
+    return names.get(entry.entity_id) ?? (recorded ? String(recorded) : "Deleted employee");
   };
   const older = new URLSearchParams(
     Object.entries({ ...filters, before: entries.at(-1)?.id })

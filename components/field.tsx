@@ -4,6 +4,8 @@ export const controlClass = "block min-h-11 w-full min-w-0 rounded-lg border bor
 
 type FieldProps = {
   name: string;
+  /** Needed only when the same field appears more than once on a page. */
+  id?: string;
   label: string;
   hint?: ReactNode;
   error?: string;
@@ -11,11 +13,11 @@ type FieldProps = {
 } & Omit<ComponentProps<"input"> & ComponentProps<"textarea">, "id" | "name" | "className" | "ref">;
 
 /** A labelled text input with its hint and error message. */
-export function Field({ name, label, hint, error, multiline, ...input }: FieldProps) {
-  const describedBy = [hint && `${name}-hint`, error && `${name}-error`].filter(Boolean).join(" ");
+export function Field({ name, id = name, label, hint, error, multiline, ...input }: FieldProps) {
+  const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ");
   const shared = {
     ...input,
-    id: name,
+    id,
     name,
     "aria-invalid": Boolean(error),
     "aria-describedby": describedBy || undefined,
@@ -23,17 +25,17 @@ export function Field({ name, label, hint, error, multiline, ...input }: FieldPr
   };
   return (
     <div>
-      <label htmlFor={name} className="font-medium">
+      <label htmlFor={id} className="font-medium">
         {label}
       </label>
       {hint && (
-        <p id={`${name}-hint`} className="text-sm text-muted">
+        <p id={`${id}-hint`} className="text-sm text-muted">
           {hint}
         </p>
       )}
       {multiline ? <textarea rows={3} {...shared} /> : <input type="text" {...shared} />}
       {error && (
-        <p id={`${name}-error`} className="mt-1 text-sm text-danger">
+        <p id={`${id}-error`} className="mt-1 text-sm text-danger">
           {error}
         </p>
       )}

@@ -1,0 +1,34 @@
+import type { ReportKind } from "@/lib/report-tables";
+
+type Props = {
+  /** What is being downloaded, for screen readers. */
+  name: string;
+  report: ReportKind;
+  /** Project or employee, and the period. */
+  params: Record<string, string | undefined>;
+};
+
+/** Downloads of the report shown above or below them. */
+export function ExportLinks({ name, report, params }: Props) {
+  const query = (format: string) =>
+    new URLSearchParams(
+      Object.entries({ report, ...params, format }).filter((entry): entry is [string, string] => entry[1] !== undefined),
+    );
+  return (
+    <p className="flex flex-wrap items-center gap-x-5">
+      <span className="text-muted">Download</span>
+      {(["csv", "xlsx"] as const).map((format) => (
+        // A plain link: the router must not try to open a file as a page.
+        <a
+          key={format}
+          href={`/reports/export?${query(format)}`}
+          download
+          aria-label={`Download ${name} as ${format === "csv" ? "CSV" : "Excel"}`}
+          className="flex min-h-11 items-center text-accent underline"
+        >
+          {format === "csv" ? "CSV" : "Excel"}
+        </a>
+      ))}
+    </p>
+  );
+}

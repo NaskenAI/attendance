@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { formatDate } from "@/lib/dates";
+import { addDays, formatDate, formatMonth, formatWeek, meetingName, nowIn, todayIn } from "@/lib/dates";
+import { describeSchedule } from "@/lib/schedule";
 
 it("formats dates the Indian way in the given timezone", () => {
   expect(formatDate("2026-12-16T10:00:00Z")).toBe("16 Dec 2026");
@@ -7,4 +8,38 @@ it("formats dates the Indian way in the given timezone", () => {
   // 19:00 UTC is already the next day in India.
   expect(formatDate("2026-12-31T19:00:00Z")).toBe("1 Jan 2027");
   expect(formatDate("2026-12-31T19:00:00Z", "UTC")).toBe("31 Dec 2026");
+});
+
+it("finds today's date in the project timezone", () => {
+  const now = new Date("2026-12-31T19:00:00Z");
+  expect(todayIn("Asia/Kolkata", now)).toBe("2027-01-01");
+  expect(todayIn("America/New_York", now)).toBe("2026-12-31");
+});
+
+it("moves dates across month, year and leap-day boundaries", () => {
+  expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+  expect(addDays("2028-03-01", -1)).toBe("2028-02-29");
+});
+
+it("names weeks, months and meetings", () => {
+  expect(formatWeek("2026-12-14")).toBe("14–20 Dec 2026");
+  expect(formatWeek("2026-11-30")).toBe("30 Nov – 6 Dec 2026");
+  expect(formatWeek("2026-12-28")).toBe("28 Dec 2026 – 3 Jan 2027");
+  expect(formatMonth("2026-12-01")).toBe("Dec 2026");
+  expect(meetingName("2026-12-16", "17:09")).toBe("16 Dec 2026, 5:09 pm");
+  expect(meetingName("2026-09-05", "00:05:00")).toBe("5 Sep 2026, 12:05 am");
+  expect(meetingName("2026-12-16", "12:00")).toBe("16 Dec 2026, 12:00 pm");
+});
+
+it("finds the current date and time in the project timezone", () => {
+  const now = new Date("2026-12-31T19:05:00Z");
+  expect(nowIn("Asia/Kolkata", now)).toEqual({ date: "2027-01-01", time: "00:35" });
+  expect(nowIn("UTC", now)).toEqual({ date: "2026-12-31", time: "19:05" });
+});
+
+it("describes schedules", () => {
+  expect(describeSchedule([1, 2, 3, 4, 5], "09:30:00")).toBe("Mon–Fri, 9:30 am");
+  expect(describeSchedule([5, 1, 3], "16:00")).toBe("Mon/Wed/Fri, 4:00 pm");
+  expect(describeSchedule([6, 7], "16:00")).toBe("Sat/Sun, 4:00 pm");
+  expect(describeSchedule([], "16:00")).toBe("No regular meetings");
 });

@@ -10,6 +10,10 @@
   --accent: light-dark(#1d4ed8, #93b4fd);
   --on-accent: light-dark(#ffffff, #0b1120);
   --danger: light-dark(#b42318, #fda29b);
+  --good: light-dark(#067647, #75e0a7);
+  /* Chart colours, checked for colour-blind readers and contrast in both modes. */
+  --attended: light-dark(#1d4ed8, #5b8def);
+  --missed: light-dark(#c2410c, #d9703a);
 }
 
 @theme inline {
@@ -21,6 +25,9 @@
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
   --color-danger: var(--danger);
+  --color-good: var(--good);
+  --color-attended: var(--attended);
+  --color-missed: var(--missed);
 }
 
 @layer base {

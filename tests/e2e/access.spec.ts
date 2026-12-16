@@ -3,7 +3,7 @@ import { expectNoSidewaysScroll, signInAs } from "../helpers/browser-session";
 import { createAuthUser, createUserWithRole, ensureSuperAdmin, roleOf, sql } from "../helpers/supabase";
 
 test("signed-out visitors reach only sign-in and privacy", async ({ page }) => {
-  for (const path of ["/", "/classes", "/students", "/admins", "/admins/audit", "/pending", "/not-approved"]) {
+  for (const path of ["/", "/projects", "/employees", "/reports", "/reports/export", "/admins", "/admins/audit", "/pending", "/not-approved"]) {
     await page.goto(path);
     await expect(page).toHaveURL("/sign-in");
   }
@@ -30,11 +30,15 @@ test("sign-in goes to Google asking only for identity scopes", async ({ page }) 
 test("rejected and revoked users see only the not-approved page", async ({ page, context }) => {
   for (const role of ["rejected", "revoked"] as const) {
     await signInAs(context, await createUserWithRole(role));
-    for (const path of ["/", "/classes", "/students", "/admins/audit", "/pending"]) {
+    for (const path of ["/", "/projects", "/employees", "/reports", "/reports/export?format=csv", "/admins/audit", "/pending"]) {
       await page.goto(path);
       await expect(page).toHaveURL("/not-approved");
     }
     await expect(page.getByRole("heading", { name: "Access not approved" })).toBeVisible();
+    for (const part of ["attendance", "notes"]) {
+      const url = `/meetings/00000000-0000-4000-8000-000000000001/${part}`;
+      expect((await page.request.post(url, { data: {} })).status()).toBe(403);
+    }
   }
 });
 
@@ -59,7 +63,7 @@ test("request, approve, revoke and restore", async ({ page, context }) => {
   await expect(page.getByText("Enter your organisation")).toBeVisible();
   await page.getByLabel("Full name").fill("Asha Rao");
   await page.getByLabel("Organisation").fill("Example College");
-  await page.getByLabel("Why do you need access?").fill("I teach the networks class");
+  await page.getByLabel("Why do you need access?").fill("I teach the networks project");
   await page.getByRole("button", { name: "Save details" }).click();
   await expect(page.getByText("Details saved.")).toBeVisible();
   await expectNoSidewaysScroll(page);
@@ -68,7 +72,7 @@ test("request, approve, revoke and restore", async ({ page, context }) => {
   await page.goto("/admins");
   const card = page.getByRole("listitem").filter({ hasText: email });
   await expect(card).toContainText("Example College");
-  await expect(card).toContainText("I teach the networks class");
+  await expect(card).toContainText("I teach the networks project");
   await expectNoSidewaysScroll(page);
   await card.getByRole("button", { name: "Approve" }).click();
   await expect(card).toHaveCount(0);

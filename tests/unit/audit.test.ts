@@ -3,9 +3,9 @@ import { describeChanges, parseAuditFilters, startOfDayInIndia } from "@/lib/aud
 
 describe("parseAuditFilters", () => {
   it("keeps valid filters and ignores the rest", () => {
-    expect(parseAuditFilters({ actor: "system", action: "student.edited", from: "2026-12-01", before: "40" })).toEqual({
+    expect(parseAuditFilters({ actor: "system", action: "employee.edited", from: "2026-12-01", before: "40" })).toEqual({
       actor: "system",
-      action: "student.edited",
+      action: "employee.edited",
       from: "2026-12-01",
       before: 40,
     });
@@ -21,21 +21,26 @@ it("starts a day at midnight in India", () => {
 });
 
 describe("describeChanges", () => {
-  it("lists only the student details that changed", () => {
+  it("lists only the employee details that changed", () => {
     const before = { full_name: "Asha", phone: null, updated_at: "1" };
     const after = { full_name: "Asha Rao", phone: "123", updated_at: "2" };
-    expect(describeChanges("student.edited", before, after)).toEqual(["Name: Asha → Asha Rao", "Phone: empty → 123"]);
+    expect(describeChanges("employee.edited", before, after)).toEqual(["Name: Asha → Asha Rao", "Phone: empty → 123"]);
   });
 
-  it("describes marks and deleted sessions", () => {
-    expect(describeChanges("attendance.marked", null, { status: "present" })).toEqual(["not marked → present"]);
-    expect(describeChanges("attendance.cleared", { status: "absent" }, null)).toEqual(["absent → not marked"]);
-    const session = { session_date: "2026-12-03", start_time: null, label: "Lab", present: 4, absent: 1 };
-    expect(describeChanges("session.deleted", session, null)).toEqual(["3 Dec 2026, Lab: 4 present, 1 absent"]);
+  it("describes edited and deleted meetings", () => {
+    const meeting = { meeting_date: "2026-12-03", start_time: "09:30:00", name: "Planning", status: "held" };
+    expect(describeChanges("meeting.edited", { ...meeting, status: "cancelled" }, { ...meeting, name: "Review", start_time: "14:00:00" })).toEqual([
+      "Name: Planning → Review",
+      "Time: 3 Dec 2026, 9:30 am → 3 Dec 2026, 2:00 pm",
+      "Changed from cancelled to held",
+    ]);
+    expect(describeChanges("meeting.deleted", { ...meeting, attended: 4 }, null)).toEqual([
+      "Planning (3 Dec 2026, 9:30 am): 4 attended",
+    ]);
   });
 
   it("says nothing about details that were removed", () => {
-    expect(describeChanges("student.edited", null, null)).toEqual([]);
-    expect(describeChanges("attendance.changed", null, null)).toEqual([]);
+    expect(describeChanges("employee.edited", null, null)).toEqual([]);
+    expect(describeChanges("meeting.notes_edited", null, null)).toEqual([]);
   });
 });

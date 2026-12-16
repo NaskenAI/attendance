@@ -2,28 +2,25 @@
 
 import type { ComponentProps } from "react";
 import { useFormStatus } from "react-dom";
-
-const styles = {
-  primary: "bg-accent text-on-accent border-transparent",
-  secondary: "bg-surface text-text border-line",
-  danger: "bg-surface text-danger border-danger",
-};
+import { buttonClass, type ButtonVariant } from "./button-styles";
 
 type ButtonProps = ComponentProps<"button"> & {
-  variant?: keyof typeof styles;
+  variant?: ButtonVariant;
   pendingLabel?: string;
 };
 
 /** A submit button that disables itself while its form is being sent. */
-export function SubmitButton({ variant = "primary", pendingLabel, children, className = "", ...props }: ButtonProps) {
+export function SubmitButton({
+  variant = "primary",
+  pendingLabel,
+  children,
+  className = "",
+  disabled,
+  ...props
+}: ButtonProps) {
   const { pending } = useFormStatus();
   return (
-    <button
-      type="submit"
-      disabled={pending}
-      className={`min-h-11 cursor-pointer rounded-lg border px-4 py-2 font-medium disabled:cursor-wait disabled:opacity-60 ${styles[variant]} ${className}`}
-      {...props}
-    >
+    <button type="submit" disabled={pending || disabled} className={`${buttonClass(variant)} ${className}`} {...props}>
       {pending ? (pendingLabel ?? children) : children}
     </button>
   );

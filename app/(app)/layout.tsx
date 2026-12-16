@@ -12,6 +12,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             Attendance
           </Link>
           <nav aria-label="Main" className="flex flex-1 gap-4">
+            <Link href="/students" className="flex min-h-11 items-center text-accent underline">
+              Students
+            </Link>
+            <Link href="/classes" className="flex min-h-11 items-center text-accent underline">
+              Classes
+            </Link>
             {profile.role === "super_admin" && (
               <Link href="/admins" className="flex min-h-11 items-center text-accent underline">
                 Admins

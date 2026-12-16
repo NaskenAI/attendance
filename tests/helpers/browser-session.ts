@@ -1,4 +1,4 @@
-import type { BrowserContext } from "@playwright/test";
+import { expect, type BrowserContext, type Page } from "@playwright/test";
 import { createServerClient } from "@supabase/ssr";
 import { accessTokenFor, stack } from "./supabase";
 
@@ -20,4 +20,11 @@ export async function signInAs(context: BrowserContext, userId: string) {
   if (error) throw error;
   await context.clearCookies();
   await context.addCookies(jar.map((cookie) => ({ ...cookie, domain: "localhost", path: "/" })));
+}
+
+export async function expectNoSidewaysScroll(page: Page) {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBe(0);
 }

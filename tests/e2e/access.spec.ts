@@ -1,18 +1,9 @@
-import { expect, test, type Page } from "@playwright/test";
-import { signInAs } from "../helpers/browser-session";
-import { createAuthUser, createUserWithRole, db, ensureSuperAdmin, roleOf, sql } from "../helpers/supabase";
-
-test.afterAll(() => db.end());
-
-async function expectNoSidewaysScroll(page: Page) {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBe(0);
-}
+import { expect, test } from "@playwright/test";
+import { expectNoSidewaysScroll, signInAs } from "../helpers/browser-session";
+import { createAuthUser, createUserWithRole, ensureSuperAdmin, roleOf, sql } from "../helpers/supabase";
 
 test("signed-out visitors reach only sign-in and privacy", async ({ page }) => {
-  for (const path of ["/", "/admins", "/pending", "/not-approved"]) {
+  for (const path of ["/", "/classes", "/students", "/admins", "/admins/audit", "/pending", "/not-approved"]) {
     await page.goto(path);
     await expect(page).toHaveURL("/sign-in");
   }
@@ -39,7 +30,7 @@ test("sign-in goes to Google asking only for identity scopes", async ({ page }) 
 test("rejected and revoked users see only the not-approved page", async ({ page, context }) => {
   for (const role of ["rejected", "revoked"] as const) {
     await signInAs(context, await createUserWithRole(role));
-    for (const path of ["/", "/admins", "/pending"]) {
+    for (const path of ["/", "/classes", "/students", "/admins/audit", "/pending"]) {
       await page.goto(path);
       await expect(page).toHaveURL("/not-approved");
     }
@@ -47,10 +38,12 @@ test("rejected and revoked users see only the not-approved page", async ({ page,
   }
 });
 
-test("an admin cannot open the Admins page", async ({ page, context }) => {
+test("an admin cannot open the Admins pages", async ({ page, context }) => {
   await signInAs(context, await createUserWithRole("admin"));
-  await page.goto("/admins");
-  await expect(page).toHaveURL("/");
+  for (const path of ["/admins", "/admins/audit"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL("/");
+  }
   await expect(page.getByRole("link", { name: "Admins" })).toHaveCount(0);
 });
 

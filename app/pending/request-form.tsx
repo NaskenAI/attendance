@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { SubmitButton } from "@/components/button";
+import { Field, FormMessage } from "@/components/field";
 import { submitAccessRequest, type RequestState } from "./actions";
 
 const fields = [
@@ -15,36 +16,18 @@ export function RequestForm({ initial }: { initial: RequestState["values"] }) {
 
   return (
     <form action={action} className="space-y-4" noValidate>
-      {fields.map(({ name, label, ...input }) => {
-        const error = state.errors?.[name]?.[0];
-        const shared = {
-          ...input,
-          id: name,
-          name,
-          required: true,
-          defaultValue: state.values?.[name] ?? "",
-          "aria-invalid": Boolean(error),
-          "aria-describedby": error ? `${name}-error` : undefined,
-          className: "mt-1 block min-h-11 w-full rounded-lg border border-line bg-surface px-3 py-2",
-        };
-        return (
-          <div key={name}>
-            <label htmlFor={name} className="font-medium">
-              {label}
-            </label>
-            {name === "request_reason" ? <textarea rows={3} {...shared} /> : <input type="text" {...shared} />}
-            {error && (
-              <p id={`${name}-error`} className="mt-1 text-sm text-danger">
-                {error}
-              </p>
-            )}
-          </div>
-        );
-      })}
+      {fields.map((field) => (
+        <Field
+          key={field.name}
+          {...field}
+          required
+          multiline={field.name === "request_reason"}
+          defaultValue={state.values?.[field.name] ?? ""}
+          error={state.errors?.[field.name]?.[0]}
+        />
+      ))}
       <SubmitButton pendingLabel="Saving…">Save details</SubmitButton>
-      <p aria-live="polite" className={state.saved ? "font-medium" : "font-medium text-danger"}>
-        {state.saved ? "✓ Details saved." : state.message}
-      </p>
+      <FormMessage saved={state.saved} message={state.message} />
     </form>
   );
 }

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { readFields, type FormState } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
 
 const requestSchema = z.object({
@@ -10,21 +11,11 @@ const requestSchema = z.object({
   request_reason: z.string().trim().min(1, "Enter a short reason").max(500, "Use 500 characters or fewer"),
 });
 
-type Field = keyof z.infer<typeof requestSchema>;
-export type RequestState = {
-  saved?: boolean;
-  message?: string;
-  errors?: Partial<Record<Field, string[]>>;
-  values?: Partial<Record<Field, string>>;
-};
+const fields = ["full_name", "organisation", "request_reason"] as const;
+export type RequestState = FormState<(typeof fields)[number]>;
 
 export async function submitAccessRequest(_previous: RequestState, formData: FormData): Promise<RequestState> {
-  const text = (name: Field) => String(formData.get(name) ?? "");
-  const values = {
-    full_name: text("full_name"),
-    organisation: text("organisation"),
-    request_reason: text("request_reason"),
-  };
+  const values = readFields(formData, fields);
   const parsed = requestSchema.safeParse(values);
   if (!parsed.success) return { values, errors: z.flattenError(parsed.error).fieldErrors };
 
@@ -45,5 +36,5 @@ export async function submitAccessRequest(_previous: RequestState, formData: For
     };
   }
   revalidatePath("/pending");
-  return { saved: true, values: parsed.data };
+  return { saved: "Details saved.", values: parsed.data };
 }

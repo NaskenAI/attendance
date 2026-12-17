@@ -1,10 +1,11 @@
 import { FileList } from "@/components/file-list";
-import { createClient } from "@/lib/supabase/server";
+import { getProjectFiles } from "@/lib/project-files";
 
-/** The links kept for a project. An employee always gets their own project's. */
-export async function ProjectFiles({ projectId, timeZone }: { projectId: string; timeZone: string }) {
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("project_file_list", { p_project_id: projectId });
-  if (error) throw new Error("Could not load files", { cause: error });
-  return <FileList projectId={projectId} files={data} timeZone={timeZone} />;
+type Props = { projectId: string; timeZone: string; /** Open the form for a new link. */ adding?: boolean };
+
+/** Every file link in a project, with search and the forms to change them. */
+export async function ProjectFiles({ projectId, timeZone, adding }: Props) {
+  return (
+    <FileList projectId={projectId} files={await getProjectFiles(projectId)} timeZone={timeZone} adding={adding} />
+  );
 }

@@ -38,7 +38,7 @@ export async function approveRequest(id: string, _previous: ApproveState, formDa
     return duplicate.email ? { values, message: `${duplicate.email[0]}.` } : { values, errors: duplicate };
   }
   if (error) return { values, message: gone };
-  revalidatePath("/admins/requests");
+  revalidatePath("/", "layout");
   return { values };
 }
 
@@ -57,6 +57,6 @@ export async function rejectRequest(id: string, _previous: RejectState, formData
     p_reason: reason || undefined,
   });
   if (error) return { values, message: gone };
-  revalidatePath("/admins/requests");
+  revalidatePath("/", "layout");
   return {};
 }

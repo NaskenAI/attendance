@@ -3,14 +3,15 @@ import { NavLink } from "@/components/nav-link";
 export function AdminMenu({ superAdmin }: { superAdmin: boolean }) {
   return (
     <>
-      <NavLink href="/" also="/meetings">
-        Meetings
+      <NavLink href="/" also={["/projects", "/meetings"]}>
+        Projects
       </NavLink>
       <NavLink href="/reports">Reports</NavLink>
-      <NavLink href="/employees">Employees</NavLink>
-      <NavLink href="/projects">Projects</NavLink>
+      <NavLink href="/employees">People</NavLink>
       {/* Other admins have only the employee requests there. */}
-      <NavLink href={superAdmin ? "/admins" : "/admins/requests"}>Admins</NavLink>
+      <NavLink href={superAdmin ? "/admins" : "/admins/requests"} also={["/admins"]}>
+        Admins
+      </NavLink>
     </>
   );
 }
@@ -18,9 +19,11 @@ export function AdminMenu({ superAdmin }: { superAdmin: boolean }) {
 export function EmployeeMenu() {
   return (
     <>
+      <NavLink href="/" also={["/my/project"]}>
+        My project
+      </NavLink>
       <NavLink href="/my/attendance">My attendance</NavLink>
       <NavLink href="/my/reports">My reports</NavLink>
-      <NavLink href="/my/files">Files</NavLink>
     </>
   );
 }

@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { addDays, formatDate, formatDateTime, formatMonth, formatWeek, meetingName, nowIn, todayIn, zoneName } from "@/lib/dates";
-import { describeSchedule } from "@/lib/schedule";
+import { describeSchedule, scheduleSentence } from "@/lib/schedule";
 
 it("formats dates the Indian way in the given timezone", () => {
   expect(formatDate("2026-12-16T10:00:00Z", "Asia/Kolkata")).toBe("16 Dec 2026");
@@ -45,8 +45,11 @@ it("finds the current date and time in the project timezone", () => {
 });
 
 it("describes schedules", () => {
-  expect(describeSchedule([1, 2, 3, 4, 5], "09:30:00", "Asia/Kolkata")).toBe("Mon–Fri, 9:30 am Kolkata time");
-  expect(describeSchedule([5, 1, 3], "16:00", "Europe/London")).toBe("Mon/Wed/Fri, 4:00 pm London time");
-  expect(describeSchedule([6, 7], "16:00", "UTC")).toBe("Sat/Sun, 4:00 pm UTC");
+  expect(describeSchedule([1, 2, 3, 4, 5], "09:30:00", "Asia/Kolkata")).toBe("Monday to Friday at 9:30 am Kolkata time");
+  expect(describeSchedule([5, 1, 3], "16:00", "Europe/London")).toBe("Monday, Wednesday and Friday at 4:00 pm London time");
+  expect(describeSchedule([6, 7], "16:00", "UTC")).toBe("Saturday and Sunday at 4:00 pm UTC");
+  expect(describeSchedule([2], "16:00", "UTC")).toBe("Tuesday at 4:00 pm UTC");
+  expect(scheduleSentence([1, 2, 3, 4, 5, 6, 7], "16:00", "UTC")).toBe("Meets every day at 4:00 pm UTC.");
+  expect(scheduleSentence([], null, "UTC")).toBe("No regular meetings.");
   expect(describeSchedule([], "16:00", "UTC")).toBe("No regular meetings");
 });

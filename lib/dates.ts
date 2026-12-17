@@ -48,6 +48,12 @@ export function addDays(date: string, days: number) {
   return moved.toISOString().slice(0, 10);
 }
 
+/** Formats a calendar date as "Wed 9 Dec", for dates near today. */
+export function formatWeekday(date: string) {
+  const weekday = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short" }).format(new Date(`${date}T00:00:00Z`));
+  return `${weekday} ${formatDay(date).split(" ").slice(0, 2).join(" ")}`;
+}
+
 /** Formats the week starting on a Monday as "14–20 Dec 2026". */
 export function formatWeek(monday: string) {
   const first = formatDay(monday).split(" ");

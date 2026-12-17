@@ -34,7 +34,7 @@ test("start today's meeting with one tap and take attendance for 30 people", asy
   await addEmployees(projectId, 30);
 
   await page.goto("/");
-  const item = page.getByRole("listitem").filter({ hasText: name });
+  const item = page.getByRole("row").filter({ hasText: name });
   await expect(item).toContainText("9:30 am Kolkata time");
   await expect(item).toContainText("Not started");
   await expectNoSidewaysScroll(page);
@@ -69,13 +69,13 @@ test("start today's meeting with one tap and take attendance for 30 people", asy
 
   // The home page shows progress, and opens the same meeting again.
   await page.goto("/");
-  await expect(item).toContainText("In progress · 28 attended");
-  await item.getByRole("link", { name: `Open ${name}` }).click();
+  await expect(item).toContainText("In progress, 28 of 30 attended");
+  await item.getByRole("link", { name: `Open today's meeting for ${name}` }).click();
   await expect(page).toHaveURL(`/meetings/${meetingId}`);
   await page.getByRole("button", { name: "Mark meeting as done" }).click();
   await expect(page.getByText("✓ Done.")).toBeVisible();
   await page.goto("/");
-  await expect(item).toContainText("✓ Done · 28 attended");
+  await expect(item).toContainText("Done, 28 of 30 attended");
 });
 
 test("notes save themselves, keep line breaks and never run as HTML", async ({ page, context }) => {
@@ -97,7 +97,7 @@ test("notes save themselves, keep line breaks and never run as HTML", async ({ p
   await expect(page.getByText("✓ Saved")).toBeVisible();
 
   // The list shows one line of it, as text.
-  await page.goto(`/?project=${projectId}`);
+  await page.goto(`/projects/${projectId}/meetings`);
   await expect(page.getByText("Budget agreed <img src=x")).toBeVisible();
   await page.goto(`/reports?project=${projectId}&period=all&view=meetings`);
   await expect(page.getByRole("link", { name: "Planning" })).toBeVisible();
@@ -144,20 +144,20 @@ test("record a past date late, and cancel another with a reason", async ({ page,
   await addScheduleRow(projectId, first, everyDay, "16:00");
   await addEmployees(projectId, 2);
 
-  await page.goto(`/?project=${projectId}`);
-  const list = page.getByRole("list", { name: /Meetings for/ });
-  await expect(list.getByText("! Not recorded")).toHaveCount(2);
+  await page.goto(`/projects/${projectId}/meetings`);
+  const list = page.getByRole("table", { name: /Meetings for/ });
+  await expect(list.getByText("Not recorded")).toHaveCount(2);
   await expectNoSidewaysScroll(page);
-  const gap = (date: string) => list.getByRole("listitem").filter({ hasText: meetingName(date, "16:00") });
+  const gap = (date: string) => list.getByRole("row").filter({ hasText: meetingName(date, "16:00") });
   await gap(second).getByText("Mark as cancelled").click();
   await gap(second).getByRole("button", { name: "Cancel this meeting" }).click();
   await expect(page.getByText("Enter a short reason")).toBeVisible();
   await gap(second).getByLabel("Reason").fill("Holiday");
   await gap(second).getByRole("button", { name: "Cancel this meeting" }).click();
   await expect(gap(second)).toContainText("Cancelled: Holiday");
-  await expect(list.getByText("! Not recorded")).toHaveCount(1);
+  await expect(list.getByText("Not recorded")).toHaveCount(1);
 
-  await gap(first).getByRole("button", { name: /Record attendance/ }).click();
+  await gap(first).getByRole("button", { name: /^Record/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(meetingName(first, "16:00"));
   await box(page, "Employee 1").check();
   await expect(page.getByText("✓ Saved")).toBeVisible();
@@ -169,7 +169,7 @@ test("record a past date late, and cancel another with a reason", async ({ page,
   await expect(page.getByText("0 attended, 1 missed")).toBeVisible();
 
   // The cancelled one turns out to have been held.
-  await page.goto(`/?project=${projectId}`);
+  await page.goto(`/projects/${projectId}/meetings`);
   await gap(second).getByRole("link").click();
   await page.getByRole("button", { name: /It was held/ }).click();
   await expect(counts(page)).toHaveText("Attended 0Expected 2Missed 2");
@@ -183,7 +183,7 @@ test("start an unscheduled meeting, rename it, and delete it", async ({ page, co
   await addEmployeeRow(projectId, "Late Joiner", { added: "2026-12-10T00:00:00Z" });
   await addEmployeeRow(projectId, "Long Gone", { archived: "2026-11-01T00:00:00Z" });
 
-  await page.goto(`/?project=${projectId}`);
+  await page.goto(`/projects/${projectId}/meetings`);
   await expect(page.getByText("No regular meetings")).toBeVisible();
   await expect(page.getByLabel("Date")).toHaveValue(today());
   await page.getByLabel("Date").fill("2026-12-01");
@@ -195,7 +195,7 @@ test("start an unscheduled meeting, rename it, and delete it", async ({ page, co
   await expect(page.getByRole("checkbox")).toHaveCount(2);
 
   // The same date and time opens the same meeting.
-  await page.goto(`/?project=${projectId}`);
+  await page.goto(`/projects/${projectId}/meetings`);
   await page.getByLabel("Date").fill("2026-12-01");
   await page.getByLabel("Start time").fill("17:09");
   await page.getByLabel("Meeting name").fill("Something else");
@@ -218,7 +218,7 @@ test("start an unscheduled meeting, rename it, and delete it", async ({ page, co
   expect(await savedTicks(meetingId)).toEqual(["Employee 1"]);
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Delete meeting" }).click();
-  await expect(page).toHaveURL(`/?project=${projectId}`);
+  await expect(page).toHaveURL(`/projects/${projectId}/meetings`);
   await expect(page.getByRole("link", { name: "Kick-off" })).toHaveCount(0);
   const log = await sql("select action, actor_id, before from public.audit_log where entity_id = $1 order by id", [meetingId]);
   expect(log.map((entry) => entry.action)).toEqual(["meeting.edited", "meeting.deleted"]);

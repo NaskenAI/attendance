@@ -24,7 +24,7 @@ export default async function EmployeeReportPage({
     <div className="max-w-3xl space-y-5">
       <div>
         <Link
-          href={`/reports?project=${report.project?.id}`}
+          href={`/projects/${report.project?.id}/reports`}
           className="inline-flex min-h-11 items-center break-words text-accent underline"
         >
           Reports for {employee.project_name}

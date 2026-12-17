@@ -16,6 +16,6 @@ export async function saveMyName(_previous: NameState, formData: FormData): Prom
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_my_name", { p_full_name: parsed.data });
   if (error) return { values, message: "Your name was not saved. Reload the page and try again." };
-  revalidatePath("/my/attendance");
+  revalidatePath("/", "layout");
   return { values: { full_name: parsed.data }, saved: "Name saved." };
 }

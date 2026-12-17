@@ -61,8 +61,8 @@ export default function PrivacyPage() {
         <li>Approved admins can also see requests from people asking to be added as employees.</li>
         <li>The super admin can also see requests for admin access and the activity log.</li>
         <li>
-          Employees can sign in and see only their own record: name, employee ID, email, start date, project name, and
-          the meetings they attended and missed, and their own weekly reports and GitHub activity. They can change their own name. They
+          Employees can sign in and see only their own record: name, employee ID, email, start date, project name,
+          description and schedule, the meetings they attended and missed, and their own weekly reports and GitHub activity. They can change their own name. They
           cannot see other employees&apos; attendance, meeting notes, or notes an admin wrote about them.
         </li>
         <li>

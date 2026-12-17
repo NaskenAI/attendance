@@ -27,15 +27,17 @@ export const getViewer = cache(async () => {
 
 type Viewer = Awaited<ReturnType<typeof getViewer>>;
 
-/** The only page a viewer may start from. Mirrors the SQL role helpers. */
+/** Mirrors the SQL function is_admin. Ask this, not where someone's home is: employees share "/". */
+export const isAdmin = (viewer: Viewer) => ["super_admin", "admin"].includes(viewer?.profile?.role ?? "");
+
+/** The page a viewer starts from. */
 export function homeFor(viewer: Viewer) {
   if (!viewer) return "/sign-in";
   switch (viewer.profile?.role) {
     case "super_admin":
     case "admin":
-      return "/";
     case "employee":
-      return "/my/attendance";
+      return "/";
     case "pending":
       return "/pending";
     default:
@@ -46,7 +48,7 @@ export function homeFor(viewer: Viewer) {
 /** Call in every admin page and action; a layout check alone is not enough. */
 export async function requireAdmin() {
   const viewer = await getViewer();
-  if (!viewer?.profile || homeFor(viewer) !== "/") redirect(homeFor(viewer));
+  if (!viewer?.profile || !isAdmin(viewer)) redirect(homeFor(viewer));
   return viewer.profile;
 }
 

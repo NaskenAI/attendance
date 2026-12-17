@@ -58,7 +58,7 @@ export async function addEmployee(
   const duplicate = duplicateErrors(error);
   if (duplicate) return { values, errors: duplicate };
   if (error) return { values, message: notSaved };
-  revalidatePath("/employees");
+  revalidatePath("/", "layout");
   return { saved: `${parsed.data.full_name} added. You can add another.` };
 }
 
@@ -79,7 +79,7 @@ export async function updateEmployee(
   const duplicate = duplicateErrors(error);
   if (duplicate) return { values, errors: duplicate };
   if (error || data.length === 0) return { values, message: notSaved };
-  revalidatePath("/employees");
+  revalidatePath("/", "layout");
   return { values, saved: "Employee saved." };
 }
 
@@ -97,7 +97,7 @@ export async function setEmployeeStatus(
     .select("id");
   if (duplicateErrors(error)) return { message: `${emailTaken}. Change one of them first.` };
   if (error || data.length === 0) return { message: "Not changed. Check your connection and try again." };
-  revalidatePath("/employees");
+  revalidatePath("/", "layout");
   return {};
 }
 
@@ -118,8 +118,8 @@ export async function deleteEmployee(
 
   const { data, error } = await supabase.from("employees").delete().eq("id", id).select("id");
   if (error || data.length === 0) return { values, message: "The employee was not deleted. Try again." };
-  revalidatePath("/employees");
-  redirect(`/employees?project=${employee.project_id}`);
+  revalidatePath("/", "layout");
+  redirect(`/projects/${employee.project_id}/people`);
 }
 
 const importSchema = z
@@ -154,10 +154,10 @@ export async function importEmployees(
 
   const supabase = await createClient();
   const { error } = await supabase.from("employees").insert(parsed.data.map((row) => newEmployee({ project_id, ...row })));
-  revalidatePath("/employees");
+  revalidatePath("/", "layout");
   if (duplicateErrors(error)) {
     return { error: "An employee ID or email is already in use. No employees were added. Check the list again." };
   }
   if (error) return { error: "No employees were added. Check your connection and try again." };
-  redirect(`/employees?project=${project_id}&added=${parsed.data.length}`);
+  redirect(`/projects/${project_id}/people?added=${parsed.data.length}`);
 }

@@ -9,11 +9,6 @@ import { createClient } from "@/lib/supabase/server";
 const fields = ["title", "purpose", "kind", "url"] as const;
 export type FileFormState = FormState<(typeof fields)[number]>;
 
-function refresh() {
-  revalidatePath("/projects", "layout");
-  revalidatePath("/my/files");
-}
-
 /** Adds a link when `fileId` is null, otherwise changes it. Row Level Security decides who may. */
 export async function saveFile(
   projectId: string,
@@ -33,7 +28,7 @@ export async function saveFile(
     const { error } = await supabase.from("project_files").insert({ ...parsed.data, project_id: ids.project });
     if (error) return { values, message: "Not added. Reload the page and try again." };
   }
-  refresh();
+  revalidatePath("/", "layout");
   return { saved: ids.file ? "Link saved." : "Link added." };
 }
 
@@ -41,6 +36,6 @@ export async function deleteFile(fileId: string): Promise<{ message?: string }> 
   const supabase = await createClient();
   const { data, error } = await supabase.from("project_files").delete().eq("id", z.uuid().parse(fileId)).select("id");
   if (error || data.length === 0) return { message: "Not deleted. Reload the page and try again." };
-  refresh();
+  revalidatePath("/", "layout");
   return {};
 }

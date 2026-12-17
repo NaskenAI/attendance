@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addDays, todayIn } from "@/lib/dates";
-import type { AttendanceReport, ListedMeeting, TodayMeeting } from "@/lib/report";
+import type { AttendanceReport, ListedMeeting } from "@/lib/report";
+import type { ProjectOverview } from "@/lib/project-home";
 import { addEmployeeRow, addMeetingRow, addProjectRow, addScheduleRow, tick } from "../helpers/project-data";
 import { apiClient, createUserWithRole, db, sql } from "../helpers/supabase";
 
@@ -24,9 +25,10 @@ async function report(projectId: string, from?: string, to?: string) {
   return data as unknown as AttendanceReport;
 }
 async function todayFor(projectId: string) {
-  const { data, error } = await api.rpc("today_meetings");
+  const { data, error } = await api.rpc("projects_overview");
   if (error) throw error;
-  return (data as unknown as TodayMeeting[]).find((meeting) => meeting.project_id === projectId);
+  const project = (data as unknown as { projects: ProjectOverview[] }).projects.find(({ id }) => id === projectId);
+  return project?.today ? { day: project.day, ...project.today } : undefined;
 }
 async function meetingsOf(projectId: string) {
   const { data, error } = await api.rpc("project_meetings", { p_project_id: projectId });
@@ -213,7 +215,7 @@ describe("starting and cancelling", () => {
     await api.from("meetings").update({ start_time: "10:15", name: "Moved" }).eq("project_id", projectId);
     await save(api, projectId, everyDay, "18:00");
     expect((await start(api, projectId, today)).data).toBe(again.data);
-    expect(await todayFor(projectId)).toMatchObject({ meeting_id: again.data, status: "in_progress", timezone: zone });
+    expect(await todayFor(projectId)).toMatchObject({ meeting_id: again.data, status: "in_progress" });
     await api.from("meetings").update({ finished_at: new Date().toISOString() }).eq("project_id", projectId);
     expect(await todayFor(projectId)).toMatchObject({ status: "done" });
 
@@ -233,7 +235,7 @@ describe("starting and cancelling", () => {
     const { projectId, today } = await dueToday();
     const employeeId = await addEmployeeRow(projectId, "Asha");
     const { data: id } = await start(api, projectId, today, "Holiday");
-    expect(await todayFor(projectId)).toMatchObject({ status: "cancelled", cancel_reason: "Holiday" });
+    expect(await todayFor(projectId)).toMatchObject({ status: "cancelled" });
     expect((await api.rpc("set_attended", { p_meeting_id: id!, p_employee_id: employeeId, p_attended: true })).error).not.toBeNull();
     expect((await api.rpc("mark_everyone_attended", { p_meeting_id: id! })).data).toBe(0);
     expect((await report(projectId)).employees[0]).toMatchObject({ expected: 0, missed: 0 });
@@ -270,7 +272,7 @@ it.each(["pending", "rejected", "revoked", "signed out"] as const)("gives nothin
   const projectId = await addProjectRow("Closed");
   await addScheduleRow(projectId, "2026-12-01", everyDay, "09:00");
   expect((await outsider.from("project_schedules").select("*")).data ?? []).toEqual([]);
-  expect((await outsider.rpc("today_meetings")).data ?? []).toEqual([]);
+  expect((await outsider.rpc("projects_overview")).data).toBeNull();
   expect((await outsider.rpc("project_meetings", { p_project_id: projectId })).data ?? []).toEqual([]);
   const row = { project_id: projectId, effective_from: addDays(todayIn(zone), 1), weekdays: [1], start_time: "09:00" };
   expect((await outsider.from("project_schedules").insert(row)).error?.code).toBe("42501");

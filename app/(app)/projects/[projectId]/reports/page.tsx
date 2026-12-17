@@ -1,0 +1,37 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { PeriodPicker } from "@/app/(app)/reports/period-picker";
+import { parseView, Report, ViewTabs } from "@/app/(app)/reports/views";
+import { requireAdmin } from "@/lib/auth";
+import { parsePeriod } from "@/lib/periods";
+import { getProject } from "@/lib/projects";
+
+export const metadata: Metadata = { title: "Reports" };
+
+export default async function ProjectReportsPage({
+  params,
+  searchParams,
+}: PageProps<"/projects/[projectId]/reports">) {
+  await requireAdmin();
+  const project = await getProject((await params).projectId);
+  const query = await searchParams;
+  const choice = parsePeriod(query);
+  const view = parseView(query.view, true);
+  const path = `/projects/${project.id}/reports`;
+
+  return (
+    <>
+      <PeriodPicker key={choice.period} choice={choice} path={path} keep={{ view }} />
+      {choice.period === "project-start" && !project.start_date && (
+        <p className="text-muted">
+          This project has no start date, so all its meetings are shown.{" "}
+          <Link href={`/projects/${project.id}/settings`} className="text-accent underline">
+            Set the start date
+          </Link>
+        </p>
+      )}
+      <ViewTabs path={path} current={view} choice={choice} oneProject />
+      <Report choice={choice} project={project} view={view} />
+    </>
+  );
+}

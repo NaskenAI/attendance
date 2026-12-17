@@ -12,7 +12,7 @@ export default async function NewEmployeePage({ searchParams }: PageProps<"/empl
   const item = await getProject((await searchParams).project);
   return (
     <>
-      <Link href={`/employees?project=${item.id}`} className="inline-flex min-h-11 items-center break-words text-accent underline">
+      <Link href={`/projects/${item.id}/people`} className="inline-flex min-h-11 items-center break-words text-accent underline">
         Back to {item.name}
       </Link>
       <h1 className="text-2xl font-bold">Add employee</h1>

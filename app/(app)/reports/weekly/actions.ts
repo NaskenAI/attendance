@@ -10,6 +10,6 @@ export async function reopenReport(reportId: string): Promise<{ message?: string
   const supabase = await createClient();
   const { error } = await supabase.rpc("reopen_report", { p_report_id: z.uuid().parse(reportId) });
   if (error) return { message: "Not reopened. Reload the page and try again." };
-  revalidatePath("/reports", "layout");
+  revalidatePath("/", "layout");
   return {};
 }

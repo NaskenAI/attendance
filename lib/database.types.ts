@@ -412,6 +412,12 @@ isOneToOne: false
 "my_github":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"my_project":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_register":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "my_report_weeks":
 { Args: Record<PropertyKey, never>; Returns: {
               "due_on": string,"late": boolean,"report_id": string,"status": string,"week_start": string
@@ -424,6 +430,12 @@ isOneToOne: false
                            },
 "project_meetings":
 { Args: { "p_limit"?: number,"p_project_id": string }; Returns: Json
+                           },
+"project_register":
+{ Args: { "p_limit"?: number,"p_project_id": string }; Returns: Json
+                           },
+"projects_overview":
+{ Args: { "p_archived"?: boolean,"p_project_id"?: string }; Returns: Json
                            },
 "projects_to_join":
 { Args: Record<PropertyKey, never>; Returns: {

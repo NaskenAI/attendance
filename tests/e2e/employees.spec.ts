@@ -10,8 +10,8 @@ async function createProject(page: Page, name: string) {
   await page.goto("/projects/new");
   await page.getByLabel("Project name").fill(name);
   await page.getByRole("button", { name: "Create project" }).click();
-  await expect(page).toHaveURL(/\/employees\?project=/);
-  return new URL(page.url()).searchParams.get("project")!;
+  await expect(page).toHaveURL(/\/projects\/[^/]+\/people$/);
+  return page.url().split("/").at(-2)!;
 }
 
 // Employee IDs are unique across all projects, so each run needs its own.
@@ -54,8 +54,11 @@ test("create, edit, archive and restore a project", async ({ page, context }) =>
   expect(saved).toEqual({ timezone: "Europe/London", low_attendance_threshold: 80, start_date: "2026-11-02" });
 
   await page.goto("/projects");
+  await expect(page).toHaveURL("/");
   await expectNoSidewaysScroll(page);
-  await page.getByRole("link", { name: `Edit ${name}` }).click();
+  await page.getByRole("link", { name }).click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
   await page.getByLabel("Description").fill("Evening batch");
   await page.getByRole("button", { name: "Save project" }).click();
   await expect(page.getByText("Project saved.")).toBeVisible();
@@ -73,14 +76,16 @@ test("create, edit, archive and restore a project", async ({ page, context }) =>
 
   await page.getByRole("button", { name: "Archive project" }).click();
   await expect(page.getByRole("heading", { name: "This project is archived" })).toBeVisible();
-  await page.getByRole("link", { name: "Employees in this project" }).click();
+  await page.getByRole("navigation", { name: "Project pages" }).getByRole("link", { name: "People" }).click();
   await expect(page.getByText("This project is archived.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Add employee" })).toHaveCount(0);
 
-  await page.goto("/projects");
-  await expect(page.getByRole("heading", { name })).toHaveCount(0);
-  await page.getByRole("link", { name: "Archived" }).click();
-  await page.getByRole("link", { name: `Edit ${name}` }).click();
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
+  await expect(page.getByRole("link", { name })).toHaveCount(0);
+  await page.getByRole("link", { name: "Archived projects" }).click();
+  await page.getByRole("link", { name }).click();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
   await page.getByRole("button", { name: "Restore project" }).click();
   await expect(page.getByRole("heading", { name: "Archive this project" })).toBeVisible();
 });
@@ -101,13 +106,14 @@ test("paste 30 employees, with duplicates left out", async ({ page, context }) =
 
   // Employee IDs sort as numbers, and search covers both fields.
   await page.getByLabel("Sort by").selectOption("id");
-  const items = page.getByRole("main").getByRole("listitem");
-  await expect(items.nth(1)).toContainText("Employee B2");
-  await expect(items.nth(9)).toContainText("Employee J10");
+  // The first row has the headings.
+  const items = page.getByRole("table").getByRole("row");
+  await expect(items.nth(2)).toContainText("Employee B2");
+  await expect(items.nth(10)).toContainText("Employee J10");
   await page.getByLabel("Search").fill("  employee c");
   await expect(page.getByText("2 of 30 shown")).toBeVisible();
   await page.getByLabel("Search").fill(`${code}-30`);
-  await expect(items).toHaveCount(1);
+  await expect(items).toHaveCount(2);
 
   // A second import compares with employees already saved. Ticking adds a duplicate.
   await page.goto(`/employees/import?project=${projectId}`);

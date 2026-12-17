@@ -84,8 +84,8 @@ export async function saveProject(
     p_remind_day_before: remind_day_before,
   });
   if (error || !data) return { values, message: notSaved };
-  revalidatePath("/projects");
-  if (!id) redirect(`/employees?project=${data}`);
+  revalidatePath("/", "layout");
+  if (!id) redirect(`/projects/${data}/people`);
   return { values, saved: "Project saved." };
 }
 
@@ -99,5 +99,5 @@ export async function setProjectArchived(projectId: string, archived: boolean) {
     .eq("id", values.id)
     .select("id");
   if (error || data.length === 0) throw new Error("Could not change the project", { cause: error });
-  revalidatePath("/projects");
+  revalidatePath("/", "layout");
 }

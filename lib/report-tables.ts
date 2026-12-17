@@ -1,6 +1,6 @@
 import { formatDay, formatMonth, formatTime, formatWeek, meetingName } from "@/lib/dates";
 import { byName } from "@/lib/employee-sort";
-import type { AttendanceReport, MeetingInfo, ReportEmployee, ReportGroup } from "@/lib/report";
+import type { AttendanceReport, MeetingInfo, MyAttendance, ReportEmployee, ReportGroup } from "@/lib/report";
 
 export type Cell = string | number | null;
 
@@ -150,11 +150,14 @@ export function registerTable(report: AttendanceReport): Table {
 }
 
 /** One employee's own meetings, newest first. */
-export function historyTable(report: AttendanceReport): Table {
+export function historyTable(report: Pick<MyAttendance, "employees" | "meetings">): Table {
   const [employee] = report.employees;
   const attended = new Set(employee.attended_at);
   const positions = [...employee.attended_at, ...employee.missed_at].sort((a, b) => b - a);
-  const meetings = positions.map((position) => ({ meeting: report.meetings[position - 1], position }));
+  const meetings = positions.flatMap((position) => {
+    const meeting = report.meetings[position - 1];
+    return meeting ? [{ meeting, position }] : [];
+  });
   return {
     columns: ["Meeting", "Date", "Time", "Attendance"],
     rows: meetings.map(({ meeting, position }) => [

@@ -77,6 +77,11 @@ export type ReportEmployee = Tally & {
   missed_at: number[];
 };
 
+/** What an employee gets. Meetings they were not expected at are null. */
+export type MyAttendance = Pick<AttendanceReport, "project" | "from" | "to" | "employees" | "weeks"> & {
+  meetings: (ReportMeeting | null)[];
+};
+
 export type AttendanceReport = {
   /** Null when the report covers all projects. */
   project: { id: string; name: string; threshold: number } | null;

@@ -92,7 +92,14 @@ export function uniqueEmail(prefix: string) {
 
 export async function createUserWithRole(role: Exclude<Role, "super_admin">) {
   const id = await createAuthUser(uniqueEmail(role));
-  if (role !== "pending") {
+  if (role === "employee") {
+    await sql(
+      `with project as (insert into public.projects (name, timezone) values ('Own project', 'Asia/Kolkata') returning id)
+       insert into public.employees (project_id, full_name, email)
+       select project.id, 'Test Employee', p.email from project, public.profiles p where p.id = $1`,
+      [id],
+    );
+  } else if (role !== "pending") {
     await sql("update public.profiles set role = $2 where id = $1", [id, role]);
   }
   return id;

@@ -15,7 +15,8 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
   return (
     <MessagePage title="Sign in">
       <p className="text-muted">
-        Use your Google account. New accounts need approval before they can see any projects.
+        Use your Google account. If your employer has added your email, you go straight to your attendance. Other new accounts
+        need approval.
       </p>
       {error && (
         <p role="alert" className="font-medium text-danger">

@@ -51,19 +51,51 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"employees": {
+                },"employee_requests": {
                   Row: {
-                    "archived_at": string | null,"created_at": string,"email": string | null,"employee_id": string | null,"full_name": string,"id": string,"notes": string | null,"phone": string | null,"project_id": string,"status": Database["public"]['Enums']["employee_status"],"updated_at": string
+                    "created_at": string,"email": string,"employee_id": string | null,"full_name": string,"profile_id": string,"project_id": string,"reject_reason": string | null,"status": Database["public"]['Enums']["employee_request_status"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"created_at"?: string,"email"?: string | null,"employee_id"?: string | null,"full_name": string,"id"?: string,"notes"?: string | null,"phone"?: string | null,"project_id": string,"status"?: Database["public"]['Enums']["employee_status"],"updated_at"?: string
+                    "created_at"?: string,"email": string,"employee_id"?: string | null,"full_name": string,"profile_id": string,"project_id": string,"reject_reason"?: string | null,"status"?: Database["public"]['Enums']["employee_request_status"]
                   }
                   Update: {
-                    "archived_at"?: string | null,"created_at"?: string,"email"?: string | null,"employee_id"?: string | null,"full_name"?: string,"id"?: string,"notes"?: string | null,"phone"?: string | null,"project_id"?: string,"status"?: Database["public"]['Enums']["employee_status"],"updated_at"?: string
+                    "created_at"?: string,"email"?: string,"employee_id"?: string | null,"full_name"?: string,"profile_id"?: string,"project_id"?: string,"reject_reason"?: string | null,"status"?: Database["public"]['Enums']["employee_request_status"]
                   }
                   Relationships: [
                     {
+      foreignKeyName: "employee_requests_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "employee_requests_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"employees": {
+                  Row: {
+                    "archived_at": string | null,"created_at": string,"email": string | null,"employee_id": string | null,"full_name": string,"id": string,"notes": string | null,"phone": string | null,"profile_id": string | null,"project_id": string,"start_date": string,"status": Database["public"]['Enums']["employee_status"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"created_at"?: string,"email"?: string | null,"employee_id"?: string | null,"full_name": string,"id"?: string,"notes"?: string | null,"phone"?: string | null,"profile_id"?: string | null,"project_id": string,"start_date": string,"status"?: Database["public"]['Enums']["employee_status"],"updated_at"?: string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"created_at"?: string,"email"?: string | null,"employee_id"?: string | null,"full_name"?: string,"id"?: string,"notes"?: string | null,"phone"?: string | null,"profile_id"?: string | null,"project_id"?: string,"start_date"?: string,"status"?: Database["public"]['Enums']["employee_status"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "employees_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "employees_project_id_fkey"
       columns: ["project_id"]
 isOneToOne: false
@@ -169,7 +201,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "attendance_report":
+            "approve_employee_request":
+{ Args: { "p_employee_id"?: string,"p_full_name": string,"p_profile_id": string,"p_project_id": string,"p_start_date"?: string }; Returns: string
+                           },
+"attendance_report":
 { Args: { "p_employee_id"?: string,"p_from"?: string,"p_include_notes"?: boolean,"p_period"?: string,"p_project_id"?: string,"p_to"?: string }; Returns: Json
                            },
 "claim_request_notification":
@@ -180,14 +215,31 @@ isOneToOne: false
 "decide_access":
 { Args: { "p_decision": Database["public"]['Enums']["access_decision"],"p_profile_id": string }; Returns: Database["public"]['Enums']["user_role"]
                            },
+"employee_sign_in":
+{ Args: { "p_employee_id": string }; Returns: string
+                           },
 "mark_everyone_attended":
 { Args: { "p_meeting_id": string }; Returns: number
                            },
 "meeting_checklist":
 { Args: { "p_meeting_id": string }; Returns: Json
                            },
+"my_account":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_attendance":
+{ Args: { "p_from"?: string,"p_period"?: string,"p_to"?: string }; Returns: Json
+                           },
 "project_meetings":
 { Args: { "p_limit"?: number,"p_project_id": string }; Returns: Json
+                           },
+"projects_to_join":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "id": string,"name": string
+            }[]
+                           },
+"reject_employee_request":
+{ Args: { "p_profile_id": string,"p_reason"?: string }; Returns: undefined
                            },
 "save_meeting_notes":
 { Args: { "p_meeting_id": string,"p_notes": string,"p_version": number }; Returns: number
@@ -201,15 +253,21 @@ isOneToOne: false
 "set_attended":
 { Args: { "p_attended": boolean,"p_employee_id": string,"p_meeting_id": string }; Returns: undefined
                            },
+"set_my_name":
+{ Args: { "p_full_name": string }; Returns: undefined
+                           },
 "submit_access_request":
 { Args: { "p_full_name": string,"p_organisation": string,"p_reason": string }; Returns: undefined
+                           },
+"submit_employee_request":
+{ Args: { "p_employee_id"?: string,"p_full_name": string,"p_project_id": string }; Returns: undefined
                            },
 "today_meetings":
 { Args: Record<PropertyKey, never>; Returns: Json
                            }
           }
           Enums: {
-            "access_decision": "approve"|"reject"|"revoke"|"restore","employee_status": "active"|"archived","meeting_status": "held"|"cancelled","user_role": "super_admin"|"admin"|"pending"|"rejected"|"revoked"
+            "access_decision": "approve"|"reject"|"revoke"|"restore","employee_request_status": "open"|"rejected","employee_status": "active"|"archived","meeting_status": "held"|"cancelled","user_role": "super_admin"|"admin"|"pending"|"rejected"|"revoked"|"employee"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -325,7 +383,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "access_decision": ["approve", "reject", "revoke", "restore"],"employee_status": ["active", "archived"],"meeting_status": ["held", "cancelled"],"user_role": ["super_admin", "admin", "pending", "rejected", "revoked"]
+            "access_decision": ["approve", "reject", "revoke", "restore"],"employee_request_status": ["open", "rejected"],"employee_status": ["active", "archived"],"meeting_status": ["held", "cancelled"],"user_role": ["super_admin", "admin", "pending", "rejected", "revoked", "employee"]
           }
         }
 } as const

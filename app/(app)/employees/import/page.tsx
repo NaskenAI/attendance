@@ -20,9 +20,10 @@ export default async function ImportEmployeesPage({ searchParams }: PageProps<"/
       <h1 className="text-2xl font-bold">Add many employees</h1>
       <ImportForm
         projectId={item.id}
-        existing={employees.map(({ full_name, employee_id, status, project }) => ({
+        existing={employees.map(({ full_name, employee_id, email, status, project }) => ({
           full_name,
           employee_id,
+          email: status === "active" ? email : null,
           where: `${status === "archived" ? "an archived employee" : "an employee"} in ${
             project.id === item.id ? "this project" : project.name
           }`,

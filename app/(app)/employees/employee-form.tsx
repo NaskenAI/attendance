@@ -8,7 +8,14 @@ import type { EmployeeFormState } from "./actions";
 const fields = [
   { name: "full_name", label: "Full name", required: true, maxLength: 120 },
   { name: "employee_id", label: "Employee ID (optional)", maxLength: 40 },
-  { name: "email", label: "Email (optional)", type: "email", maxLength: 254 },
+  {
+    name: "email",
+    label: "Email (optional)",
+    hint: "They can sign in with the Google account that has this email, and see only their own attendance.",
+    type: "email",
+    maxLength: 254,
+  },
+  { name: "start_date", label: "Start date", hint: "Meetings before this date never count as missed.", type: "date" },
   { name: "phone", label: "Phone (optional)", type: "tel", maxLength: 32 },
   { name: "notes", label: "Notes (optional)", multiline: true, maxLength: 1000 },
 ] as const;
@@ -16,10 +23,12 @@ const fields = [
 type Props = {
   save: (previous: EmployeeFormState, formData: FormData) => Promise<EmployeeFormState>;
   submitLabel: string;
+  /** Shown under the start date of someone new. */
+  isNew?: boolean;
   initial?: EmployeeFormState["values"];
 };
 
-export function EmployeeForm({ save, submitLabel, initial }: Props) {
+export function EmployeeForm({ save, submitLabel, initial, isNew }: Props) {
   const [state, action] = useActionState(save, { values: initial });
 
   return (
@@ -30,6 +39,7 @@ export function EmployeeForm({ save, submitLabel, initial }: Props) {
           {...field}
           autoComplete="off"
           defaultValue={state.values?.[field.name] ?? ""}
+          {...(isNew && field.name === "start_date" ? { hint: `Blank means today. ${field.hint}` } : {})}
           error={state.errors?.[field.name]?.[0]}
         />
       ))}

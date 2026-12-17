@@ -3,7 +3,7 @@ import { expectNoSidewaysScroll, signInAs } from "../helpers/browser-session";
 import { createAuthUser, createUserWithRole, ensureSuperAdmin, roleOf, sql } from "../helpers/supabase";
 
 test("signed-out visitors reach only sign-in and privacy", async ({ page }) => {
-  for (const path of ["/", "/projects", "/employees", "/reports", "/reports/export", "/admins", "/admins/audit", "/pending", "/not-approved"]) {
+  for (const path of ["/", "/projects", "/employees", "/reports", "/reports/export", "/admins", "/admins/audit", "/admins/requests", "/my/attendance", "/my/reports", "/pending", "/not-approved"]) {
     await page.goto(path);
     await expect(page).toHaveURL("/sign-in");
   }
@@ -30,7 +30,7 @@ test("sign-in goes to Google asking only for identity scopes", async ({ page }) 
 test("rejected and revoked users see only the not-approved page", async ({ page, context }) => {
   for (const role of ["rejected", "revoked"] as const) {
     await signInAs(context, await createUserWithRole(role));
-    for (const path of ["/", "/projects", "/employees", "/reports", "/reports/export?format=csv", "/admins/audit", "/pending"]) {
+    for (const path of ["/", "/projects", "/employees", "/reports", "/reports/export?format=csv", "/admins/audit", "/admins/requests", "/my/attendance", "/my/reports", "/pending"]) {
       await page.goto(path);
       await expect(page).toHaveURL("/not-approved");
     }
@@ -42,13 +42,19 @@ test("rejected and revoked users see only the not-approved page", async ({ page,
   }
 });
 
-test("an admin cannot open the Admins pages", async ({ page, context }) => {
+test("an admin can open only the employee requests under Admins", async ({ page, context }) => {
   await signInAs(context, await createUserWithRole("admin"));
   for (const path of ["/admins", "/admins/audit"]) {
     await page.goto(path);
     await expect(page).toHaveURL("/");
   }
-  await expect(page.getByRole("link", { name: "Admins" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Admins" }).click();
+  await expect(page.getByRole("heading", { name: "Employee requests" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Admin lists" })).toHaveCount(0);
+  for (const path of ["/my/attendance", "/my/reports"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL("/");
+  }
 });
 
 test("request, approve, revoke and restore", async ({ page, context }) => {
@@ -59,6 +65,7 @@ test("request, approve, revoke and restore", async ({ page, context }) => {
   await signInAs(context, userId);
   await page.goto("/");
   await expect(page).toHaveURL("/pending");
+  await page.getByRole("link", { name: "Request admin access" }).click();
   await page.getByRole("button", { name: "Save details" }).click();
   await expect(page.getByText("Enter your organisation")).toBeVisible();
   await page.getByLabel("Full name").fill("Asha Rao");

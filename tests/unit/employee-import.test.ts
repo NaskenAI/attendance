@@ -27,6 +27,19 @@ describe("parseEmployees", () => {
     ]);
   });
 
+  it("reads an email by heading, or at the end of a line, in lower case", () => {
+    const emails = (text: string) => parseEmployees(text).map((row) => [row.employee_id, row.full_name, row.email, row.error]);
+    expect(emails("Name,E-mail\nAsha Rao,ASHA@Example.com\nVikram,")).toEqual([
+      [null, "Asha Rao", "asha@example.com", undefined],
+      [null, "Vikram", null, undefined],
+    ]);
+    expect(emails("101, Asha Rao, asha@example.com\nVikram, v@example.com\nMeera, not@valid")).toEqual([
+      ["101", "Asha Rao", "asha@example.com", undefined],
+      [null, "Vikram", "v@example.com", undefined],
+      [null, "Meera", "not@valid", "The email is not valid."],
+    ]);
+  });
+
   it("follows CSV quoting, including line breaks inside a cell", () => {
     expect(pairs('employee ID;name\n7;"Rao; ""Ash"" Asha"\n8;"Two\nLines"\n9;Last')).toEqual([
       ["7", 'Rao; "Ash" Asha'],
@@ -66,8 +79,8 @@ describe("parseEmployees", () => {
 
 describe("checkEmployees", () => {
   const existing = [
-    { full_name: "Asha Rao", employee_id: "A1", where: "an employee in this project" },
-    { full_name: "Old Employee", employee_id: "A2", where: "an archived employee in Website" },
+    { full_name: "Asha Rao", employee_id: "A1", email: "asha@example.com", where: "an employee in this project" },
+    { full_name: "Old Employee", employee_id: "A2", email: null, where: "an archived employee in Website" },
   ];
   const check = (text: string) =>
     checkEmployees(parseEmployees(text), existing).map(({ error, warning }) => error ?? warning ?? "ok");
@@ -81,6 +94,14 @@ describe("checkEmployees", () => {
       "ok",
       "Employee ID already used by line 5 (Fresh).",
       "Same name as line 5.",
+    ]);
+  });
+
+  it("blocks emails that another active employee or an earlier line has", () => {
+    expect(check("One, Asha@example.com\nTwo, two@example.com\nThree, two@example.com")).toEqual([
+      "Email already used by an employee in this project (Asha Rao).",
+      "ok",
+      "Email already used by line 2 (Two).",
     ]);
   });
 });

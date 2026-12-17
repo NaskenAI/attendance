@@ -34,6 +34,8 @@ export function homeFor(viewer: Viewer) {
     case "super_admin":
     case "admin":
       return "/";
+    case "employee":
+      return "/my/attendance";
     case "pending":
       return "/pending";
     default:
@@ -45,6 +47,13 @@ export function homeFor(viewer: Viewer) {
 export async function requireAdmin() {
   const viewer = await getViewer();
   if (!viewer?.profile || homeFor(viewer) !== "/") redirect(homeFor(viewer));
+  return viewer.profile;
+}
+
+/** Call in every employee page and action. */
+export async function requireEmployee() {
+  const viewer = await getViewer();
+  if (viewer?.profile?.role !== "employee") redirect(homeFor(viewer));
   return viewer.profile;
 }
 

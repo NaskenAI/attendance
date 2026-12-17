@@ -1,8 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Database } from "@/lib/database.types";
 import { timeZoneNames } from "@/lib/timezones";
 import { assertLocalDevelopment, seed } from "@/scripts/seed.mts";
 import { uniqueCode } from "../helpers/project-data";
 import { apiClient, createUserWithRole, db, sql, stack } from "../helpers/supabase";
+
+type NewEmployee = Database["public"]["Tables"]["employees"]["Insert"];
 
 let api: ReturnType<typeof apiClient>;
 let projectId: string;
@@ -18,7 +21,7 @@ afterAll(() => db.end());
 
 describe("adding many employees", () => {
   it("adds every row or none, and logs each employee", async () => {
-    const row = (n: number) => ({ project_id: projectId, full_name: `Import ${n}`, employee_id: `${code}-${n}` });
+    const row = (n: number) => ({ project_id: projectId, full_name: `Import ${n}`, employee_id: `${code}-${n}` }) as NewEmployee;
     const first = await api.from("employees").insert([row(1), row(2)]);
     expect(first.error).toBeNull();
     const clash = await api.from("employees").insert([row(3), { ...row(4), employee_id: `${code}-2`.toLowerCase() }]);

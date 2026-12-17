@@ -9,7 +9,7 @@ import {
   sql,
 } from "../helpers/supabase";
 
-const tables = ["projects", "project_schedules", "employees", "meetings", "attendance"] as const;
+const tables = ["projects", "project_schedules", "employees", "meetings", "attendance", "employee_requests"] as const;
 const code = uniqueCode();
 
 let superAdminId: string;
@@ -18,6 +18,7 @@ let projectId: string;
 let employeeId: string;
 let meetingId: string;
 
+type NewEmployee = Database["public"]["Tables"]["employees"]["Insert"];
 type Mark = Database["public"]["Tables"]["attendance"]["Insert"];
 
 /** A trigger fills project_id, which the generated types cannot know. */
@@ -38,7 +39,7 @@ async function addProject(name: string) {
 async function addEmployee(project_id: string, full_name: string, employee_id?: string) {
   const { data, error } = await apiClient(adminId)
     .from("employees")
-    .insert({ project_id, full_name, employee_id })
+    .insert({ project_id, full_name, employee_id } as NewEmployee)
     .select("id")
     .single();
   if (error) throw error;
@@ -69,7 +70,7 @@ beforeAll(async () => {
 });
 afterAll(() => db.end());
 
-describe.each(["pending", "rejected", "revoked", "signed out"] as const)("a user who is %s", (who) => {
+describe.each(["pending", "rejected", "revoked", "employee", "signed out"] as const)("a user who is %s", (who) => {
   let api: ReturnType<typeof apiClient>;
   beforeAll(async () => {
     api = apiClient(who === "signed out" ? undefined : await createUserWithRole(who));
@@ -85,7 +86,7 @@ describe.each(["pending", "rejected", "revoked", "signed out"] as const)("a user
   it("cannot add anything", async () => {
     const results = await Promise.all([
       api.from("projects").insert({ name: "x", timezone: "Asia/Kolkata" }),
-      api.from("employees").insert({ project_id: projectId, full_name: "x" }),
+      api.from("employees").insert({ project_id: projectId, full_name: "x" } as NewEmployee),
       api.from("meetings").insert({ project_id: projectId, meeting_date: "2026-12-02", start_time: "09:00", name: "x" }),
       api.from("attendance").insert(mark(meetingId, employeeId)),
     ]);

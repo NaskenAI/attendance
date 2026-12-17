@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
+import { SharingForm } from "@/components/sharing-form";
 import { requireMember } from "@/lib/auth";
-import { getClock, getLabels, getPeopleToShareWith, getTimeSettings } from "@/lib/time-data";
+import { getPeopleToShareWith, getSharing } from "@/lib/sharing-data";
+import { getClock, getLabels, getTimeSettings } from "@/lib/time-data";
 import { timeZoneNames } from "@/lib/timezones";
 import { TimeHeader } from "../time-header";
-import { Labels, SharingForm, TimeSettingsForm } from "./forms";
+import { Labels, TimeSettingsForm } from "./forms";
 
 export const metadata: Metadata = { title: "Time settings" };
 
 export default async function TimeSettingsPage() {
   const profile = await requireMember();
-  const [clock, settings, labels, people] = await Promise.all([getClock(), getTimeSettings(), getLabels(), getPeopleToShareWith()]);
+  const [clock, settings, sharing, labels, people] = await Promise.all([getClock(), getTimeSettings(), getSharing("time"), getLabels(), getPeopleToShareWith()]);
   return (
     <>
       <TimeHeader current="settings" clock={clock} />
@@ -25,7 +27,7 @@ export default async function TimeSettingsPage() {
             on your labels. It also applies to earlier time, except entries you gave a setting of their own. Breaks and the names of
             your labels are never shown to anyone.
           </p>
-          <SharingForm people={people} hasTeam={profile.role === "employee"} initial={{ sharing: settings.sharing, people: settings.sharedWith }} />
+          <SharingForm kind="time" people={people} hasTeam={profile.role === "employee"} initial={sharing} />
         </section>
         <section className="space-y-3 border-t pt-6">
           <h2 className="text-base font-medium">Labels</h2>

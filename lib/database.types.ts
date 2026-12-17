@@ -671,6 +671,32 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"to_dos": {
+                  Row: {
+                    "created_at": string,"done": boolean,"done_at": string | null,"due_on": string | null,"id": string,"notes": string | null,"profile_id": string,"project_id": string | null,"shared_with": (string)[],"sharing": Database["public"]['Enums']["sharing_level"] | null,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"done"?: boolean,"done_at"?: string | null,"due_on"?: string | null,"id"?: string,"notes"?: string | null,"profile_id"?: string,"project_id"?: string | null,"shared_with"?: (string)[],"sharing"?: Database["public"]['Enums']["sharing_level"] | null,"title": string
+                  }
+                  Update: {
+                    "created_at"?: string,"done"?: boolean,"done_at"?: string | null,"due_on"?: string | null,"id"?: string,"notes"?: string | null,"profile_id"?: string,"project_id"?: string | null,"shared_with"?: (string)[],"sharing"?: Database["public"]['Enums']["sharing_level"] | null,"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "to_dos_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "to_dos_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"weekly_reports": {
                   Row: {
                     "blockers": string,"created_at": string,"done": string,"due_on": string | null,"employee_id": string,"id": string,"late": boolean | null,"next_steps": string,"reopened_at": string | null,"status": Database["public"]['Enums']["report_status"],"submitted_at": string | null,"updated_at": string,"week_start": string
@@ -827,6 +853,9 @@ isOneToOne: false
 "my_time":
 { Args: { "p_from": string,"p_to": string }; Returns: Json
                            },
+"my_to_dos":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "people_to_share_with":
 { Args: Record<PropertyKey, never>; Returns: {
               "id": string,"name": string
@@ -935,6 +964,9 @@ isOneToOne: false
 "shared_time":
 { Args: { "p_from": string,"p_to": string }; Returns: Json
                            },
+"shared_to_dos":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "start_break":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -957,6 +989,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "full_name": string,"late": boolean,"report_id": string,"submitted_at": string,"week_start": string
             }[]
+                           },
+"timeline":
+{ Args: { "p_from": string,"p_to": string }; Returns: Json
                            },
 "today_meetings":
 { Args: Record<PropertyKey, never>; Returns: Json

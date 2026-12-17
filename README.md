@@ -217,6 +217,17 @@ Who can see it:
 - Deleting an employee leaves their time in place, so that the project's totals stay right.
 - Row Level Security enforces this, for the owner too. Whoever runs the database can technically read everything, and the privacy page says so.
 
+## To-dos and the timeline
+
+**To-dos** are a personal list: a title, with notes, a due date and a project if wanted. Nobody can add to someone else's.
+
+**Timeline** shows a day or a week, in the viewer's timezone: their own lane first, then one for each person who has shared something with them. Project meetings and report due dates are in the viewer's own lane. Managers and tech leads also see lanes for the time on their projects.
+
+- **Sharing** works the same for time and to-dos: one setting for each kind, and any item can have its own. To-dos start as **Only me**, for the owner too, and a project on a to-do does not share it.
+- Shared items are read-only. "My project team" always means the team as it is now.
+- The database decides who sees what: Row Level Security for the tables, and the same check inside the `timeline` function. A test runs every setting against every kind of viewer, through both.
+- A running clock is shown only to the person whose it is.
+
 Phones can add the app to the home screen, where it opens without the browser around it.
 
 ## Project files

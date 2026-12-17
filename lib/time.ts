@@ -1,16 +1,9 @@
 import { z } from "zod";
 import { addDays, formatDay, formatRange, formatMonth, formatTime, formatWeek } from "@/lib/dates";
+import type { Sharing } from "@/lib/sharing";
 
 // Working with time that was tracked: ranges, totals and averages. Everything
 // is in whole minutes. The database has already split it into calendar days.
-
-export const sharingLevels = {
-  private: "Only me",
-  team: "My project team",
-  people: "Chosen people",
-  everyone: "Everyone at Nasken",
-} as const;
-export type Sharing = keyof typeof sharingLevels;
 
 /** What time counts against: a project or one of the person's own labels. */
 export type Target = { project_id: string | null; label_id: string | null };

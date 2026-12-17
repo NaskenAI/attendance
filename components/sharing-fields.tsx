@@ -4,7 +4,7 @@ import { useState } from "react";
 import { SelectField } from "@/components/field";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { sharingLevels, type Sharing } from "@/lib/time";
+import { sharingLevels, type Sharing } from "@/lib/sharing";
 
 export type SharingProps = {
   people: { id: string; name: string }[];

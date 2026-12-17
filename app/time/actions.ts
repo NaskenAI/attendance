@@ -4,8 +4,9 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireMember, requireProjectViewer } from "@/lib/auth";
 import { readFields, type FormState } from "@/lib/forms";
+import { nobodyChosen, readSharing, type SharingState } from "@/lib/sharing";
 import { createClient } from "@/lib/supabase/server";
-import { BREAK, parseTarget, sharingLevels, type MyEntry, type Sharing } from "@/lib/time";
+import { BREAK, parseTarget, type MyEntry } from "@/lib/time";
 import { getMyTime } from "@/lib/time-data";
 import { isTimeZone } from "@/lib/timezones";
 
@@ -120,29 +121,11 @@ export async function unlockEntry(id: string): Promise<Result> {
 
 // Sharing ------------------------------------------------------------------------
 
-function readSharing(formData: FormData) {
-  const sharing = z.enum(Object.keys(sharingLevels) as [Sharing, ...Sharing[]]).safeParse(formData.get("sharing")).data;
-  const people = sharing === "people" ? z.array(z.uuid()).max(50).safeParse(formData.getAll("people")).data : [];
-  return { sharing, people: people ?? [] };
-}
-
-type SharingState = FormState<"people">;
-
 export async function shareEntry(id: string, _previous: SharingState, formData: FormData): Promise<SharingState> {
   await requireMember();
-  const { sharing, people } = readSharing(formData);
-  if (sharing === "people" && people.length === 0) return { errors: { people: ["Choose between 1 and 50 people"] } };
+  const { sharing, people, incomplete } = readSharing(formData);
+  if (incomplete) return nobodyChosen;
   const { error } = await (await createClient()).rpc("share_time", { p_entry_id: z.uuid().parse(id), p_sharing: sharing, p_people: people });
-  revalidatePath("/time", "layout");
-  return error ? { message: again } : { saved: "Sharing saved" };
-}
-
-export async function saveSharing(_previous: SharingState, formData: FormData): Promise<SharingState> {
-  await requireMember();
-  const { sharing, people } = readSharing(formData);
-  if (!sharing) return { message: "Choose who can see your time." };
-  if (sharing === "people" && people.length === 0) return { errors: { people: ["Choose between 1 and 50 people"] } };
-  const { error } = await (await createClient()).from("sharing_settings").upsert({ kind: "time", sharing, shared_with: people });
   revalidatePath("/time", "layout");
   return error ? { message: again } : { saved: "Sharing saved" };
 }

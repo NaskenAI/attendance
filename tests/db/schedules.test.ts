@@ -213,9 +213,14 @@ describe("starting and cancelling", () => {
     await api.from("meetings").update({ start_time: "10:15", name: "Moved" }).eq("project_id", projectId);
     await save(api, projectId, everyDay, "18:00");
     expect((await start(api, projectId, today)).data).toBe(again.data);
-    expect(await todayFor(projectId)).toMatchObject({ meeting_id: again.data, status: "in_progress" });
+    expect(await todayFor(projectId)).toMatchObject({ meeting_id: again.data, status: "in_progress", timezone: zone });
     await api.from("meetings").update({ finished_at: new Date().toISOString() }).eq("project_id", projectId);
     expect(await todayFor(projectId)).toMatchObject({ status: "done" });
+
+    // Archiving the project takes the meeting off today's list, even though it was started.
+    await api.from("projects").update({ archived: true }).eq("id", projectId);
+    expect(await todayFor(projectId)).toBeUndefined();
+    expect((await meetingsOf(projectId)).map((meeting) => meeting.id)).toContain(again.data);
   });
 
   it("an unscheduled meeting earlier today does not replace the scheduled one", async () => {

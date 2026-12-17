@@ -3,7 +3,7 @@
 import { useActionState, useState, useSyncExternalStore } from "react";
 import { SubmitButton } from "@/components/button";
 import { Field, FormMessage } from "@/components/field";
-import { meetingName, nowIn } from "@/lib/dates";
+import { meetingName, nowIn, zoneName } from "@/lib/dates";
 import type { MeetingFormState } from "./actions";
 
 const MINUTE = 60_000;
@@ -46,7 +46,7 @@ export function MeetingForm({ save, submitLabel, pendingLabel, timeZone, rendere
 
   return (
     <form action={action} className="max-w-xl space-y-4" noValidate>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 items-end gap-3">
         <Field
           name="meeting_date"
           label="Date"
@@ -58,7 +58,7 @@ export function MeetingForm({ save, submitLabel, pendingLabel, timeZone, rendere
         />
         <Field
           name="start_time"
-          label="Start time"
+          label={`Start time (${zoneName(timeZone)})`}
           type="time"
           required
           value={time}

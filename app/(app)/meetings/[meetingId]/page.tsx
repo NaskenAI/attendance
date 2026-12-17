@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
-import { formatDay, meetingName } from "@/lib/dates";
+import { formatDay, meetingName, zoneName } from "@/lib/dates";
 import { byName } from "@/lib/employee-sort";
 import { getProject } from "@/lib/projects";
 import type { Checklist } from "@/lib/report";
@@ -31,7 +31,10 @@ export default async function MeetingPage({ params }: PageProps<"/meetings/[meet
           All meetings for {meeting.project_name}
         </Link>
         <h1 className="text-2xl font-bold break-words">{meeting.name}</h1>
-        {meeting.name !== when && <p className="text-muted">{when}</p>}
+        <p className="text-muted">
+          {meeting.name !== when && `${when} `}
+          {zoneName(project.timezone)}
+        </p>
       </div>
       {meeting.status === "cancelled" ? (
         <section className="space-y-4">

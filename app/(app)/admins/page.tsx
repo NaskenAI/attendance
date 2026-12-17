@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { requireSuperAdmin, type Role } from "@/lib/auth";
-import { formatDate } from "@/lib/dates";
+import { APP_TIME_ZONE, formatDate } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 import { AdminTabs } from "./admin-tabs";
 import { DecisionForm, type Decision } from "./decision-form";
@@ -68,11 +68,11 @@ export default async function AdminsPage({ searchParams }: PageProps<"/admins">)
                 <dt>Reason</dt>
                 <dd>{person.request_reason ?? "Not given"}</dd>
                 <dt>Requested</dt>
-                <dd>{formatDate(person.created_at)}</dd>
+                <dd>{formatDate(person.created_at, APP_TIME_ZONE)}</dd>
                 {person.decided_at && (
                   <>
                     <dt>Decided</dt>
-                    <dd>{formatDate(person.decided_at)}</dd>
+                    <dd>{formatDate(person.decided_at, APP_TIME_ZONE)}</dd>
                   </>
                 )}
               </dl>

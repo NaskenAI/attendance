@@ -14,7 +14,7 @@ export default async function MyFilesPage() {
         <h1 className="text-2xl font-bold">Files</h1>
         <p className="text-muted break-words">{account.project_name}</p>
       </div>
-      <ProjectFiles projectId={account.project_id} />
+      <ProjectFiles projectId={account.project_id} timeZone={account.timezone} />
     </div>
   );
 }

@@ -3,6 +3,7 @@
 export type MeetingInfo = {
   id: string;
   project_name: string;
+  timezone: string;
   meeting_date: string;
   start_time: string;
   name: string;
@@ -12,6 +13,7 @@ export type MeetingInfo = {
 export type TodayMeeting = {
   project_id: string;
   project_name: string;
+  timezone: string;
   day: string;
   start_time: string;
   meeting_id: string | null;
@@ -21,7 +23,7 @@ export type TodayMeeting = {
 };
 
 /** A row in a project's list. Only dates that were not recorded have no id. */
-export type ListedMeeting = Omit<MeetingInfo, "id" | "project_name"> & {
+export type ListedMeeting = Omit<MeetingInfo, "id" | "project_name" | "timezone"> & {
   cancel_reason: string | null;
   attended: number;
   notes_preview: string | null;
@@ -29,7 +31,7 @@ export type ListedMeeting = Omit<MeetingInfo, "id" | "project_name"> & {
 
 export type ChecklistEmployee = { id: string; full_name: string; employee_id: string | null; attended: boolean };
 
-export type Checklist = MeetingInfo & {
+export type Checklist = Omit<MeetingInfo, "timezone"> & {
   project_id: string;
   status: "held" | "cancelled";
   cancel_reason: string | null;
@@ -84,7 +86,7 @@ export type MyAttendance = Pick<AttendanceReport, "project" | "from" | "to" | "e
 
 export type AttendanceReport = {
   /** Null when the report covers all projects. */
-  project: { id: string; name: string; threshold: number } | null;
+  project: { id: string; name: string; timezone: string; threshold: number } | null;
   from: string | null;
   to: string | null;
   figures: Totals & { low: number };

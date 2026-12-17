@@ -11,14 +11,14 @@ const employee = (values: Partial<ReportEmployee>): ReportEmployee => ({
 const totals = { scheduled: 3, held: 2, cancelled: 1, not_recorded: 0, expected: 3, attended: 2, average_attended: 1, percent: 66.7 };
 const group = (key: string, project_name: string | null = null): ReportGroup => ({ key, project_name, ...totals });
 const report: AttendanceReport = {
-  project: { id: "p", name: "Website", threshold: 75 },
+  project: { id: "p", name: "Website", timezone: "Asia/Kolkata", threshold: 75 },
   from: null, to: null,
   figures: { ...totals, low: 1 },
   meetings: [
-    { id: "x", project_name: "Website", meeting_date: "2026-12-06", start_time: "09:00", name: "6 Dec 2026, 9:00 am", expected: 1, attended: 1, percent: 100, notes: null },
-    { id: "y", project_name: "Website", meeting_date: "2026-12-07", start_time: "14:00", name: "Planning", expected: 2, attended: 1, percent: 50, notes: "One\nTwo" },
+    { id: "x", project_name: "Website", timezone: "Asia/Kolkata", meeting_date: "2026-12-06", start_time: "09:00", name: "6 Dec 2026, 9:00 am", expected: 1, attended: 1, percent: 100, notes: null },
+    { id: "y", project_name: "Website", timezone: "Asia/Kolkata", meeting_date: "2026-12-07", start_time: "14:00", name: "Planning", expected: 2, attended: 1, percent: 50, notes: "One\nTwo" },
   ],
-  gaps: [{ project_name: "Website", meeting_date: "2026-12-07", start_time: "09:00", status: "cancelled", cancel_reason: "Holiday" }],
+  gaps: [{ project_name: "Website", timezone: "Asia/Kolkata", meeting_date: "2026-12-07", start_time: "09:00", status: "cancelled", cancel_reason: "Holiday" }],
   weeks: [group("2026-11-30")],
   months: [],
   projects: [group("p", "Website")],
@@ -45,6 +45,7 @@ describe("tables", () => {
       ["Planning", "7 Dec 2026", "2:00 pm", "Held", 1, 2, 50, "One\nTwo"],
     ]);
     expect(meetingsTable(report, false).columns).not.toContain("Discussion notes");
+    expect(meetingsTable(report).columns).toContain("Time (Kolkata time)");
     for (const table of [meetingsTable(report, false), meetingsTable({ ...report, project: null }, false)]) {
       expect(table.footer?.map((row) => row.length)).toEqual([table.columns.length, table.columns.length]);
     }
@@ -52,7 +53,7 @@ describe("tables", () => {
 
   it("marks the register, with blanks for those not expected", () => {
     expect(registerTable(report)).toMatchObject({
-      columns: ["Employee", "Employee ID", "6 Dec 2026, 9:00 am", "Planning (7 Dec 2026, 2:00 pm)"],
+      columns: ["Employee", "Employee ID", "6 Dec 2026, 9:00 am Kolkata time", "Planning (7 Dec 2026, 2:00 pm Kolkata time)"],
       rows: [["Ben (archived)", null, "Attended", "Missed"], ["New", null, null, null], ["Zoya", "E2", null, "Attended"]],
       footer: [["Attended", null, 1, 1]],
     });
@@ -62,12 +63,16 @@ describe("tables", () => {
     const all = { ...report, project: null };
     expect(employeesTable(all).rows[0]).toEqual(["Ben (archived)", null, "Website", 50, "Low", 2, 1, 1]);
     expect(projectsTable(all).rows).toEqual([["Website", 3, 2, 1, 0, 2, 1, 66.7]]);
+    // One heading cannot name several timezones, so each time does.
+    expect(meetingsTable(all).columns).toContain("Time");
+    expect(meetingsTable(all).rows[0]).toContain("9:00 am Kolkata time");
     expect(weeklyTable(all).rows[0][0]).toBe("30 Nov – 6 Dec 2026");
   });
 
   it("lists an employee's own meetings, newest first", () => {
     const one = { ...report, employees: [report.employees[2]] };
     expect(historyTable(one)).toMatchObject({
+      columns: ["Meeting", "Date", "Time (Kolkata time)", "Attendance"],
       rows: [["Planning", "7 Dec 2026", "2:00 pm", "Missed"], ["6 Dec 2026, 9:00 am", "6 Dec 2026", "9:00 am", "Attended"]],
       ids: ["y", "x"],
     });

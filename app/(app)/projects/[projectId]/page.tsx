@@ -44,7 +44,7 @@ export default async function EditProjectPage({ params }: PageProps<"/projects/[
       />
       <section className="max-w-3xl space-y-3 border-t border-line pt-5">
         <h2 className="text-lg font-semibold">Files</h2>
-        <ProjectFiles projectId={item.id} />
+        <ProjectFiles projectId={item.id} timeZone={item.timezone} />
       </section>
       <Repositories projectId={item.id} />
       <section className="max-w-xl space-y-3 border-t border-line pt-5">

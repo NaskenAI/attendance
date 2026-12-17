@@ -5,10 +5,10 @@ import { isEmpty, MAX_RETRIES, stateName, type Activity, type RepositoryActivity
 import { getReportActivity } from "@/lib/activity-data";
 import { formatDateTime } from "@/lib/dates";
 
-type Props = { reportId: string; employeeId: string; viewer: "employee" | "admin" };
+type Props = { reportId: string; employeeId: string; viewer: "employee" | "admin"; timeZone: string };
 
 /** The GitHub snapshot under a submitted report, or why there is none. */
-export async function GitHubActivity({ reportId, employeeId, viewer }: Props) {
+export async function GitHubActivity({ reportId, employeeId, viewer, timeZone }: Props) {
   const { saved, ready, connected, hasRepositories, stuck } = await getReportActivity(reportId, employeeId, viewer);
   if (!saved && !hasRepositories) return null;
 
@@ -46,9 +46,9 @@ export async function GitHubActivity({ reportId, employeeId, viewer }: Props) {
       {activity && !collecting && (
         <>
           {summary && <SummaryList summary={summary} />}
-          <ActivityList activity={activity} />
+          <ActivityList activity={activity} timeZone={timeZone} />
           {saved?.collected_at && (
-            <p className="text-sm text-muted">Collected {formatDateTime(saved.collected_at)} (India time).</p>
+            <p className="text-sm text-muted">Collected {formatDateTime(saved.collected_at, timeZone)}.</p>
           )}
         </>
       )}
@@ -98,13 +98,13 @@ function SummaryList({ summary }: { summary: Summary }) {
   );
 }
 
-function ActivityList({ activity }: { activity: Activity }) {
+function ActivityList({ activity, timeZone }: { activity: Activity; timeZone: string }) {
   const unreadable = activity.repositories.filter(({ readable }) => !readable);
   return (
     <div className="space-y-4">
       {isEmpty(activity) && <p className="text-muted">No activity was found for this week.</p>}
       {activity.repositories.map((repository) => (
-        <Repository key={repository.name} repository={repository} />
+        <Repository key={repository.name} repository={repository} timeZone={timeZone} />
       ))}
       {unreadable.length > 0 && (
         <p className="text-sm text-muted break-words">
@@ -125,7 +125,9 @@ function ActivityList({ activity }: { activity: Activity }) {
   );
 }
 
-function Repository({ repository: { name, commits, pulls, reviews } }: { repository: RepositoryActivity }) {
+type RepositoryProps = { repository: RepositoryActivity; timeZone: string };
+
+function Repository({ repository: { name, commits, pulls, reviews }, timeZone }: RepositoryProps) {
   if (commits.length + pulls.length + reviews.length === 0) return null;
   return (
     <div className="space-y-2">
@@ -148,7 +150,7 @@ function Repository({ repository: { name, commits, pulls, reviews } }: { reposit
             <li key={id}>
               <GitHubLink href={url}>{id.slice(0, 7)}</GitHubLink> {message}{" "}
               <span className="text-sm text-muted">
-                ({branch}, {formatDateTime(date)})
+                ({branch}, {formatDateTime(date, timeZone)})
               </span>
             </li>
           ))}
@@ -160,7 +162,7 @@ function Repository({ repository: { name, commits, pulls, reviews } }: { reposit
             <li key={`${number} ${date}`}>
               <GitHubLink href={url}>#{number}</GitHubLink> {title}{" "}
               <span className="text-sm text-muted">
-                ({stateName(state)}, {formatDateTime(date)})
+                ({stateName(state)}, {formatDateTime(date, timeZone)})
               </span>
             </li>
           ))}

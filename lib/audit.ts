@@ -56,7 +56,7 @@ export function parseAuditFilters(params: Record<string, string | string[] | und
   return filterSchema.parse(params);
 }
 
-/** The instant a day starts in India, which the audit log uses throughout. */
+/** The instant a day starts in India: the audit log covers every project, so it has one timezone of its own. */
 export function startOfDayInIndia(date: string, addDays = 0) {
   const start = new Date(`${date}T00:00:00+05:30`);
   start.setUTCDate(start.getUTCDate() + addDays);

@@ -14,7 +14,7 @@ import {
 } from "@/lib/audit";
 import { requireSuperAdmin } from "@/lib/auth";
 import type { Tables } from "@/lib/database.types";
-import { formatDateTime } from "@/lib/dates";
+import { APP_TIME_ZONE, formatDateTime, zoneName } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 import { AdminTabs } from "../admin-tabs";
 
@@ -150,7 +150,10 @@ export default async function AuditPage({ searchParams }: PageProps<"/admins/aud
           {filtered && <ButtonLink href="/admins/audit">Clear filters</ButtonLink>}
         </div>
       </form>
-      <p className="text-sm text-muted">Newest first. Dates and times are in India time.</p>
+      <p className="text-sm text-muted">
+        Newest first. “From” and “To” are days in {zoneName(APP_TIME_ZONE)}. A meeting&apos;s own time is in its project&apos;s
+        timezone.
+      </p>
 
       {entries.length === 0 ? (
         <p className="text-muted">
@@ -172,7 +175,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/admins/aud
                   </p>
                 ))}
                 <p className="text-sm text-muted">
-                  {formatDateTime(entry.created_at)} by{" "}
+                  {formatDateTime(entry.created_at, APP_TIME_ZONE)} by{" "}
                   {entry.actor_id ? (emails.get(entry.actor_id) ?? "a deleted account") : "System"}
                 </p>
               </li>

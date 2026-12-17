@@ -4,7 +4,7 @@ import { addEmployeeRow, addProjectRow } from "../helpers/project-data";
 import { createAuthUser, createUserWithRole, uniqueEmail } from "../helpers/supabase";
 
 test("add, find, change and delete project file links", async ({ page, context }) => {
-  const projectId = await addProjectRow(`Files ${Date.now()}`);
+  const projectId = await addProjectRow(`Files ${Date.now()}`, { timezone: "America/New_York" });
   const email = uniqueEmail("filer");
   await addEmployeeRow(projectId, "Filer Example", { email });
   const userId = await createAuthUser(email);
@@ -27,6 +27,12 @@ test("add, find, change and delete project file links", async ({ page, context }
   await page.getByLabel("Link", { exact: true }).fill("https://drive.example.com/1");
   await page.getByRole("button", { name: "Add link" }).click();
   await expect(files).toHaveCount(1);
+  await expect(page.getByText("Link added.")).toBeVisible();
+  await expect(files.first()).toContainText("New York time");
+  await page.getByRole("button", { name: "Edit Contract" }).click();
+  await page.getByRole("button", { name: "Save link" }).click();
+  await expect(files.first()).toContainText("Link saved.");
+  await expect(page.getByText("Link added.")).toHaveCount(0);
   await expectNoSidewaysScroll(page);
 
   await signInAs(context, userId);
@@ -38,7 +44,8 @@ test("add, find, change and delete project file links", async ({ page, context }
   await addLink("<b>Design</b>", "Design", `https://docs.example.com/${"long".repeat(100)}`);
   await expect(files).toHaveCount(2);
   await expect(files.first()).toContainText("<b>Design</b>");
-  await expect(files.first()).toContainText("Added by Filer Example");
+  await expect(files.first()).toContainText(/Added by Filer Example, \d+ \w+ \d{4}, \d\d:\d\d New York time/);
+  await expect(page.getByText("Link added.")).toBeVisible();
   await expectNoSidewaysScroll(page);
 
   await page.getByLabel("Show").selectOption("Contract");
@@ -52,6 +59,8 @@ test("add, find, change and delete project file links", async ({ page, context }
   await files.getByLabel("Title").fill("Design v2");
   await page.getByRole("button", { name: "Save link" }).click();
   await expect(files.first()).toContainText("Design v2");
+  await expect(files.first()).toContainText("Link saved.");
+  await expect(page.getByText("Link added.")).toHaveCount(0);
   page.on("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Delete Design v2" }).click();
   await expect(page.getByText("No files match.")).toBeVisible();

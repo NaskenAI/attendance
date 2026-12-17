@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AttendanceReport } from "@/lib/report";
-import { addEmployeeRow, addMeetingRow, addProjectRow, addScheduleRow, tick } from "../helpers/project-data";
+import { addEmployeeRow, addMeetingRow, addProjectRow, addScheduleRow, createManager, tick } from "../helpers/project-data";
 import { apiClient, createUserWithRole, db, sql } from "../helpers/supabase";
 
 type Api = ReturnType<typeof apiClient>;
@@ -48,7 +48,7 @@ const plan: [date: string, options: { time?: string; name?: string; notes?: stri
 ];
 
 beforeAll(async () => {
-  api = apiClient(await createUserWithRole("admin"));
+  api = apiClient(await createManager());
   projectId = await addProjectRow("Report test", { threshold: 60 });
   employees.Asha = await addEmployeeRow(projectId, "Asha");
   employees.Ben = await addEmployeeRow(projectId, "Ben");

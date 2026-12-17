@@ -4,15 +4,17 @@ import { z } from "zod";
 import { ButtonLink } from "@/components/button-link";
 import { PageHeader } from "@/components/page-header";
 import { peopleCrumbs } from "@/lib/addresses";
+import { canManage } from "@/lib/access";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { updateEmployee } from "../actions";
 import { EmployeeForm } from "../employee-form";
+import { EmployeeDetails } from "./details";
 import { DeleteForm } from "./delete-form";
 import { DisconnectGitHub } from "@/components/disconnect-github";
 import { StatusForm } from "./status-form";
 
-export const metadata: Metadata = { title: "Edit employee" };
+export const metadata: Metadata = { title: "Employee" };
 
 const signInNotes: Record<string, string> = {
   linked: "Signed in with Google. This account sees only this employee's own attendance.",
@@ -37,20 +39,34 @@ export default async function EmployeePage({ params }: PageProps<"/employees/[em
       .maybeSingle(),
     supabase.rpc("employee_sign_in", { p_employee_id: id.data }),
   ]);
-  if (error || signIn.error) throw new Error("Could not load the employee", { cause: error ?? signIn.error });
+  if (error) throw new Error("Could not load the employee", { cause: error });
+  // Before the other error: for someone in a hidden project, that one only says so.
   if (!employee) notFound();
+  if (signIn.error) throw new Error("Could not load the employee", { cause: signIn.error });
 
   const archived = employee.status === "archived";
   const marks = employee.attendance[0]?.count ?? 0;
 
+  const header = (
+    <PageHeader
+      title={archived ? `${employee.full_name} (archived)` : employee.full_name}
+      crumbs={peopleCrumbs(employee.project)}
+      description={signInNotes[signIn.data ?? ""]}
+      actions={<ButtonLink href={`/reports/employees/${employee.id}`}>Attendance history</ButtonLink>}
+    />
+  );
+  if (!(await canManage(employee.project.id))) {
+    return (
+      <>
+        {header}
+        <EmployeeDetails employee={employee} />
+      </>
+    );
+  }
+
   return (
     <>
-      <PageHeader
-        title={archived ? `${employee.full_name} (archived)` : employee.full_name}
-        crumbs={peopleCrumbs(employee.project)}
-        description={signInNotes[signIn.data ?? ""]}
-        actions={<ButtonLink href={`/reports/employees/${employee.id}`}>Attendance history</ButtonLink>}
-      />
+      {header}
       <EmployeeForm
         save={updateEmployee.bind(null, employee.id)}
         submitLabel="Save employee"

@@ -55,7 +55,7 @@ export default async function AdminsPage({ searchParams }: PageProps<"/admins">)
   const decided = selected !== "pending";
   return (
     <>
-      <PageHeader title="Admins" description="Admins take attendance and manage every project. Only you can approve them." />
+      <PageHeader title="Admins" description="Admins see and manage only the projects you give them. Only you can approve them." />
       <AdminTabs current={selected} />
       {people.length === 0 ? (
         <EmptyState icon={ShieldCheck} text={tabs[selected].empty} />

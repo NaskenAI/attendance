@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-header";
-import { requireAdmin } from "@/lib/auth";
+import { requireSuperAdmin } from "@/lib/auth";
 import { isReportEmailReady } from "@/lib/report-emails";
 import { timeZoneNames } from "@/lib/timezones";
 import { ProjectForm } from "../project-form";
@@ -8,7 +8,7 @@ import { ProjectForm } from "../project-form";
 export const metadata: Metadata = { title: "New project" };
 
 export default async function NewProjectPage() {
-  await requireAdmin();
+  await requireSuperAdmin();
   return (
     <>
       <PageHeader

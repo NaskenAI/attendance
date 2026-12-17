@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
 import { SubmitButton } from "@/components/button";
-import { requireAdmin } from "@/lib/auth";
+import { requireManager } from "@/lib/access";
 import { getProject, getSchedule } from "@/lib/projects";
 import { isReportEmailReady } from "@/lib/report-emails";
 import { timeZoneNames } from "@/lib/timezones";
 import { setProjectArchived } from "../../actions";
 import { ProjectForm } from "../../project-form";
+import { ProjectAccess } from "./access";
 import { Repositories } from "./repositories";
 
 export const metadata: Metadata = { title: "Project settings" };
 
 export default async function ProjectSettingsPage({ params }: PageProps<"/projects/[projectId]/settings">) {
-  await requireAdmin();
   const item = await getProject((await params).projectId);
+  const { role } = await requireManager(item.id);
   const schedule = await getSchedule(item.id);
 
   return (
@@ -36,17 +37,22 @@ export default async function ProjectSettingsPage({ params }: PageProps<"/projec
         }}
       />
       <Repositories projectId={item.id} />
-      <section className="max-w-xl space-y-3 border-t pt-6">
-        <h2 className="text-base font-medium">{item.archived ? "This project is archived" : "Archive this project"}</h2>
-        <p className="text-muted-foreground">
-          {item.archived
-            ? "Restore it to add employees and bring back its regular meetings."
-            : "Hides the project from the active list. It has no regular meetings from today. Its employees and attendance are kept, and you can restore it."}
-        </p>
-        <form action={setProjectArchived.bind(null, item.id, !item.archived)}>
-          <SubmitButton variant="outline">{item.archived ? "Restore project" : "Archive project"}</SubmitButton>
-        </form>
-      </section>
+      {role === "super_admin" && (
+        <>
+          <ProjectAccess projectId={item.id} name={item.name} />
+          <section className="max-w-xl space-y-3 border-t pt-6">
+            <h2 className="text-base font-medium">{item.archived ? "This project is archived" : "Archive this project"}</h2>
+            <p className="text-muted-foreground">
+              {item.archived
+                ? "Restore it to add employees and bring back its regular meetings."
+                : "Hides the project from the active list. It has no regular meetings from today. Its employees and attendance are kept, and you can restore it."}
+            </p>
+            <form action={setProjectArchived.bind(null, item.id, !item.archived)}>
+              <SubmitButton variant="outline">{item.archived ? "Restore project" : "Archive project"}</SubmitButton>
+            </form>
+          </section>
+        </>
+      )}
     </>
   );
 }

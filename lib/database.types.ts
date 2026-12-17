@@ -227,6 +227,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"project_access": {
+                  Row: {
+                    "granted_at": string,"granted_by": string | null,"level": Database["public"]['Enums']["access_level"],"profile_id": string,"project_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "granted_at"?: string,"granted_by"?: string | null,"level": Database["public"]['Enums']["access_level"],"profile_id": string,"project_id": string
+                  }
+                  Update: {
+                    "granted_at"?: string,"granted_by"?: string | null,"level"?: Database["public"]['Enums']["access_level"],"profile_id"?: string,"project_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "project_access_granted_by_fkey"
+      columns: ["granted_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "project_access_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "project_access_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"project_files": {
                   Row: {
                     "added_by": string | null,"created_at": string,"id": string,"kind": Database["public"]['Enums']["file_kind"],"project_id": string,"purpose": string,"title": string,"updated_at": string,"url": string
@@ -397,6 +429,9 @@ isOneToOne: false
 "employee_sign_in":
 { Args: { "p_employee_id": string }; Returns: string
                            },
+"manage_all_projects":
+{ Args: { "p_profile_id": string }; Returns: undefined
+                           },
 "mark_everyone_attended":
 { Args: { "p_meeting_id": string }; Returns: number
                            },
@@ -472,6 +507,9 @@ isOneToOne: false
 "set_my_name":
 { Args: { "p_full_name": string }; Returns: undefined
                            },
+"set_project_access":
+{ Args: { "p_level"?: Database["public"]['Enums']["access_level"],"p_profile_id": string,"p_project_id": string }; Returns: undefined
+                           },
 "submit_access_request":
 { Args: { "p_full_name": string,"p_organisation": string,"p_reason": string }; Returns: undefined
                            },
@@ -494,7 +532,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "access_decision": "approve"|"reject"|"revoke"|"restore","activity_status": "collecting"|"collected"|"failed","email_kind": "digest"|"reminder"|"submission","email_status": "queued"|"sending"|"sent"|"failed"|"skipped","employee_request_status": "open"|"rejected","employee_status": "active"|"archived","file_kind": "spec"|"design"|"meeting_notes"|"data"|"contract"|"other","meeting_status": "held"|"cancelled","report_status": "draft"|"submitted"|"reopened","user_role": "super_admin"|"admin"|"pending"|"rejected"|"revoked"|"employee"
+            "access_decision": "approve"|"reject"|"revoke"|"restore","access_level": "view"|"manage","activity_status": "collecting"|"collected"|"failed","email_kind": "digest"|"reminder"|"submission","email_status": "queued"|"sending"|"sent"|"failed"|"skipped","employee_request_status": "open"|"rejected","employee_status": "active"|"archived","file_kind": "spec"|"design"|"meeting_notes"|"data"|"contract"|"other","meeting_status": "held"|"cancelled","report_status": "draft"|"submitted"|"reopened","user_role": "super_admin"|"admin"|"pending"|"rejected"|"revoked"|"employee"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -610,7 +648,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "access_decision": ["approve", "reject", "revoke", "restore"],"activity_status": ["collecting", "collected", "failed"],"email_kind": ["digest", "reminder", "submission"],"email_status": ["queued", "sending", "sent", "failed", "skipped"],"employee_request_status": ["open", "rejected"],"employee_status": ["active", "archived"],"file_kind": ["spec", "design", "meeting_notes", "data", "contract", "other"],"meeting_status": ["held", "cancelled"],"report_status": ["draft", "submitted", "reopened"],"user_role": ["super_admin", "admin", "pending", "rejected", "revoked", "employee"]
+            "access_decision": ["approve", "reject", "revoke", "restore"],"access_level": ["view", "manage"],"activity_status": ["collecting", "collected", "failed"],"email_kind": ["digest", "reminder", "submission"],"email_status": ["queued", "sending", "sent", "failed", "skipped"],"employee_request_status": ["open", "rejected"],"employee_status": ["active", "archived"],"file_kind": ["spec", "design", "meeting_notes", "data", "contract", "other"],"meeting_status": ["held", "cancelled"],"report_status": ["draft", "submitted", "reopened"],"user_role": ["super_admin", "admin", "pending", "rejected", "revoked", "employee"]
           }
         }
 } as const

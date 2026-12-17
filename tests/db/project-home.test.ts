@@ -3,7 +3,7 @@ import { addDays, todayIn } from "@/lib/dates";
 import type { MyProject, ProjectOverview } from "@/lib/project-home";
 import type { Register } from "@/lib/register";
 import type { AttendanceReport } from "@/lib/report";
-import { addEmployeeRow, addMeetingRow, addProjectRow, addScheduleRow, tick } from "../helpers/project-data";
+import { addEmployeeRow, addMeetingRow, addProjectRow, addScheduleRow, createManager, tick } from "../helpers/project-data";
 import { apiClient, createAuthUser, createUserWithRole, db, ensureSuperAdmin, sql, uniqueEmail } from "../helpers/supabase";
 
 const zone = "Asia/Kolkata";
@@ -12,7 +12,7 @@ const today = () => todayIn(zone);
 let api: ReturnType<typeof apiClient>;
 
 beforeAll(async () => {
-  api = apiClient(await createUserWithRole("admin"));
+  api = apiClient(await createManager());
 });
 afterAll(() => db.end());
 
@@ -123,7 +123,7 @@ describe("the projects overview", () => {
     const after = await overview(superAdmin);
     expect(after.employee_requests - before.employee_requests).toBe(1);
     expect(after.admin_requests - before.admin_requests).toBe(1);
-    expect(await overview()).toMatchObject({ employee_requests: after.employee_requests, admin_requests: 0 });
+    expect(await overview()).toMatchObject({ employee_requests: 1, admin_requests: 0 });
   });
 
   it("gives nothing to anyone who is not an admin", async () => {

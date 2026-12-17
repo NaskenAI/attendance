@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PeriodPicker } from "@/app/(app)/reports/period-picker";
 import { parseView, Report, ViewTabs } from "@/app/(app)/reports/views";
+import { canManage } from "@/lib/access";
 import { requireAdmin } from "@/lib/auth";
 import { parsePeriod } from "@/lib/periods";
 import { getProject } from "@/lib/projects";
@@ -25,9 +26,11 @@ export default async function ProjectReportsPage({
       {choice.period === "project-start" && !project.start_date && (
         <p className="text-muted-foreground">
           This project has no start date, so all its meetings are shown.{" "}
-          <Link href={`/projects/${project.id}/settings`} className="link">
-            Set the start date
-          </Link>
+          {(await canManage(project.id)) && (
+            <Link href={`/projects/${project.id}/settings`} className="link">
+              Set the start date
+            </Link>
+          )}
         </p>
       )}
       <ViewTabs path={path} current={view} choice={choice} oneProject />

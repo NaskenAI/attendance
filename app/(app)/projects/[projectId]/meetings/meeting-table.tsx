@@ -19,9 +19,10 @@ type Props = {
   meetings: ListedMeeting[];
   /** Today in the project's timezone. */
   today: string;
+  canManage: boolean;
 };
 
-export function MeetingTable({ project, meetings, today }: Props) {
+export function MeetingTable({ project, meetings, today, canManage }: Props) {
   return (
     <DataTable
       caption={`Meetings for ${project.name}`}
@@ -31,12 +32,12 @@ export function MeetingTable({ project, meetings, today }: Props) {
         { label: "Status", wide: true },
         { label: "Attendance", numeric: true, sort: "asc" },
       ]}
-      rows={meetings.map((meeting) => meetingRow(meeting, project.id, today))}
+      rows={meetings.map((meeting) => meetingRow(meeting, project.id, today, canManage))}
     />
   );
 }
 
-function meetingRow(meeting: ListedMeeting, projectId: string, today: string): Row {
+function meetingRow(meeting: ListedMeeting, projectId: string, today: string, canManage: boolean): Row {
   const when = meetingName(meeting.meeting_date, meeting.start_time);
   const order = `${meeting.meeting_date} ${meeting.start_time}`;
   if (meeting.id === null) {
@@ -47,7 +48,9 @@ function meetingRow(meeting: ListedMeeting, projectId: string, today: string): R
         when,
         <div key="status" className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Status tone="danger">Not recorded</Status>
-          <ScheduledActions projectId={projectId} date={meeting.meeting_date} label="Record" about={when} />
+          {canManage && (
+            <ScheduledActions projectId={projectId} date={meeting.meeting_date} label="Record" about={when} />
+          )}
         </div>,
         null,
       ],

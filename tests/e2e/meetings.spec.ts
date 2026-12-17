@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { addDays, meetingName, todayIn } from "@/lib/dates";
 import { expectNoSidewaysScroll, signInAs } from "../helpers/browser-session";
-import { addEmployeeRow, addMeetingRow, addProjectRow, addScheduleRow, uniqueCode } from "../helpers/project-data";
-import { createUserWithRole, sql } from "../helpers/supabase";
+import { addEmployeeRow, addMeetingRow, addProjectRow, addScheduleRow, createManager, uniqueCode } from "../helpers/project-data";
+import { sql } from "../helpers/supabase";
 
 const everyDay = [1, 2, 3, 4, 5, 6, 7];
 const today = () => todayIn("Asia/Kolkata");
@@ -27,7 +27,7 @@ async function savedTicks(meetingId: string) {
 const meetingIdOf = (page: Page) => page.url().split("/").at(-1)!;
 
 test("start today's meeting with one tap and take attendance for 30 people", async ({ page, context }) => {
-  await signInAs(context, await createUserWithRole("admin"));
+  await signInAs(context, await createManager());
   const name = `Daily ${Date.now()}`;
   const projectId = await addProjectRow(name);
   await addScheduleRow(projectId, today(), everyDay, "09:30");
@@ -79,7 +79,7 @@ test("start today's meeting with one tap and take attendance for 30 people", asy
 });
 
 test("notes save themselves, keep line breaks and never run as HTML", async ({ page, context }) => {
-  await signInAs(context, await createUserWithRole("admin"));
+  await signInAs(context, await createManager());
   const projectId = await addProjectRow("Notes");
   await addEmployees(projectId, 1);
   const meetingId = await addMeetingRow(projectId, "2026-12-01", { name: "Planning" });
@@ -91,8 +91,11 @@ test("notes save themselves, keep line breaks and never run as HTML", async ({ p
   await page.reload();
   await expect(notes(page)).toHaveValue(text);
   await expect(page.getByText("characters used")).toHaveCount(0);
-  await notes(page).fill("x".repeat(9_500));
-  await expect(page.getByText("9,500 of 10,000 characters used")).toBeVisible();
+  // Typing while the page is still starting can land beside the old text, so this tries again.
+  await expect(async () => {
+    await notes(page).fill("x".repeat(9_500));
+    await expect(page.getByText("9,500 of 10,000 characters used")).toBeVisible({ timeout: 1000 });
+  }).toPass();
   await notes(page).fill(text);
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
 
@@ -111,7 +114,7 @@ test("notes save themselves, keep line breaks and never run as HTML", async ({ p
 });
 
 test("notes show a failed save, and two admins never overwrite each other", async ({ page, context }) => {
-  await signInAs(context, await createUserWithRole("admin"));
+  await signInAs(context, await createManager());
   const projectId = await addProjectRow("Shared notes");
   await addEmployees(projectId, 1);
   const meetingId = await addMeetingRow(projectId, "2026-12-01");
@@ -138,7 +141,7 @@ test("notes show a failed save, and two admins never overwrite each other", asyn
 });
 
 test("record a past date late, and cancel another with a reason", async ({ page, context }) => {
-  await signInAs(context, await createUserWithRole("admin"));
+  await signInAs(context, await createManager());
   const projectId = await addProjectRow(`Gaps ${Date.now()}`);
   const [first, second] = [addDays(today(), -2), addDays(today(), -1)];
   await addScheduleRow(projectId, first, everyDay, "16:00");
@@ -174,7 +177,7 @@ test("record a past date late, and cancel another with a reason", async ({ page,
 });
 
 test("start an unscheduled meeting, rename it, and delete it", async ({ page, context }) => {
-  const adminId = await createUserWithRole("admin");
+  const adminId = await createManager();
   await signInAs(context, adminId);
   const projectId = await addProjectRow("Unscheduled");
   await addEmployees(projectId, 2);
@@ -227,7 +230,7 @@ test("start an unscheduled meeting, rename it, and delete it", async ({ page, co
 });
 
 test("a failed save is shown and can be retried", async ({ page, context }) => {
-  await signInAs(context, await createUserWithRole("admin"));
+  await signInAs(context, await createManager());
   const projectId = await addProjectRow("Failing");
   await addEmployees(projectId, 3);
   const meetingId = await addMeetingRow(projectId, "2026-12-01");
@@ -253,7 +256,7 @@ test("a failed save is shown and can be retried", async ({ page, context }) => {
 });
 
 test("quick taps on one employee end on the last choice", async ({ page, context }) => {
-  await signInAs(context, await createUserWithRole("admin"));
+  await signInAs(context, await createManager());
   const projectId = await addProjectRow("Quick taps");
   await addEmployees(projectId, 1);
   const meetingId = await addMeetingRow(projectId, "2026-12-01");
@@ -276,7 +279,7 @@ test("two admins tick the same meeting, and a revoked one is stopped", async ({ 
   const projectId = await addProjectRow("Shared");
   await addEmployees(projectId, 4);
   const meetingId = await addMeetingRow(projectId, "2026-12-01");
-  const ids = [await createUserWithRole("admin"), await createUserWithRole("admin")];
+  const ids = [await createManager(), await createManager()];
   const pages: Page[] = [];
   for (const id of ids) {
     const context = await browser.newContext();

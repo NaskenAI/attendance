@@ -156,7 +156,7 @@ export async function importEmployees(
   const { error } = await supabase.from("employees").insert(parsed.data.map((row) => newEmployee({ project_id, ...row })));
   revalidatePath("/", "layout");
   if (duplicateErrors(error)) {
-    return { error: "An employee ID or email is already in use. No employees were added. Check the list again." };
+    return { error: "An employee ID or email is already in use, perhaps in a project you cannot see. No employees were added." };
   }
   if (error) return { error: "No employees were added. Check your connection and try again." };
   redirect(`/projects/${project_id}/people?added=${parsed.data.length}`);

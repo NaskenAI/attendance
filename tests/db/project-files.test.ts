@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { addEmployeeRow, addProjectRow } from "../helpers/project-data";
-import { apiClient, createAuthUser, createUserWithRole, db, sql, uniqueEmail } from "../helpers/supabase";
+import { addEmployeeRow, addProjectRow, createManager } from "../helpers/project-data";
+import { apiClient, createAuthUser, db, sql, uniqueEmail } from "../helpers/supabase";
 
 type Api = ReturnType<typeof apiClient>;
 const link = { title: "Spec", purpose: "What to build", kind: "spec", url: "https://docs.example.com/d/1" } as const;
@@ -20,7 +20,7 @@ async function add(api: Api, values: object = {}) {
 }
 
 beforeAll(async () => {
-  admin = apiClient(await createUserWithRole("admin"));
+  admin = apiClient(await createManager());
   projectId = await addProjectRow("Files project");
   first = await employee(projectId, "First Person");
   second = await employee(projectId, "Second Person");

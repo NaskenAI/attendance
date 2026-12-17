@@ -62,6 +62,7 @@ export default async function MyReportPage({ params }: PageProps<"/my/reports/[w
               reportId={report.id}
               employeeId={report.employee_id}
               viewer="employee"
+              canRetry
               timeZone={account.timezone}
             />
           </>

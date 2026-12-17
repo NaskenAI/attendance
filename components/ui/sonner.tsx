@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleCheckIcon } from "lucide-react";
+import { CircleAlertIcon, CircleCheckIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 import { Toaster as Sonner, toast } from "sonner";
 
@@ -11,7 +11,10 @@ export function Toaster() {
       theme="light"
       // At the bottom of a phone it would cover the button that was just used.
       position="top-center"
-      icons={{ success: <CircleCheckIcon className="size-4 text-primary" /> }}
+      icons={{
+        success: <CircleCheckIcon className="size-4 text-primary" />,
+        error: <CircleAlertIcon className="size-4 text-destructive" />,
+      }}
       style={
         {
           fontFamily: "inherit",
@@ -25,6 +28,9 @@ export function Toaster() {
     />
   );
 }
+
+/** Says that something did not work, when there is no form to say it beside. */
+export const notifyProblem = (message: string) => toast.error(message, { id: message });
 
 /** Says that something worked. The id stops the same message from stacking up. */
 export const notify = (message: string) => toast.success(message, { id: message });

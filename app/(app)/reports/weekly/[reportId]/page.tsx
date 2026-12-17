@@ -3,6 +3,7 @@ import { GitHubActivity } from "@/components/github-activity";
 import { PageHeader } from "@/components/page-header";
 import { ReportTextView } from "@/components/report-text";
 import { WeekStatus } from "@/components/week-status";
+import { canManage } from "@/lib/access";
 import { requireAdmin } from "@/lib/auth";
 import { formatDateTime, formatWeek } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
@@ -22,6 +23,7 @@ export default async function WeeklyReportPage({ params }: PageProps<"/reports/w
     .single();
   if (error) throw new Error("Could not load the employee", { cause: error });
   const { project } = employee;
+  const manages = await canManage(project.id);
   const reopened = report.status === "reopened";
 
   return (
@@ -45,8 +47,8 @@ export default async function WeeklyReportPage({ params }: PageProps<"/reports/w
       </div>
       {reopened && <p>The employee is changing this report. What is below may not be finished.</p>}
       <ReportTextView report={report} />
-      {!reopened && <GitHubActivity reportId={report.id} employeeId={report.employee_id} viewer="admin" timeZone={project.timezone} />}
-      {!reopened && <ReopenForm id={report.id} />}
+      {!reopened && <GitHubActivity reportId={report.id} employeeId={report.employee_id} viewer="admin" timeZone={project.timezone} canRetry={manages} />}
+      {!reopened && manages && <ReopenForm id={report.id} />}
     </div>
   );
 }

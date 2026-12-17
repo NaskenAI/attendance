@@ -60,11 +60,11 @@ export default function PrivacyPage() {
       <h2>Who can see it</h2>
       <ul>
         <li>
-          Approved admins can see every project, its employees, meetings, notes, attendance and submitted weekly
+          Approved admins can see only the projects the super admin gave them: their employees, meetings, notes, attendance and submitted weekly
           reports with their GitHub activity. They can see that a draft exists, but not what it says.
         </li>
-        <li>Approved admins can also see requests from people asking to be added as employees.</li>
-        <li>The super admin can also see requests for admin access and the activity log.</li>
+        <li>Admins who manage a project can also see requests from people asking to join it.</li>
+        <li>The super admin can see every project, requests for admin access and the activity log.</li>
         <li>
           Employees can sign in and see only their own record: name, employee ID, email, start date, project name,
           description and schedule, the meetings they attended and missed, and their own weekly reports and GitHub activity. They can change their own name. They
@@ -101,11 +101,11 @@ export default function PrivacyPage() {
       <ul>
         <li>The super admin is told the name and email of anyone new who asks for access.</li>
         <li>
-          Once a week, admins get each project&apos;s weekly reports: who submitted on time, late or not at all, what
+          Once a week, the super admin and the admins of a project get its weekly reports: who submitted on time, late or not at all, what
           each person wrote, and the AI summary of their GitHub activity if there is one. If the project shares reports
           with the team, its employees get the same email without the GitHub summary.
         </li>
-        <li>Admins can ask for an email each time someone submits a report. It has the person&apos;s name, not the text.</li>
+        <li>They can ask for an email each time someone submits a report. It has the person&apos;s name, not the text.</li>
         <li>If an admin turns on reminders for a project, employees without a submitted report get one the day before.</li>
       </ul>
       <p>

@@ -4,6 +4,7 @@ import { ButtonLink } from "@/components/button-link";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { Status } from "@/components/status";
+import { canManage } from "@/lib/access";
 import { requireAdmin } from "@/lib/auth";
 import { formatDay, meetingName, zoneName } from "@/lib/dates";
 import { byName } from "@/lib/employee-sort";
@@ -20,6 +21,7 @@ export default async function MeetingPage({ params }: PageProps<"/meetings/[meet
   await requireAdmin();
   const meeting = await getChecklist((await params).meetingId);
   const project = await getProject(meeting.project_id);
+  const manages = await canManage(project.id);
   const when = meetingName(meeting.meeting_date, meeting.start_time);
   const zone = zoneName(project.timezone);
   const cancelled = meeting.status === "cancelled";
@@ -35,6 +37,7 @@ export default async function MeetingPage({ params }: PageProps<"/meetings/[meet
         ]}
         description={meeting.name === when ? `Times are in ${zone}.` : `${when} ${zone}.`}
         actions={
+          manages &&
           !cancelled && (
             <>
               <EditMeeting
@@ -61,14 +64,16 @@ export default async function MeetingPage({ params }: PageProps<"/meetings/[meet
             </p>
             <p className="text-muted-foreground">Nobody is counted as missing it.</p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <StatusButton id={meeting.id} change="held" label="It was held, take attendance" />
-            <DeleteMeeting id={meeting.id} name={meeting.name} cancelled />
-          </div>
+          {manages && (
+            <div className="flex flex-wrap gap-2">
+              <StatusButton id={meeting.id} change="held" label="It was held, take attendance" />
+              <DeleteMeeting id={meeting.id} name={meeting.name} cancelled />
+            </div>
+          )}
         </section>
       ) : (
         <>
-          {meeting.finished && <Status tone="good">Done. You can still change anything.</Status>}
+          {meeting.finished && <Status tone="good">{manages ? "Done. You can still change anything." : "Done"}</Status>}
           {meeting.employees.length === 0 ? (
             <EmptyState
               icon={Users}
@@ -82,18 +87,30 @@ export default async function MeetingPage({ params }: PageProps<"/meetings/[meet
               meetingId={meeting.id}
               employees={meeting.employees.toSorted(byName)}
               finished={meeting.finished}
+              readOnly={!manages}
             />
           )}
-          <NotesBox
-            key={meeting.id}
-            meetingId={meeting.id}
-            initial={{ notes: meeting.notes, version: meeting.notes_version }}
-          />
-          <section className="space-y-3 border-t pt-6">
-            <h2 className="text-base font-medium">Delete meeting</h2>
-            <p className="text-muted-foreground">Its attendance and notes go with it.</p>
-            <DeleteMeeting id={meeting.id} name={meeting.name} />
-          </section>
+          {manages ? (
+            <NotesBox
+              key={meeting.id}
+              meetingId={meeting.id}
+              initial={{ notes: meeting.notes, version: meeting.notes_version }}
+            />
+          ) : (
+            <section className="space-y-2">
+              <h2 className="text-base font-medium">Discussion notes</h2>
+              <p className={meeting.notes ? "break-words whitespace-pre-wrap" : "text-muted-foreground"}>
+                {meeting.notes || "Nothing written"}
+              </p>
+            </section>
+          )}
+          {manages && (
+            <section className="space-y-3 border-t pt-6">
+              <h2 className="text-base font-medium">Delete meeting</h2>
+              <p className="text-muted-foreground">Its attendance and notes go with it.</p>
+              <DeleteMeeting id={meeting.id} name={meeting.name} />
+            </section>
+          )}
         </>
       )}
     </div>

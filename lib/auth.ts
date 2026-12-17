@@ -27,7 +27,10 @@ export const getViewer = cache(async () => {
 
 type Viewer = Awaited<ReturnType<typeof getViewer>>;
 
-/** Mirrors the SQL function is_admin. Ask this, not where someone's home is: employees share "/". */
+/**
+ * Mirrors the SQL function is_admin. What an admin may do in a project is in lib/access.
+ * Ask this, not where someone's home is: employees share "/".
+ */
 export const isAdmin = (viewer: Viewer) => ["super_admin", "admin"].includes(viewer?.profile?.role ?? "");
 
 /** The page a viewer starts from. */

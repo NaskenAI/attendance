@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-header";
 import { peopleCrumbs } from "@/lib/addresses";
-import { requireAdmin } from "@/lib/auth";
+import { requireManager } from "@/lib/access";
 import { getProject } from "@/lib/projects";
 import { listEmployees } from "@/lib/employees";
 import { ImportForm } from "./import-form";
@@ -9,9 +9,9 @@ import { ImportForm } from "./import-form";
 export const metadata: Metadata = { title: "Add many employees" };
 
 export default async function ImportEmployeesPage({ searchParams }: PageProps<"/employees/import">) {
-  await requireAdmin();
   const item = await getProject((await searchParams).project);
-  // Employee IDs are unique everywhere, so the preview checks every project.
+  await requireManager(item.id);
+  // Employee IDs are unique everywhere. The preview checks every project this admin can see, and the database the rest.
   const employees = await listEmployees();
   return (
     <>

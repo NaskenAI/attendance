@@ -10,20 +10,36 @@ A web app for recording who attends project meetings, with Google sign-in and ad
 
 | Role | Can do |
 | --- | --- |
-| `super_admin` | Everything, including approving admins, reading the audit log and permanently deleting employees. One permanent account. |
-| `admin` | Manage every project, employee, meeting and attendance record, and read submitted weekly reports. |
+| `super_admin` | Everything, in every project. Only they create and archive projects, approve admins, give project access, read the audit log and permanently delete employees. One permanent account. |
+| `admin` | Only what the super admin gives them, project by project. See [Project access](#project-access). |
 | `employee` | See their own attendance and reports, connect their own GitHub account, change their own name, and see and add links to their project's files. Nothing else. |
 | `pending` | Ask to be added as an employee, or ask for admin access. |
 | `rejected`, `revoked` | See a "not approved" page. |
 
 The rules are enforced in Postgres with Row Level Security, so they also hold for someone calling the Supabase API directly. Roles are read from the database on every request, so revoking an admin takes effect at once.
 
+### Project access
+
+The super admin gives each admin access to one project at a time, under **Admins > Project access** or in the project's settings. Someone newly approved starts with none.
+
+| Level | Can do |
+| --- | --- |
+| View | Read the overview, meetings and notes, register, reports, weekly reports and files, and download reports. |
+| Manage | Also change them: take attendance, add and edit people, approve requests to join, reopen weekly reports, and edit the settings. Not access or archiving. |
+
+- **Manage all current projects** covers the projects that are active now. Later ones still have to be given.
+- Lists, totals, exports and emails that cover many projects include only the admin's own.
+- Someone who stops being an admin loses all their project access. Restoring them does not bring it back.
+- Every change is in the audit log.
+
+In the database, every rule about a project asks `private.can_view_project` or `private.can_manage_project`. `tests/db/permissions.test.ts` checks seven kinds of people against every table and function, and fails if one is missing from its lists.
+
 ### Employees
 
 Employees sign in with Google too. There are two ways in:
 
 - **Added first:** put their Google email on their employee record, by hand or by CSV. The account is linked the first time they sign in, with no approval.
-- **Asking to join:** someone who is not recognised chooses **I'm an employee**, then enters their name and project. Any admin can correct and approve it under **Admins > Employee requests**. They start on the day they are approved, so earlier meetings do not count as missed. If they are already listed, add their email to that record instead of approving.
+- **Asking to join:** someone who is not recognised chooses **I'm an employee**, then enters their name and project. An admin who manages that project can correct and approve it under **Requests** (the super admin: **Admins > Employee requests**). They start on the day they are approved, so earlier meetings do not count as missed. If they are already listed, add their email to that record instead of approving.
 
 Good to know:
 
@@ -111,7 +127,7 @@ Each project has a list of links to its files, such as a spec in Google Drive. T
 
 ## Pages
 
-- **Admins** start from **Projects**: one row for each, with today's meeting, attendance over 30 days, reports due this week and people. **People** lists everyone in every project.
+- **Admins** start from **Projects**: one row for each, with today's meeting, attendance over 30 days, reports due this week and people. **People** lists everyone in the projects they can see.
 - Each project has tabs for its meetings, people, reports, weekly reports, files and settings. Its overview shows who needs attention and the **register**: everyone's marks at the last 12 meetings. Cancelled meetings are on it, and one still being recorded today is not.
 - **Employees** start from **My project**: the next meeting, this week's report, their own register and the newest files. They can see their project's description and schedule.
 - **Reports this week** are the ones that fall due this week, so they cover the week before.

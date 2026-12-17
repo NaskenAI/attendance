@@ -8,12 +8,12 @@ import { getProjectFiles } from "@/lib/project-files";
 
 const SHOWN = 5;
 
-type Props = { projectId: string; timeZone: string; /** The page with every file. */ path: string };
+type Props = { projectId: string; timeZone: string; /** The page with every file. */ path: string; canAdd: boolean };
 
 /** A project's latest file links. Adding, editing and searching are on the page with all of them. */
-export async function NewestFiles({ projectId, timeZone, path }: Props) {
+export async function NewestFiles({ projectId, timeZone, path, canAdd }: Props) {
   const files = await getProjectFiles(projectId);
-  const add = <ButtonLink href={`${path}?add=link`}>Add a link</ButtonLink>;
+  const add = canAdd && <ButtonLink href={`${path}?add=link`}>Add a link</ButtonLink>;
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">

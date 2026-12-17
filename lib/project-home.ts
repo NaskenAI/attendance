@@ -12,6 +12,8 @@ export type TodayStatus = "not_started" | "in_progress" | "done" | "cancelled";
 export type ProjectOverview = {
   id: string;
   name: string;
+  /** Whether the viewer may change it, or only look. */
+  can_manage: boolean;
   timezone: string;
   weekdays: number[];
   start_time: string | null;

@@ -1,10 +1,12 @@
 import { UserCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { Person } from "@/components/person";
+import { canManage, managesAnything } from "@/lib/access";
 import { requireAdmin } from "@/lib/auth";
 import { formatDate } from "@/lib/dates";
 import { matchKey } from "@/lib/employee-import";
@@ -17,6 +19,7 @@ export const metadata: Metadata = { title: "Employee requests" };
 
 export default async function EmployeeRequestsPage() {
   const profile = await requireAdmin();
+  if (!(await managesAnything())) redirect("/");
   const supabase = await createClient();
   const [requests, projects, employees] = await Promise.all([
     supabase.from("employee_requests").select("*, project:projects!inner(name, timezone)").eq("status", "open").order("created_at"),
@@ -26,10 +29,14 @@ export default async function EmployeeRequestsPage() {
   if (requests.error || projects.error) {
     throw new Error("Could not load employee requests", { cause: requests.error ?? projects.error });
   }
+  // Projects this admin can only view are no use here: nobody can be added to them.
+  const managed = new Set<string>();
+  for (const { id } of projects.data) if (await canManage(id)) managed.add(id);
   const alreadyListed = (request: { full_name: string; employee_id: string | null }) =>
     employees.filter(
       (employee) =>
         employee.status === "active" &&
+        managed.has(employee.project.id) &&
         (matchKey(employee.full_name) === matchKey(request.full_name) ||
           (request.employee_id && matchKey(employee.employee_id ?? "") === matchKey(request.employee_id))),
     );
@@ -80,7 +87,7 @@ export default async function EmployeeRequestsPage() {
               <div key="decide" className="flex flex-wrap gap-2 md:justify-end">
                 <ApproveRequest
                   id={request.profile_id}
-                  projects={projects.data}
+                  projects={projects.data.filter(({ id }) => managed.has(id))}
                   initial={{
                     full_name: request.full_name,
                     employee_id: request.employee_id ?? "",

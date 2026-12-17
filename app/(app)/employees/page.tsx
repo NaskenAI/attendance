@@ -2,27 +2,38 @@ import { Users } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { EmptyState } from "@/components/empty-state";
+import { NoProjects } from "@/components/no-projects";
 import { PageHeader } from "@/components/page-header";
 import { Tabs } from "@/components/tabs";
 import { movedToProject } from "@/lib/addresses";
 import { requireAdmin } from "@/lib/auth";
 import { listEmployees } from "@/lib/employees";
+import { listProjects } from "@/lib/projects";
 import { EmployeeList } from "./employee-list";
 
 export const metadata: Metadata = { title: "People" };
 
 /** Everyone, in every project. One project's people are in its People tab. */
 export default async function EmployeesPage({ searchParams }: PageProps<"/employees">) {
-  await requireAdmin();
+  const { role } = await requireAdmin();
   const params = await searchParams;
   const moved = movedToProject(params, "people");
   if (moved) redirect(moved);
   const archived = params.show === "archived";
-  const employees = (await listEmployees()).filter((employee) => (employee.status === "archived") === archived);
+  const [all, projects] = await Promise.all([listEmployees(), listProjects()]);
+  const employees = all.filter((employee) => (employee.status === "archived") === archived);
 
+  if (projects.length === 0) {
+    return (
+      <>
+        <PageHeader title="People" />
+        <NoProjects role={role} />
+      </>
+    );
+  }
   return (
     <>
-      <PageHeader title="People" description="Everyone in every project. To add someone, open their project and choose People." />
+      <PageHeader title="People" description={`Everyone in ${role === "super_admin" ? "every project" : "your projects"}. To add someone, open their project and choose People.`} />
       <Tabs
         label="People lists"
         look="switch"

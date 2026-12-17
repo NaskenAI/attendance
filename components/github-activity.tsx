@@ -5,10 +5,10 @@ import { isEmpty, MAX_RETRIES, stateName, type Activity, type RepositoryActivity
 import { getReportActivity } from "@/lib/activity-data";
 import { formatDateTime } from "@/lib/dates";
 
-type Props = { reportId: string; employeeId: string; viewer: "employee" | "admin"; timeZone: string };
+type Props = { reportId: string; employeeId: string; viewer: "employee" | "admin"; timeZone: string; canRetry: boolean };
 
 /** The GitHub snapshot under a submitted report, or why there is none. */
-export async function GitHubActivity({ reportId, employeeId, viewer, timeZone }: Props) {
+export async function GitHubActivity({ reportId, employeeId, viewer, timeZone, canRetry }: Props) {
   const { saved, ready, connected, hasRepositories, stuck } = await getReportActivity(reportId, employeeId, viewer);
   if (!saved && !hasRepositories) return null;
 
@@ -16,7 +16,7 @@ export async function GitHubActivity({ reportId, employeeId, viewer, timeZone }:
   const summary = saved?.summary as Summary | null | undefined;
   const collecting = saved?.status === "collecting" && !stuck;
   const failed = saved?.status === "failed" || stuck;
-  const canCollect = ready && connected && hasRepositories && (saved?.retries ?? 0) < MAX_RETRIES;
+  const canCollect = canRetry && ready && connected && hasRepositories && (saved?.retries ?? 0) < MAX_RETRIES;
 
   return (
     <section className="space-y-3 border-t pt-6">

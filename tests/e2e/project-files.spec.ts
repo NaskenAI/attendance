@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { choose, expectNoSidewaysScroll, signInAs } from "../helpers/browser-session";
-import { addEmployeeRow, addProjectRow } from "../helpers/project-data";
-import { createAuthUser, createUserWithRole, uniqueEmail } from "../helpers/supabase";
+import { addEmployeeRow, addProjectRow, createManager } from "../helpers/project-data";
+import { createAuthUser, uniqueEmail } from "../helpers/supabase";
 
 test("add, find, change and delete project file links", async ({ page, context }) => {
   const projectId = await addProjectRow(`Files ${Date.now()}`, { timezone: "America/New_York" });
@@ -17,7 +17,7 @@ test("add, find, change and delete project file links", async ({ page, context }
     await page.getByRole("button", { name: "Add link" }).click();
   };
 
-  await signInAs(context, await createUserWithRole("admin"));
+  await signInAs(context, await createManager());
   await page.goto(`/projects/${projectId}/files`);
   await expect(page.getByText("Links don't give access.")).toBeVisible();
   await page.getByRole("button", { name: "Add a link" }).click();

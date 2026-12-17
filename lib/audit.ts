@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { accessLevels, type AccessChoice } from "@/lib/access-levels";
 import type { Json } from "@/lib/database.types";
 import { formatWeek, meetingName } from "@/lib/dates";
 
@@ -7,6 +8,9 @@ export const auditActions = {
   "admin.rejected": "Rejected request",
   "admin.revoked": "Revoked admin",
   "admin.restored": "Restored admin",
+  "access.granted": "Gave project access",
+  "access.changed": "Changed project access",
+  "access.removed": "Removed project access",
   "employee.created": "Added employee",
   "employee.edited": "Edited employee",
   "employee.archived": "Archived employee",
@@ -92,6 +96,10 @@ export function describeChanges(action: string, beforeJson: Json, afterJson: Jso
     return Object.entries(employeeFields)
       .filter(([key]) => before[key] !== after[key])
       .map(([key, label]) => `${label}: ${show(before[key])} changed to ${show(after[key])}`);
+  }
+  if (action.startsWith("access.")) {
+    const name = (details: JsonObject | null) => accessLevels[(details?.level ?? "none") as AccessChoice];
+    return [`Access: ${name(before)} changed to ${name(after)}`];
   }
   if (action.startsWith("file.")) {
     if (!before || !after) return [`Link: ${show((after ?? before)?.url)}`];

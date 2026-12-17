@@ -1,4 +1,23 @@
-import { sql } from "./supabase";
+import { createUserWithRole, sql } from "./supabase";
+
+const managers: string[] = [];
+const projects: string[] = [];
+
+export async function giveAccess(adminId: string, projectId: string, level: "view" | "manage" = "manage") {
+  await sql(
+    `insert into public.project_access (profile_id, project_id, level) values ($1, $2, $3)
+     on conflict (profile_id, project_id) do update set level = excluded.level`,
+    [adminId, projectId, level],
+  );
+}
+
+/** An admin who manages every project that this test file adds with addProjectRow, before or after. */
+export async function createManager() {
+  const id = await createUserWithRole("admin");
+  managers.push(id);
+  for (const project of projects) await giveAccess(id, project);
+  return id;
+}
 
 /** Adds rows as the database owner, so dates in the past can be fixed. */
 export async function addProjectRow(name: string, options: { timezone?: string; threshold?: number } = {}) {
@@ -6,6 +25,8 @@ export async function addProjectRow(name: string, options: { timezone?: string; 
     "insert into public.projects (name, timezone, low_attendance_threshold) values ($1, $2, $3) returning id",
     [name, options.timezone ?? "Asia/Kolkata", options.threshold ?? 75],
   );
+  projects.push(row.id);
+  for (const manager of managers) await giveAccess(manager, row.id);
   return row.id;
 }
 

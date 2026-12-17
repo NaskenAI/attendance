@@ -25,14 +25,14 @@ export default async function ProjectLayout({ params, children }: LayoutProps<"/
         description={about.filter(Boolean).join(" ")}
         actions={!project.archived && overview.people > 0 && <MeetingAction project={overview} />}
       />
-      <ProjectTabs projectId={project.id} />
+      <ProjectTabs projectId={project.id} canManage={overview.can_manage} />
       {children}
     </>
   );
 }
 
 /** Opens today's meeting, starts the scheduled one, or asks for the details of another. */
-function MeetingAction({ project: { id, name, day, today } }: { project: ProjectOverview }) {
+function MeetingAction({ project: { id, name, can_manage, day, today } }: { project: ProjectOverview }) {
   if (today?.meeting_id) {
     return (
       <ButtonLink href={`/meetings/${today.meeting_id}`} variant="default">
@@ -40,6 +40,7 @@ function MeetingAction({ project: { id, name, day, today } }: { project: Project
       </ButtonLink>
     );
   }
+  if (!can_manage) return null;
   if (today) return <StartScheduled projectId={id} date={day} label="Start meeting" about={name} variant="default" />;
   return (
     <ButtonLink href={`/projects/${id}/meetings?start=meeting`} variant="default">

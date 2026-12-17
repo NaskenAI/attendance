@@ -16,7 +16,7 @@ export default async function MyFilesPage() {
         crumbs={[{ href: "/", label: account.project_name }]}
         description="Links to documents for this project."
       />
-      <ProjectFiles projectId={account.project_id} timeZone={account.timezone} />
+      <ProjectFiles projectId={account.project_id} timeZone={account.timezone} canAdd />
     </>
   );
 }

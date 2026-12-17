@@ -15,17 +15,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { fileKinds, filterFiles, type ProjectFile } from "@/lib/files";
 
-type Props = { projectId: string; files: ProjectFile[]; timeZone: string };
+type Props = { projectId: string; files: ProjectFile[]; timeZone: string; canAdd: boolean };
 
 const kindOptions = Object.entries(fileKinds).map(([value, label]) => ({ value, label }));
 
 /** A project's file links. "?add=link" opens the form for a new one. */
-export function FileList({ projectId, files, timeZone }: Props) {
+export function FileList({ projectId, files, timeZone, canAdd }: Props) {
   const [search, setSearch] = useState("");
   const [kind, setKind] = useState("");
   const adding = useDialogParam("add", "link");
   const shown = filterFiles(files, search, kind);
-  const add = <Button onClick={() => adding.onOpenChange(true)}>Add a link</Button>;
+  const add = canAdd && <Button onClick={() => adding.onOpenChange(true)}>Add a link</Button>;
 
   return (
     <div className="space-y-4">
@@ -35,9 +35,11 @@ export function FileList({ projectId, files, timeZone }: Props) {
         </p>
         {files.length > 0 && add}
       </div>
-      <FormDialog {...adding} title="Add a link">
-        {(close) => <FileForm projectId={projectId} onDone={close} />}
-      </FormDialog>
+      {canAdd && (
+        <FormDialog {...adding} title="Add a link">
+          {(close) => <FileForm projectId={projectId} onDone={close} />}
+        </FormDialog>
+      )}
       {files.length === 0 ? (
         <EmptyState icon={FolderOpen} text="No files have been added yet" action={add} />
       ) : (

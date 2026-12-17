@@ -2,11 +2,10 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { periods } from "@/lib/periods";
 import { choose, expectNoSidewaysScroll, signInAs } from "../helpers/browser-session";
-import { addEmployeeRow, addMeetingRow, addProjectRow, tick, uniqueCode } from "../helpers/project-data";
-import { createUserWithRole } from "../helpers/supabase";
+import { addEmployeeRow, addMeetingRow, addProjectRow, createManager, tick, uniqueCode } from "../helpers/project-data";
 
 test("reports agree with each other and can be downloaded", async ({ page, context }) => {
-  await signInAs(context, await createUserWithRole("admin"));
+  await signInAs(context, await createManager());
   const projectName = `Reports ${Date.now()}`;
   const projectId = await addProjectRow(projectName);
   const code = uniqueCode();
@@ -83,7 +82,7 @@ test("reports agree with each other and can be downloaded", async ({ page, conte
 });
 
 test("a report on all projects names each one", async ({ page, context }) => {
-  await signInAs(context, await createUserWithRole("admin"));
+  await signInAs(context, await createManager());
   const name = `Across ${Date.now()}`;
   const projectId = await addProjectRow(name);
   await tick(await addMeetingRow(projectId, "2026-07-01"), await addEmployeeRow(projectId, "Solo"));

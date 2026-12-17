@@ -40,7 +40,7 @@ export default function PrivacyPage() {
           repositories, the app copies its title, size, state and times, and the GitHub username and account number of
           whoever opened, reviewed or merged it. This includes people who don&apos;t use this app. It never copies code
           or what a review says. The copy stays after a repository is taken off a project, where nobody can see
-          it, and after a person is deleted here, when it shows only their GitHub username.
+          it, and after a person leaves or their details are removed, when it still shows their GitHub username.
         </li>
         <li>
           <strong>Review requests:</strong> who asked whom to review which pull request, when, and whether the email
@@ -230,10 +230,21 @@ export default function PrivacyPage() {
         time. That stops new activity being collected, and what is already saved with a report stays.
       </p>
       <p>
-        Archived employees stay in past reports. When an employee is permanently deleted, their details, attendance,
-        weekly reports and email records are removed from every project they were on, and their personal details are taken out of the activity log. If discussion notes
-        mention them, a manager has to edit those notes. Their sign-in account, with their name and email from Google
-        and the time, to-dos and calendar events they added, stays until they ask for it to be removed.
+        When someone leaves, a manager marks their last working day. From the day after they can no longer sign in, and
+        nobody can open what they kept private. Everything else they did stays, with their name, so that project history
+        and letters about their work stay right: attendance, reports, time, pull requests, reviews, emails and files. A
+        manager can write a private note about their leaving, which only the owner and managers can read. If they join
+        again, they come back as the same person.
+      </p>
+      <p>
+        The owner can choose to keep former employees&apos; records for a number of years after their last working day. When
+        that time is up, or straight away if someone asks to be erased, their name, email, phone, notes, private items and
+        time notes are removed, and they are shown as a numbered former employee. Counts, hours and dates stay. Their
+        sign-in account loses its name and email too. If discussion notes mention them, a manager has to edit those notes.
+      </p>
+      <p>
+        Only a record added by mistake, with nothing recorded for it yet, can be deleted. Its details are also taken out of
+        the activity log.
       </p>
       <p>
         To see, correct or delete your data, contact{" "}

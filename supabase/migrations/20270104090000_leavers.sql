@@ -193,7 +193,10 @@ as $$
   select q.pull_request_id, q.requester_id, q.reviewer_id, min(q.requested_at)
   from public.review_requests q
   join public.pull_requests p on p.id = q.pull_request_id and p.state = 'open'
-  where q.project_id = p_project_id and q.email_status <> 'failed' and q.cancelled_at is null and not exists (
+  where q.project_id = p_project_id and q.email_status <> 'failed' and q.cancelled_at is null
+    -- Nobody waits for someone whose last working day is over, even before the daily job cancels it.
+    and not exists (select 1 from public.employees e where e.id = q.reviewer_id and e.left_on < private.project_today(e.project_id))
+    and not exists (
     select 1 from public.pr_reviews v
     where v.pull_request_id = p.id and v.reviewer_id = private.github_id_of(q.reviewer_id) and v.submitted_at >= q.requested_at)
   group by 1, 2, 3
@@ -341,16 +344,6 @@ begin
   delete from public.leaver_notes where profile_id = account.id;
   perform private.write_audit('manager.rejoined', 'profile', account.id, null, jsonb_build_object('last_day', account.left_on), null);
 end
-$$;
-
--- Former managers, for the owner.
-create function public.former_managers() returns jsonb
-language sql stable security definer set search_path = ''
-as $$
-  select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'name', coalesce(p.full_name, p.email), 'email', p.email,
-      'last_day', p.left_on, 'ended', p.left_on < private.org_today(), 'note', n.note) order by p.left_on desc, p.email), '[]')
-  from public.profiles p left join public.leaver_notes n on n.profile_id = p.id
-  where private.is_super_admin() and p.role = 'admin' and p.left_on is not null
 $$;
 
 -- Delete is for mistakes ----------------------------------------------------------------
@@ -570,7 +563,10 @@ declare
 begin
   for person in
     select e.id from public.employees e where e.left_on is not null and e.moved_to is null
-      and (e.status = 'active' or exists (select 1 from public.review_requests q where q.reviewer_id = e.id and q.cancelled_at is null))
+      -- The same requests that finish_leaving cancels, so nobody is counted twice.
+      and (e.status = 'active' or exists (
+        select 1 from public.review_requests q join public.pull_requests p on p.id = q.pull_request_id
+        where q.reviewer_id = e.id and q.cancelled_at is null and p.state = 'open'))
       and e.left_on < private.project_today(e.project_id)
   loop
     perform private.finish_leaving(person.id);
@@ -596,13 +592,13 @@ $$;
 revoke execute on function private.org_today(), private.end_of_day(date, uuid), private.finish_leaving(uuid),
   private.finish_manager_leaving(uuid), private.save_leaver_note(uuid, uuid, text), private.has_history(uuid), private.erase_person(uuid),
   public.access_ended_on(public.profiles), public.mark_as_left(uuid, date, text), public.restore_leaver(uuid),
-  public.mark_manager_as_left(uuid, date, text), public.restore_manager(uuid), public.former_managers(), public.can_delete_employee(uuid),
+  public.mark_manager_as_left(uuid, date, text), public.restore_manager(uuid), public.can_delete_employee(uuid),
   public.leaver_summary(uuid), public.former_employees(uuid), public.erase_former_employee(uuid, text), public.set_retention(integer),
   public.finish_leavers()
 from public, anon, authenticated;
 grant execute on function private.org_today(), private.end_of_day(date, uuid), private.has_history(uuid) to authenticated;
 grant execute on function public.access_ended_on(public.profiles), public.mark_as_left(uuid, date, text), public.restore_leaver(uuid),
-  public.mark_manager_as_left(uuid, date, text), public.restore_manager(uuid), public.former_managers(), public.can_delete_employee(uuid),
+  public.mark_manager_as_left(uuid, date, text), public.restore_manager(uuid), public.can_delete_employee(uuid),
   public.leaver_summary(uuid), public.former_employees(uuid), public.erase_former_employee(uuid, text), public.set_retention(integer)
 to authenticated;
 grant execute on function public.finish_leavers() to service_role;

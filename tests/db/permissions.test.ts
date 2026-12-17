@@ -180,7 +180,6 @@ const functions: Record<string, Check | Check[]> = {
   restore_leaver: [managers.filter((who) => who !== "leadA"), "select restore_leaver(:leaver)"],
   mark_manager_as_left: [superOnly, "select mark_manager_as_left(:managerB, current_date)", "update public.profiles set created_at = '2026-01-01' where id = :managerB"],
   restore_manager: [superOnly, "select restore_manager(:managerB)", "update public.profiles set left_on = current_date - 1 where id = :managerB"],
-  former_managers: [superOnly, "select jsonb_array_length(former_managers()) > 0 as ok", "update public.profiles set left_on = current_date - 1 where id = :managerB"],
   can_delete_employee: [superOnly, "select can_delete_employee(:other) is not null as ok"],
   leaver_summary: [[...admins, "viewerA"], "select leaver_summary(:leaver) is not null as ok"],
   former_employees: [viewers, "select former_employees(:project) @> jsonb_build_array(jsonb_build_object('id', :leaver)) as ok"],

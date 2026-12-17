@@ -20,6 +20,12 @@ export const auditActions = {
   "employee.restored": "Restored employee",
   "employee.deleted": "Deleted employee",
   "employee.moved": "Moved employee",
+  "employee.left": "Marked employee as left",
+  "employee.rejoined": "Restored employee who left",
+  "employee.erased": "Erased personal details",
+  "manager.left": "Marked manager as left",
+  "manager.rejoined": "Restored manager who left",
+  "retention.changed": "Changed how long records are kept",
   "employee.linked": "Linked sign-in account",
   "employee.unlinked": "Unlinked sign-in account",
   "employee_request.approved": "Approved employee request",
@@ -104,6 +110,16 @@ export function describeChanges(action: string, beforeJson: Json, afterJson: Jso
     return Object.entries(employeeFields)
       .filter(([key]) => before[key] !== after[key])
       .map(([key, label]) => `${label}: ${show(before[key])} changed to ${show(after[key])}`);
+  }
+  if ((action === "employee.left" || action === "manager.left") && after) {
+    return [`Last working day: ${formatDay(String(after.last_day))}`];
+  }
+  if (action === "employee.erased" && after) {
+    return [`Now shown as ${show(after.name)}`];
+  }
+  if (action === "retention.changed") {
+    const years = (value: JsonObject | null) => (value?.years ? `${value.years} years` : "for ever");
+    return [`Kept ${years(before)} changed to ${years(after)}`];
   }
   if (action === "employee.moved" && before && after) {
     return [`Project: ${show(before.project)} changed to ${show(after.project)}`, `From: ${formatDay(String(after.date))}`];

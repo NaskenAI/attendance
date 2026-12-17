@@ -7,10 +7,12 @@ import { Person } from "@/components/person";
 import { Status, type StatusTone } from "@/components/status";
 import { accessLevels } from "@/lib/access-levels";
 import { requireSuperAdmin, type Role } from "@/lib/auth";
-import { APP_TIME_ZONE, formatDate } from "@/lib/dates";
+import { APP_TIME_ZONE, formatDate, formatDay, todayIn } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 import { AdminTabs } from "./admin-tabs";
 import { Decisions, type Decision } from "./decision-form";
+import { MarkAsLeft } from "../leavers/mark-as-left";
+import { RestoreLeaver } from "../leavers/restore-leaver";
 import { MakeEmployee } from "./make-employee";
 
 export const metadata: Metadata = { title: "Managers" };
@@ -18,6 +20,7 @@ export const metadata: Metadata = { title: "Managers" };
 const tabs = {
   pending: { roles: ["pending"], empty: "No requests are waiting" },
   current: { roles: ["super_admin", "admin"], empty: "No managers yet" },
+  left: { roles: ["admin"], empty: "No manager has left" },
   removed: { roles: ["rejected", "revoked"], empty: "Nobody has been rejected or revoked" },
 } satisfies Record<string, { roles: Role[]; empty: string }>;
 
@@ -47,12 +50,16 @@ export default async function AdminsPage({ searchParams }: PageProps<"/managers"
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, email, full_name, organisation, request_reason, role, created_at, decided_at, employee_requests(status)")
+    .select("id, email, full_name, organisation, request_reason, role, created_at, decided_at, left_on, employee_requests(status), leaver_notes(note)")
     .in("role", tabs[selected].roles)
     .order("created_at");
   if (error) throw new Error("Could not load managers", { cause: error });
   // Someone asking to be added as an employee is not asking to be an admin.
-  const people = data.filter(({ employee_requests }) => employee_requests?.status !== "open");
+  const today = todayIn(APP_TIME_ZONE);
+  const gone = (lastDay: string | null) => lastDay !== null && lastDay < today;
+  const people = data.filter(
+    ({ employee_requests, left_on }) => employee_requests?.status !== "open" && (selected === "left" ? left_on !== null && gone(left_on) : !gone(left_on)),
+  );
 
   const details = selected === "current" ? await loadEmployeeDetails(people) : null;
 
@@ -65,19 +72,24 @@ export default async function AdminsPage({ searchParams }: PageProps<"/managers"
         <EmptyState icon={ShieldCheck} text={tabs[selected].empty} />
       ) : (
         <DataTable
-          caption={selected === "pending" ? "Pending requests" : selected === "current" ? "Current managers" : "Rejected and revoked"}
+          caption={
+            selected === "pending" ? "Pending requests" : selected === "current" ? "Current managers" : selected === "left" ? "Managers who left" : "Rejected and revoked"
+          }
           columns={[
             { label: "Name", sort: "asc" },
             { label: "Status" },
             { label: "Organisation", sort: "asc" },
-            { label: "Reason", wide: true },
+            { label: selected === "left" ? "Private note" : "Reason", wide: true },
             { label: "Requested", sort: "desc" },
             ...(decided ? [{ label: "Decided", sort: "desc" as const }] : []),
             { label: "Decision", hideLabel: true, wide: true },
           ]}
           rows={people.map((person) => {
-            const { label, tone } = statuses[person.role];
-            const options = optionsFor[person.role];
+            const { label, tone } = person.left_on
+              ? { label: gone(person.left_on) ? `Left on ${formatDay(person.left_on)}` : `Leaving after ${formatDay(person.left_on)}`, tone: "neutral" as const }
+              : statuses[person.role];
+            const options = selected === "left" ? [] : optionsFor[person.role];
+            const name = person.full_name ?? person.email;
             return {
               key: person.id,
               values: [
@@ -97,11 +109,16 @@ export default async function AdminsPage({ searchParams }: PageProps<"/managers"
                   {label}
                 </Status>,
                 person.organisation ?? <span className="text-muted-foreground">Not given</span>,
-                person.request_reason ?? <span className="text-muted-foreground">Not given</span>,
+                (selected === "left" ? person.leaver_notes?.note : person.request_reason) ?? <span className="text-muted-foreground">Not given</span>,
                 formatDate(person.created_at, APP_TIME_ZONE),
                 ...(decided ? [person.decided_at && formatDate(person.decided_at, APP_TIME_ZONE)] : []),
-                options.length > 0 ? (
+                selected === "left" ? (
+                  <RestoreLeaver key="restore" kind="manager" id={person.id} name={name} />
+                ) : options.length > 0 ? (
                   <Decisions key="decide" id={person.id} email={person.email} options={options}>
+                    {person.role === "admin" && !person.left_on && (
+                      <MarkAsLeft kind="manager" id={person.id} name={name} earliest={person.created_at.slice(0, 10)} today={today} />
+                    )}
                     {details && (
                       <MakeEmployee
                         id={person.id}

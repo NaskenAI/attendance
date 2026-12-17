@@ -239,6 +239,13 @@ export async function readCalendarFeed(token: string) {
   return data as unknown as FeedItem[] | null;
 }
 
+/** Finishes leaving for everyone whose last working day is over, and removes personal details after the owner's number of years. */
+export async function finishLeavers() {
+  const { data, error } = await secretClient().rpc("finish_leavers");
+  if (error) throw new Error("Could not finish leavers", { cause: error });
+  return data as { finished: number; erased: number };
+}
+
 /** Every repository of an active project. */
 export async function repositoriesToSync() {
   const { data, error } = await secretClient().rpc("repositories_to_sync");

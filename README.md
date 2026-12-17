@@ -10,7 +10,7 @@ A web app for recording who attends project meetings, with Google sign-in and ma
 
 | Role | Can do |
 | --- | --- |
-| Owner (`super_admin`) | Everything, in every project. Only they create and archive projects, approve managers, give project access, choose tech leads, turn managers into employees and back, read the audit log and permanently delete employees. One permanent account. |
+| Owner (`super_admin`) | Everything, in every project. Only they create and archive projects, approve managers, give project access, choose tech leads, turn managers into employees and back, read the audit log, set how long former employees' records are kept, and delete records added by mistake. One permanent account. |
 | Manager (`admin`) | Only what the owner gives them, project by project. See [Project access](#project-access). |
 | Employee (`employee`) | See their own attendance and reports, connect their own GitHub account, change their own name, and see and add links to their project's files. Nothing else, unless they are a [tech lead](#tech-leads). |
 | Waiting (`pending`) | Ask to be added as an employee, or ask for manager access. |
@@ -72,7 +72,7 @@ Good to know:
 - GitHub activity before the move date counts for the old project's repositories, and from that date for the new one's.
 - Their phone number and notes go with them. Any tech lead level ends.
 - Their own pages show their whole history, with the project beside each meeting and report.
-- The record left behind cannot be changed, restored or deleted by itself. To undo a move, move them back. Deleting the person for good deletes their records in every project.
+- The record left behind cannot be changed, restored or deleted by itself. To undo a move, move them back.
 
 In the database, each project has its own row in `employees`. `person_id` is the same on all of a person's rows, and `moved_to` points from each to the next.
 
@@ -235,6 +235,17 @@ Who can see it:
 - **Subscribe**: each person can make a private iCalendar link for Google Calendar, Outlook or a phone, with their own events, open to-dos and their projects' meetings. Only a SHA-256 hash of it is stored, so it is shown once. A new link ends the old one, and it can be turned off. `/api/calendar/<link>.ics` reads it with the secret key through `lib/privileged.ts`, and works only while its owner has access. The app never connects to anyone's own calendar.
 
 Phones can add the app to the home screen, where it opens without the browser around it.
+
+## When someone leaves
+
+- **Mark as left:** on the person's page, the owner or a manager with Edit on their project enters the last working day, which can be in the past or to come, and an optional private note. Only the owner and managers read the note. The owner marks managers as left on **Managers**.
+- **From the day after:** they can't sign in, and see "Your access ended on" that day instead. Any tech lead or manager access ends. Review requests waiting for them are cancelled, they leave team email, and meetings after that day never count as missed. A daily job archives them.
+- **Kept:** attendance, meetings, reports, time, to-dos and events shared with others, pull requests and reviews (by GitHub username), review requests, email records, files and the audit log, all with their name. What they kept private stays private: nobody can open it.
+- **Restore** brings the same person back with all their history. A tech lead level is not given back.
+- **Leaver summary:** a page for each former employee, for managers, with projects and dates, roles and access, attendance per project, hours by project and month, weekly reports, pull requests, review requests, emails (subjects only) and files. **Save as PDF** prints it with nothing else on the page. **Download CSV files (zip)** gives one file for each part.
+- **People > Archived** lists former employees with their last working day.
+- **Delete** is for records added by mistake. The owner can delete only someone with no attendance, reports, time, reviews or emails. Otherwise the page explains why and offers **Mark as left**.
+- **Retention:** under **People > Archived**, the owner can choose how many years to keep former employees' records. With no number, nothing is removed. When the time is up, the daily job replaces their name, email, phone, notes, private items and time notes with "Former employee #N". Counts, hours and dates stay, so totals still add up. **Erase personal details now**, on the leaver summary, does the same straight away for someone who asks to be erased.
 
 ## Project files
 

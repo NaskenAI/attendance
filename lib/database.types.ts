@@ -907,9 +907,6 @@ isOneToOne: false
 "former_employees":
 { Args: { "p_project_id"?: string }; Returns: Json
                            },
-"former_managers":
-{ Args: Record<PropertyKey, never>; Returns: Json
-                           },
 "hold_email":
 { Args: { "p_recipient_id": string }; Returns: undefined
                            },

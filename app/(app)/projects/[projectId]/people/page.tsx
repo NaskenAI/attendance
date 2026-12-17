@@ -9,7 +9,7 @@ import { ToastFromAddress } from "@/components/toast-from-address";
 import { canManage } from "@/lib/access";
 import { listLevels } from "@/lib/access-data";
 import { requireProjectViewer } from "@/lib/auth";
-import { listEmployees } from "@/lib/employees";
+import { isFormer, listEmployees } from "@/lib/employees";
 import { getRegister } from "@/lib/project-home";
 import { getProject } from "@/lib/projects";
 
@@ -22,7 +22,7 @@ export default async function PeoplePage({ params, searchParams }: PageProps<"/p
   const archived = show === "archived";
   const added = Number(addedParam);
   const [all, register] = await Promise.all([listEmployees(project.id), getRegister(project.id)]);
-  const employees = all.filter((employee) => (employee.status === "archived") === archived);
+  const employees = all.filter((employee) => isFormer(employee) === archived);
   const path = `/projects/${project.id}/people`;
 
   const leads =
@@ -63,7 +63,7 @@ export default async function PeoplePage({ params, searchParams }: PageProps<"/p
         </p>
       )}
       {employees.length > 0 ? (
-        <EmployeeList key={String(archived)} caption={`People in ${project.name}`} employees={employees} register={register} leads={leads} />
+        <EmployeeList key={String(archived)} caption={`People in ${project.name}`} employees={employees} register={register} leads={leads} showLeft={archived} />
       ) : archived ? (
         <EmptyState icon={Archive} text="No archived employees" />
       ) : all.length > 0 || !open ? (

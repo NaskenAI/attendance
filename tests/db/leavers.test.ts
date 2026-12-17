@@ -156,7 +156,7 @@ describe("managers who leave", () => {
     expect(await ended(manager)).toBe(addDays(today, -1));
     expect((await apiClient(manager).from("projects").select("id").eq("id", project)).data).toEqual([]);
     expect(await sql("select 1 from public.project_access where profile_id = $1", [manager])).toEqual([]);
-    expect(((await apiClient(owner).rpc("former_managers")).data as { id: string }[]).some(({ id }) => id === manager)).toBe(true);
+    expect((await apiClient(owner).from("leaver_notes").select("profile_id").eq("profile_id", manager)).data).toEqual([]);
     expect((await apiClient(owner).rpc("restore_manager", { p_profile_id: manager })).error).toBeNull();
     expect(await ended(manager)).toBeNull();
     expect(await sql("select role, left_on from public.profiles where id = $1", [manager])).toEqual([{ role: "admin", left_on: null }]);
@@ -308,5 +308,30 @@ describe("removing personal details", () => {
     expect(await totals(old.record, old.id)).toEqual(before);
     expect(await sql("select erased_at is null as kept from public.employees where id = $1", [recent.record])).toEqual([{ kept: true }]);
     await apiClient(owner).rpc("set_retention", { p_years: null as never });
+  });
+});
+
+describe("the daily job", () => {
+  it("counts each leaver once, even with answered review requests on closed pull requests", async () => {
+    const reviewer = await addPerson("Una Example");
+    const author = await addPerson("Ivo Example");
+    const [{ id: pull }] = await sql<{ id: string }>(
+      `insert into public.pull_requests (repo, number, title, url, author_login, state, draft, files_changed, additions, deletions, created_at, updated_at)
+       values ('example/repo', $1, 'Fix maps', 'https://github.com/example/repo/pull/2', 'ivo', 'merged', false, 1, 1, 0, now(), now()) returning id`,
+      [Math.floor(Math.random() * 1e6)],
+    );
+    await sql("insert into public.review_requests (project_id, pull_request_id, requester_id, reviewer_id, email_status) values ($1, $2, $3, $4, 'sent')", [
+      project, pull, author.record, reviewer.record,
+    ]);
+    // Marked by hand in the past, so the job finishes leaving for them.
+    await sql("update public.employees set left_on = $2 where id = $1", [reviewer.record, addDays(today, -2)]);
+    const first = (await sql<{ r: { finished: number } }>("select public.finish_leavers() as r"))[0].r;
+    expect(first.finished).toBeGreaterThanOrEqual(1);
+    expect(await row(reviewer.record)).toMatchObject({ status: "archived" });
+    // A merged pull request's request stays as it was.
+    expect(await sql("select cancelled_at from public.review_requests where reviewer_id = $1", [reviewer.record])).toEqual([{ cancelled_at: null }]);
+    // Everyone is finished now, so a second run that day has nothing to do.
+    const again = (await sql<{ r: { finished: number; erased: number } }>("select public.finish_leavers() as r"))[0].r;
+    expect(again.finished).toBe(0);
   });
 });

@@ -7,9 +7,12 @@ import { PageHeader } from "@/components/page-header";
 import { Tabs } from "@/components/tabs";
 import { movedToProject } from "@/lib/addresses";
 import { requireProjectViewer } from "@/lib/auth";
-import { listEmployees } from "@/lib/employees";
+import { isFormer, listEmployees } from "@/lib/employees";
 import { listProjects } from "@/lib/projects";
 import { EmployeeList } from "./employee-list";
+
+import { RetentionForm } from "../leavers/retention-form";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "People" };
 
@@ -21,7 +24,7 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/employ
   if (moved) redirect(moved);
   const archived = params.show === "archived";
   const [all, projects] = await Promise.all([listEmployees(), listProjects()]);
-  const employees = all.filter((employee) => (employee.status === "archived") === archived);
+  const employees = all.filter((employee) => isFormer(employee) === archived);
 
   if (projects.length === 0) {
     return (
@@ -43,10 +46,26 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/employ
         ]}
       />
       {employees.length > 0 ? (
-        <EmployeeList key={String(archived)} caption="People in every project" employees={employees} showProject />
+        <EmployeeList key={String(archived)} caption="People in every project" employees={employees} showProject showLeft={archived} />
       ) : (
         <EmptyState icon={Users} text={archived ? "No archived employees" : "No active employees"} />
       )}
+      {archived && role === "super_admin" && (
+        <section className="max-w-xl space-y-3 border-t pt-6">
+          <h2 className="text-base font-medium">Keep records of former employees</h2>
+          <p className="text-muted-foreground">
+            Former employees keep their history so that reports and letters stay right. You can have their personal details removed some years
+            after they leave.
+          </p>
+          <RetentionForm years={await getRetentionYears()} />
+        </section>
+      )}
     </>
   );
+}
+
+async function getRetentionYears() {
+  const { data, error } = await (await createClient()).from("retention_settings").select("years").maybeSingle();
+  if (error) throw new Error("Could not load the setting", { cause: error });
+  return data?.years ?? null;
 }

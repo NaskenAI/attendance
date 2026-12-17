@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { addDays, todayIn } from "@/lib/dates";
+import { addDays, formatWeekday, todayIn } from "@/lib/dates";
 import { choose, expectNoSidewaysScroll, openFromMenu, signInAs } from "../helpers/browser-session";
 import { addEmployeeRow, addProjectRow, giveAccess } from "../helpers/project-data";
 import { createAuthUser, createUserWithRole, sql, uniqueEmail } from "../helpers/supabase";
@@ -68,8 +68,13 @@ test("add, see in every view, change and delete an event on a phone", async ({ p
 
   // A phone's month has no room for names: the day says how many, and opens.
   await page.goto(`/calendar?view=month&date=${day}`);
-  await expect(page.getByRole("region", { name: "Month" }).getByRole("link", { name: /, 1 item$/ })).toHaveCount(1);
+  // Other tests share this database, and some share events with everyone, so only this day is certain.
+  const ofDay = page.getByRole("region", { name: "Month" }).getByRole("link", { name: new RegExp(`^${formatWeekday(day)}, [1-9]\\d* items?$`) });
+  await expect(ofDay).toHaveCount(1);
   await expectNoSidewaysScroll(page);
+  await ofDay.click();
+  await expect(page).toHaveURL(new RegExp(`view=day&date=${day}`));
+  await expect(page.getByRole("region", { name: "Day" }).getByRole("button", { name: /Survey the river/ })).toBeVisible();
   await page.goto(`/calendar?view=week&date=${day}`);
   await expect(page.getByRole("region", { name: "Week" }).getByRole("button", { name: /Survey the river/ })).toBeVisible();
   await expectNoSidewaysScroll(page);
@@ -120,12 +125,13 @@ test("an event shared as busy shows others only a busy block", async ({ page, co
     await signInAs(context, who);
     await dayView(page);
     await expect(page.getByRole("heading", { name: "Calendar" })).toBeVisible();
-    const board = page.getByRole("region", { name: "Day" });
+    // Only Rhea's lane: other tests share busy events with everyone too.
+    const board = page.getByRole("region", { name: "Day" }).getByRole("region", { name: /Rhea Example/ });
     return { busy: await board.getByRole("button", { name: /^Busy/ }).count(), titled: await board.getByRole("button", { name: new RegExp(title) }).count() };
   };
   expect(await look(context, people.teammate)).toEqual({ busy: 1, titled: 0 });
   await expect(page.getByText("Clinic on 5th Road")).toHaveCount(0);
-  await page.getByRole("region", { name: "Day" }).getByRole("button", { name: /^Busy/ }).click();
+  await page.getByRole("region", { name: "Day" }).getByRole("region", { name: /Rhea Example/ }).getByRole("button", { name: /^Busy/ }).click();
   await expect(page.getByRole("dialog")).toContainText("They share only that they are busy.");
   await expect(page.getByRole("dialog")).not.toContainText(title);
   await expect(page.getByRole("dialog").getByRole("button", { name: "Edit" })).toHaveCount(0);

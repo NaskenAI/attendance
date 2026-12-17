@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, CalendarCheck, ChevronsUpDown, FileText, GitPullRequest, LayoutGrid, Lock, LogOut, Mail, Menu, ShieldCheck, UserCheck, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, CalendarCheck, ChevronsUpDown, FileText, FolderKanban, GitPullRequest, LayoutGrid, Lock, LogOut, Mail, Menu, ShieldCheck, UserCheck, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -33,24 +33,44 @@ type Item = {
   waiting?: number;
 };
 
-function menuFor({ role, waiting, manages }: Pick<Props, "role" | "waiting" | "manages">): Item[] {
+type Section = { label?: string; items: Item[] };
+
+function menuFor({ role, waiting, manages, leads }: Pick<Props, "role" | "waiting" | "manages" | "leads">): Section[] {
   if (role === "employee") {
+    const own: Section = {
+      items: [
+        { href: "/", label: "My project", icon: LayoutGrid, also: ["/my/project"] },
+        { href: "/my/attendance", label: "My attendance", icon: CalendarCheck },
+        { href: "/my/reports", label: "My reports", icon: FileText },
+        { href: "/my/reviews", label: "Reviews", icon: GitPullRequest },
+      ],
+    };
+    if (!leads) return [own];
     return [
-      { href: "/", label: "My project", icon: LayoutGrid, also: ["/my/project"] },
-      { href: "/my/attendance", label: "My attendance", icon: CalendarCheck },
-      { href: "/my/reports", label: "My reports", icon: FileText },
-      { href: "/my/reviews", label: "Reviews", icon: GitPullRequest },
+      own,
+      {
+        label: "Tech lead",
+        items: [
+          { href: `/projects/${leads}`, label: "Project", icon: FolderKanban, also: ["/meetings"] },
+          { href: "/reports", label: "Reports", icon: BarChart3 },
+          { href: "/employees", label: "People", icon: Users },
+        ],
+      },
     ];
   }
   return [
-    { href: "/", label: "Projects", icon: LayoutGrid, also: ["/projects", "/meetings"] },
-    { href: "/reports", label: "Reports", icon: BarChart3 },
-    { href: "/employees", label: "People", icon: Users },
-    ...(role === "super_admin"
-      ? [{ href: "/admins", label: "Admins", icon: ShieldCheck, waiting }]
-      : manages
-        ? [{ href: "/admins/requests", label: "Requests", icon: UserCheck, waiting }]
-        : []),
+    {
+      items: [
+        { href: "/", label: "Projects", icon: LayoutGrid, also: ["/projects", "/meetings"] },
+        { href: "/reports", label: "Reports", icon: BarChart3 },
+        { href: "/employees", label: "People", icon: Users },
+        ...(role === "super_admin"
+          ? [{ href: "/admins", label: "Admins", icon: ShieldCheck, waiting }]
+          : manages
+            ? [{ href: "/admins/requests", label: "Requests", icon: UserCheck, waiting }]
+            : []),
+      ],
+    },
   ];
 }
 
@@ -63,6 +83,8 @@ type Props = {
   waiting: number;
   /** Can change at least one project, so can approve people into it. */
   manages: boolean;
+  /** The project this employee is the tech lead of. */
+  leads?: string;
   theme: Theme;
 };
 
@@ -105,35 +127,40 @@ function SidebarContent({ onNavigate, ...props }: Props & { onNavigate?: () => v
       <Link href="/" onClick={onNavigate} className="rounded-md px-2 py-1">
         <Brand />
       </Link>
-      <nav aria-label="Main" className="flex-1">
-        <ul className="space-y-1">
-          {menuFor(props).map(({ href, label, icon: Icon, also = [], waiting }) => (
-            <li key={href}>
-              <Link
-                href={href}
-                onClick={onNavigate}
-                aria-current={[href, ...also].some(isWithin) ? "page" : undefined}
-                className="group flex min-h-9 items-center gap-3 rounded-md border border-transparent px-2 text-muted-foreground hover:text-foreground aria-[current=page]:border-border aria-[current=page]:bg-card aria-[current=page]:font-medium aria-[current=page]:text-foreground pointer-coarse:min-h-11"
-              >
-                <Icon aria-hidden="true" className="size-4 shrink-0 group-aria-[current=page]:text-primary" />
-                {label}
-                {waiting ? (
-                  <span className="ml-auto font-medium text-warn">
-                    {waiting}
-                    <span className="sr-only"> waiting for approval</span>
-                  </span>
-                ) : null}
-              </Link>
-            </li>
-          ))}
-        </ul>
+      <nav aria-label="Main" className="flex-1 space-y-6">
+        {menuFor(props).map(({ label: section, items }) => (
+          <div key={section ?? "main"}>
+            {section && <p className="px-2 pb-1 text-xs text-muted-foreground">{section}</p>}
+            <ul className="space-y-1">
+              {items.map(({ href, label, icon: Icon, also = [], waiting }) => (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    onClick={onNavigate}
+                    aria-current={[href, ...also].some(isWithin) ? "page" : undefined}
+                    className="group flex min-h-9 items-center gap-3 rounded-md border border-transparent px-2 text-muted-foreground hover:text-foreground aria-[current=page]:border-border aria-[current=page]:bg-card aria-[current=page]:font-medium aria-[current=page]:text-foreground pointer-coarse:min-h-11"
+                  >
+                    <Icon aria-hidden="true" className="size-4 shrink-0 group-aria-[current=page]:text-primary" />
+                    {label}
+                    {waiting ? (
+                      <span className="ml-auto font-medium text-warn">
+                        {waiting}
+                        <span className="sr-only"> waiting for approval</span>
+                      </span>
+                    ) : null}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </nav>
       <AccountMenu {...props} onNavigate={onNavigate} />
     </div>
   );
 }
 
-function AccountMenu({ role, name, email, theme, onNavigate }: Props & { onNavigate?: () => void }) {
+function AccountMenu({ role, leads, name, email, theme, onNavigate }: Props & { onNavigate?: () => void }) {
   const [, startTransition] = useTransition();
   return (
     <DropdownMenu>
@@ -141,7 +168,7 @@ function AccountMenu({ role, name, email, theme, onNavigate }: Props & { onNavig
         <PersonAvatar name={name} className="size-8" />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{name}</span>
-          <span className="block text-xs text-muted-foreground">{roleNames[role]}</span>
+          <span className="block text-xs text-muted-foreground">{leads ? "Tech lead" : roleNames[role]}</span>
         </span>
         <span className="sr-only">Account menu</span>
         <ChevronsUpDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />

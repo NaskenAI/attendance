@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { requireAdmin } from "@/lib/auth";
+import { requireProjectViewer } from "@/lib/auth";
 import { readFields, type FormState } from "@/lib/forms";
 import { tidy } from "@/lib/employee-import";
 import { createClient } from "@/lib/supabase/server";
@@ -61,7 +61,7 @@ export async function saveProject(
   _previous: ProjectFormState,
   formData: FormData,
 ): Promise<ProjectFormState> {
-  await requireAdmin();
+  await requireProjectViewer();
   const id = z.uuid().nullable().parse(projectId);
   const values = readFields(formData, fields);
   const parsed = projectSchema.safeParse(values);
@@ -90,7 +90,7 @@ export async function saveProject(
 }
 
 export async function setProjectArchived(projectId: string, archived: boolean) {
-  await requireAdmin();
+  await requireProjectViewer();
   const values = z.object({ id: z.uuid(), archived: z.boolean() }).parse({ id: projectId, archived });
   const supabase = await createClient();
   const { data, error } = await supabase

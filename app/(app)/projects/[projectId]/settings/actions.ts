@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { parseRepository } from "@/lib/activity";
-import { requireAdmin } from "@/lib/auth";
+import { requireProjectViewer } from "@/lib/auth";
 import { readFields, type FormState } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
 
@@ -14,7 +14,7 @@ export async function addRepository(
   _previous: RepositoryState,
   formData: FormData,
 ): Promise<RepositoryState> {
-  await requireAdmin();
+  await requireProjectViewer();
   const project_id = z.uuid().parse(projectId);
   const values = readFields(formData, ["repository"]);
   const full_name = parseRepository(values.repository);
@@ -30,7 +30,7 @@ export async function addRepository(
 }
 
 export async function removeRepository(projectId: string, repositoryId: string) {
-  await requireAdmin();
+  await requireProjectViewer();
   const ids = z.object({ projectId: z.uuid(), repositoryId: z.uuid() }).parse({ projectId, repositoryId });
   const supabase = await createClient();
   const { error } = await supabase

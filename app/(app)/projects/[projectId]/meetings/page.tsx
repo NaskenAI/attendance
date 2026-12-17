@@ -6,7 +6,7 @@ import { StartMeetingDialog } from "@/app/(app)/meetings/start-meeting";
 import { describeToday } from "@/app/(app)/meetings/today";
 import { ButtonLink } from "@/components/button-link";
 import { EmptyState } from "@/components/empty-state";
-import { requireAdmin } from "@/lib/auth";
+import { requireProjectViewer } from "@/lib/auth";
 import { getProjectOverview } from "@/lib/project-home";
 import { getProject } from "@/lib/projects";
 import { getMeetings, MeetingTable } from "./meeting-table";
@@ -19,7 +19,7 @@ export default async function ProjectMeetingsPage({
   params,
   searchParams,
 }: PageProps<"/projects/[projectId]/meetings">) {
-  await requireAdmin();
+  await requireProjectViewer();
   const project = await getProject((await params).projectId);
   const { meetings: shown } = await searchParams;
   const all = shown === "all";

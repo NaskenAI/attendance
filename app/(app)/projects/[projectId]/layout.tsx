@@ -1,7 +1,8 @@
 import { StartScheduled } from "@/app/(app)/meetings/scheduled-actions";
 import { ButtonLink } from "@/components/button-link";
 import { PageHeader } from "@/components/page-header";
-import { requireAdmin } from "@/lib/auth";
+import { homeCrumb } from "@/lib/access";
+import { requireProjectViewer } from "@/lib/auth";
 import { getProjectOverview, type ProjectOverview } from "@/lib/project-home";
 import { getProject } from "@/lib/projects";
 import { asSentence, scheduleSentence } from "@/lib/schedule";
@@ -9,7 +10,7 @@ import { ProjectTabs } from "./project-tabs";
 
 /** Each page under this one checks access again: a layout check alone is not enough. */
 export default async function ProjectLayout({ params, children }: LayoutProps<"/projects/[projectId]">) {
-  await requireAdmin();
+  await requireProjectViewer();
   const project = await getProject((await params).projectId);
   const overview = await getProjectOverview(project.id);
   const about = [
@@ -21,7 +22,7 @@ export default async function ProjectLayout({ params, children }: LayoutProps<"/
     <>
       <PageHeader
         title={project.name}
-        crumbs={[{ href: "/", label: "Projects" }]}
+        crumbs={[await homeCrumb()]}
         description={about.filter(Boolean).join(" ")}
         actions={!project.archived && overview.people > 0 && <MeetingAction project={overview} />}
       />

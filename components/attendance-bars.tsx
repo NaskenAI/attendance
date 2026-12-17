@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { shownName } from "@/lib/person-name";
 import type { ReportEmployee } from "@/lib/report";
 
 const SHOWN = 25;
@@ -26,7 +27,7 @@ export function AttendanceBars({ employees, showProject, link }: Props) {
               ) : (
                 employee.full_name
               )}
-              {employee.archived && " (archived)"}
+              {shownName({ ...employee, full_name: "" })}
               {showProject && <span className="text-xs text-muted-foreground"> ({employee.project_name})</span>}
             </span>
             <span className="text-muted-foreground">

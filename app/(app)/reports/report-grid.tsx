@@ -5,6 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, tablePanelClass, T
 import { WeekStatus } from "@/components/week-status";
 import { formatWeek } from "@/lib/dates";
 import { byName } from "@/lib/employee-sort";
+import { shownName } from "@/lib/person-name";
 import type { GridProject } from "@/lib/weekly-reports";
 
 /** Employees by weeks, newest week first. It scrolls inside its own box, like the other tables. */
@@ -33,8 +34,7 @@ export function ReportGridTable({ project }: { project: GridProject }) {
                 <span className="flex items-center gap-2">
                   <PersonAvatar name={employee.full_name} className="max-sm:hidden" />
                   <span className="min-w-0 sm:min-w-32">
-                    {employee.full_name}
-                    {employee.archived && " (archived)"}
+                    {shownName(employee)}
                   </span>
                 </span>
               </th>

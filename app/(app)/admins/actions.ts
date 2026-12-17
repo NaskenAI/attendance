@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { accessLevels, type AccessChoice } from "@/lib/access-levels";
 import { requireSuperAdmin } from "@/lib/auth";
+import { duplicateErrors, employeeCode, employeeName } from "@/lib/employees";
+import { readFields, type FormState } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
 
 const decisionSchema = z.object({
@@ -27,10 +29,50 @@ export async function decideAccess(_previous: DecisionState, formData: FormData)
   return error ? { error: "Not saved. Their access may have changed already; check the list and try again." } : {};
 }
 
+const employeeFields = ["project_id", "full_name", "employee_id", "start_date", "level"] as const;
+const levelSchema = z.enum(Object.keys(accessLevels) as [AccessChoice, ...AccessChoice[]]);
+const makeEmployeeSchema = z.object({
+  project_id: z.uuid("Choose a project"),
+  full_name: employeeName,
+  employee_id: employeeCode,
+  start_date: z.union([z.literal(""), z.iso.date("Enter a valid date")]),
+  level: levelSchema,
+});
+export type MakeEmployeeState = FormState<(typeof employeeFields)[number]>;
+
+/** Takes away an admin's access and adds them to a project as an employee, all or nothing. */
+export async function makeEmployee(id: string, _previous: MakeEmployeeState, formData: FormData): Promise<MakeEmployeeState> {
+  await requireSuperAdmin();
+  const profileId = z.uuid().parse(id);
+  const values = readFields(formData, employeeFields);
+  const parsed = makeEmployeeSchema.safeParse(values);
+  if (!parsed.success) return { values, errors: z.flattenError(parsed.error).fieldErrors };
+
+  const { project_id, full_name, employee_id, start_date, level } = parsed.data;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("make_employee", {
+    p_profile_id: profileId,
+    p_project_id: project_id,
+    p_full_name: full_name,
+    p_employee_id: employee_id ?? undefined,
+    p_start_date: start_date || undefined,
+    p_level: level === "none" ? undefined : level,
+  });
+  const duplicate = duplicateErrors(error);
+  if (duplicate) {
+    return duplicate.email
+      ? { values, message: "They are already on another project as an employee. Archive that record first." }
+      : { values, errors: duplicate };
+  }
+  if (error) return { values, message: "Nothing was changed. Reload the page and try again." };
+  revalidatePath("/", "layout");
+  return { values };
+}
+
 const accessSchema = z.object({
   profileId: z.uuid(),
   projectId: z.uuid(),
-  level: z.enum(Object.keys(accessLevels) as [AccessChoice, ...AccessChoice[]]),
+  level: levelSchema,
 });
 const accessNotSaved = { error: "Access not saved. Reload the page and try again." };
 

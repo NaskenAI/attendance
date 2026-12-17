@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-header";
-import { peopleCrumbs } from "@/lib/addresses";
-import { requireManager } from "@/lib/access";
+import { peopleCrumbs, requireManager } from "@/lib/access";
 import { getProject } from "@/lib/projects";
 import { addEmployee } from "../actions";
 import { EmployeeForm } from "../employee-form";
@@ -15,7 +14,7 @@ export default async function NewEmployeePage({ searchParams }: PageProps<"/empl
     <>
       <PageHeader
         title="Add employee"
-        crumbs={peopleCrumbs(item)}
+        crumbs={await peopleCrumbs(item)}
         description="You can add another straight after."
       />
       <EmployeeForm save={addEmployee.bind(null, item.id)} submitLabel="Add employee" isNew />

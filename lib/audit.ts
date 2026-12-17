@@ -1,13 +1,15 @@
 import { z } from "zod";
 import { accessLevels, type AccessChoice } from "@/lib/access-levels";
 import type { Json } from "@/lib/database.types";
-import { formatWeek, meetingName } from "@/lib/dates";
+import { formatDay, formatWeek, meetingName } from "@/lib/dates";
 
 export const auditActions = {
   "admin.approved": "Approved admin",
   "admin.rejected": "Rejected request",
   "admin.revoked": "Revoked admin",
   "admin.restored": "Restored admin",
+  "admin.made_employee": "Made admin an employee",
+  "employee.made_admin": "Made employee an admin",
   "access.granted": "Gave project access",
   "access.changed": "Changed project access",
   "access.removed": "Removed project access",
@@ -16,6 +18,7 @@ export const auditActions = {
   "employee.archived": "Archived employee",
   "employee.restored": "Restored employee",
   "employee.deleted": "Deleted employee",
+  "employee.moved": "Moved employee",
   "employee.linked": "Linked sign-in account",
   "employee.unlinked": "Unlinked sign-in account",
   "employee_request.approved": "Approved employee request",
@@ -96,6 +99,9 @@ export function describeChanges(action: string, beforeJson: Json, afterJson: Jso
     return Object.entries(employeeFields)
       .filter(([key]) => before[key] !== after[key])
       .map(([key, label]) => `${label}: ${show(before[key])} changed to ${show(after[key])}`);
+  }
+  if (action === "employee.moved" && before && after) {
+    return [`Project: ${show(before.project)} changed to ${show(after.project)}`, `From: ${formatDay(String(after.date))}`];
   }
   if (action.startsWith("access.")) {
     const name = (details: JsonObject | null) => accessLevels[(details?.level ?? "none") as AccessChoice];

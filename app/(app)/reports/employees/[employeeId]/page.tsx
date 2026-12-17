@@ -6,10 +6,11 @@ import { EmptyState } from "@/components/empty-state";
 import { ExportLinks } from "@/components/export-links";
 import { PageHeader } from "@/components/page-header";
 import { ReportTable } from "@/components/report-table";
-import { peopleCrumbs } from "@/lib/addresses";
-import { requireAdmin } from "@/lib/auth";
+import { peopleCrumbs } from "@/lib/access";
+import { requireProjectViewer } from "@/lib/auth";
 import { parsePeriod } from "@/lib/periods";
 import { getEmployeeReport } from "@/lib/report-data";
+import { shownName } from "@/lib/person-name";
 import { describePeriod, historyTable } from "@/lib/report-tables";
 import { PeriodPicker } from "../../period-picker";
 
@@ -19,7 +20,7 @@ export default async function EmployeeReportPage({
   params,
   searchParams,
 }: PageProps<"/reports/employees/[employeeId]">) {
-  await requireAdmin();
+  await requireProjectViewer();
   const choice = parsePeriod({ period: "all", ...(await searchParams) });
   const { report, employee } = await getEmployeeReport((await params).employeeId, choice);
   const path = `/reports/employees/${employee.id}`;
@@ -27,8 +28,8 @@ export default async function EmployeeReportPage({
   return (
     <div className="max-w-3xl space-y-6">
       <PageHeader
-        title={employee.archived ? `${employee.full_name} (archived)` : employee.full_name}
-        crumbs={report.project ? peopleCrumbs(report.project) : []}
+        title={shownName(employee)}
+        crumbs={report.project ? await peopleCrumbs(report.project) : []}
         description={`Attendance history${employee.employee_id ? ` for employee ID ${employee.employee_id}` : ""}.`}
         actions={<ButtonLink href={`/employees/${employee.id}`}>Employee details</ButtonLink>}
       />

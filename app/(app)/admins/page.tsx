@@ -5,11 +5,13 @@ import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { Person } from "@/components/person";
 import { Status, type StatusTone } from "@/components/status";
+import { accessLevels } from "@/lib/access-levels";
 import { requireSuperAdmin, type Role } from "@/lib/auth";
 import { APP_TIME_ZONE, formatDate } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 import { AdminTabs } from "./admin-tabs";
 import { Decisions, type Decision } from "./decision-form";
+import { MakeEmployee } from "./make-employee";
 
 export const metadata: Metadata = { title: "Admins" };
 
@@ -51,6 +53,8 @@ export default async function AdminsPage({ searchParams }: PageProps<"/admins">)
   if (error) throw new Error("Could not load admins", { cause: error });
   // Someone asking to be added as an employee is not asking to be an admin.
   const people = data.filter(({ employee_requests }) => employee_requests?.status !== "open");
+
+  const details = selected === "current" ? await loadEmployeeDetails(people) : null;
 
   const decided = selected !== "pending";
   return (
@@ -96,7 +100,20 @@ export default async function AdminsPage({ searchParams }: PageProps<"/admins">)
                 person.request_reason ?? <span className="text-muted-foreground">Not given</span>,
                 formatDate(person.created_at, APP_TIME_ZONE),
                 ...(decided ? [person.decided_at && formatDate(person.decided_at, APP_TIME_ZONE)] : []),
-                options.length > 0 ? <Decisions key="decide" id={person.id} email={person.email} options={options} /> : null,
+                options.length > 0 ? (
+                  <Decisions key="decide" id={person.id} email={person.email} options={options}>
+                    {details && (
+                      <MakeEmployee
+                        id={person.id}
+                        name={person.full_name}
+                        email={person.email}
+                        projects={details.projects}
+                        access={details.accessOf(person.id)}
+                        before={details.recordsOf(person.email)}
+                      />
+                    )}
+                  </Decisions>
+                ) : null,
               ],
             };
           })}
@@ -104,4 +121,35 @@ export default async function AdminsPage({ searchParams }: PageProps<"/admins">)
       )}
     </>
   );
+}
+
+/** What making an admin an employee needs: where they could go, what they would lose, and where they were before. */
+async function loadEmployeeDetails(people: { id: string; email: string }[]) {
+  const supabase = await createClient();
+  const [projects, access, records] = await Promise.all([
+    supabase.from("projects").select("id, name").eq("archived", false).order("name"),
+    supabase
+      .from("profiles")
+      .select("id, access:project_access!project_access_profile_id_fkey(level, project:projects!inner(name))")
+      .eq("role", "admin"),
+    // A few at a time, because the emails are part of the request's address.
+    Promise.all(
+      Array.from({ length: Math.ceil(people.length / 50) }, (_, n) =>
+        supabase
+          .from("employees")
+          .select("email, project:projects!inner(name)")
+          .in("email", people.slice(n * 50, (n + 1) * 50).map(({ email }) => email))
+          .eq("project.archived", false),
+      ),
+    ),
+  ]);
+  const error = projects.error ?? access.error ?? records.find((part) => part.error)?.error;
+  if (error || !projects.data || !access.data) throw new Error("Could not load project access", { cause: error });
+  const before = records.flatMap(({ data }) => data ?? []);
+  return {
+    projects: projects.data,
+    accessOf: (id: string) =>
+      (access.data.find((person) => person.id === id)?.access ?? []).map(({ level, project }) => `${accessLevels[level]} on ${project.name}`).toSorted(),
+    recordsOf: (email: string) => [...new Set(before.filter((record) => record.email === email).map(({ project }) => project.name))],
+  };
 }

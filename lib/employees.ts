@@ -13,7 +13,7 @@ export async function listEmployees(projectId?: string) {
   for (;;) {
     let query = supabase
       .from("employees")
-      .select("id, full_name, employee_id, email, status, project:projects!inner(id, name)")
+      .select("id, full_name, employee_id, email, status, profile_id, moved_to, project:projects!inner(id, name)")
       .order("id")
       .range(employees.length, employees.length + PAGE_SIZE - 1);
     if (projectId) query = query.eq("project_id", projectId);
@@ -51,6 +51,12 @@ export function duplicateErrors(error: { code: string; message: string } | null)
   if (error?.code !== "23505") return null;
   return error.message.includes("employees_active_email_key") ? { email: [emailTaken] } : { employee_id: [idTaken] };
 }
+
+/** The database lets only an admin add someone who asked to join, even by their email. Null for any other error. */
+export const asksAdmin = (error: { code: string; message: string } | null) =>
+  error?.code === "42501" && error.message.includes("asked to join")
+    ? "Not saved. Someone with this email asked to join, so an admin has to decide."
+    : null;
 
 type Insert = Database["public"]["Tables"]["employees"]["Insert"];
 

@@ -100,7 +100,8 @@ test("request, approve, revoke and restore", async ({ page, context }) => {
 
   // Cancelling the confirmation changes nothing.
   await card.getByRole("button", { name: "Revoke" }).click();
-  await expect(dialog).toContainText(`${email} loses access straight away, and their access to each project is removed.`);
+  await expect(dialog).toContainText(`${email} is locked out straight away and loses access to every project. They can't be added as an employee afterwards.`);
+  await expect(dialog).toContainText("choose Make employee instead");
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toHaveCount(0);
   expect(await roleOf(userId)).toBe("admin");

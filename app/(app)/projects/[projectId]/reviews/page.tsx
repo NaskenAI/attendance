@@ -12,7 +12,7 @@ import { PullLink } from "@/components/pull-link";
 import { ReviewGrid } from "@/components/review-grid";
 import { SyncLine } from "@/components/sync-line";
 import { canManage } from "@/lib/access";
-import { requireAdmin } from "@/lib/auth";
+import { requireProjectViewer } from "@/lib/auth";
 import { zoneName } from "@/lib/dates";
 import { isGitHubReady } from "@/lib/github";
 import { getProject } from "@/lib/projects";
@@ -41,7 +41,7 @@ export const metadata: Metadata = { title: "Reviews" };
 const SHOWN = 50;
 
 export default async function ProjectReviewsPage({ params, searchParams }: PageProps<"/projects/[projectId]/reviews">) {
-  await requireAdmin();
+  await requireProjectViewer();
   const project = await getProject((await params).projectId);
   // Someone who can only view the project sees all of it, without the buttons that start a sync.
   const manager = await canManage(project.id);

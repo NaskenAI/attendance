@@ -136,7 +136,7 @@ test("the employee page explains sign-in and refuses a used email", async ({ pag
   await expect(page.getByText("Has not signed in yet.")).toBeVisible();
   await createAuthUser(email);
   await page.reload();
-  await expect(page.getByText("This account sees only this employee's own attendance.")).toBeVisible();
+  await expect(page.getByText("The account is linked to this employee.")).toBeVisible();
   await page.getByLabel("Email").fill(adminEmail);
   await page.getByRole("button", { name: "Save employee" }).click();
   await expect(page.getByText("This email belongs to an admin.")).toBeVisible();

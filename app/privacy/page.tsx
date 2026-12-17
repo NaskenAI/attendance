@@ -20,6 +20,7 @@ export default function PrivacyPage() {
       <ul>
         <li>
           <strong>Employees:</strong> name, project and start date. Employee ID, email, phone and notes are optional.
+          If someone moves to another project, each project keeps its own record of them, with the date they moved.
         </li>
         <li>
           <strong>Meetings:</strong> date, time and name, who attended, who marked it and when. Anyone expected and not
@@ -55,7 +56,8 @@ export default function PrivacyPage() {
           employee ID. If an admin rejects a request, the reason is kept with it.
         </li>
         <li>
-          <strong>Activity log:</strong> who approved admins or employees, or changed employees, meetings or attendance,
+          <strong>Activity log:</strong> who approved admins or employees, made an admin an employee or the reverse, moved
+          someone to another project, or changed access, employees, meetings or attendance,
           and who submitted or reopened a weekly report. Report text is not copied there. It also records when a GitHub
           account is connected or disconnected, with its username, and the address of each file link added, changed or
           deleted.
@@ -74,11 +76,20 @@ export default function PrivacyPage() {
           Approved admins can see only the projects the super admin gave them: their employees, meetings, notes, attendance and submitted weekly
           reports with their GitHub activity. They can see that a draft exists, but not what it says.
         </li>
+        <li>
+          The super admin can make an employee the tech lead of their project. A tech lead sees that project as its
+          admins do, including teammates&apos; attendance, weekly reports, and notes about them. They cannot see requests to join.
+        </li>
+        <li>
+          When someone moves to another project, the old project&apos;s admins still see what was recorded there before the
+          move, and their GitHub username. The new project&apos;s admins see their details, phone and notes, but not
+          their attendance or reports from before.
+        </li>
         <li>Admins who manage a project can also see requests from people asking to join it.</li>
         <li>The super admin can see every project, requests for admin access and the activity log.</li>
         <li>
           Employees can sign in and see only their own record: name, employee ID, email, start date, project name,
-          description and schedule, the meetings they attended and missed, and their own weekly reports and GitHub activity. They can change their own name. They
+          description and schedule, the meetings they attended and missed, and their own weekly reports and GitHub activity, in every project they have been on. They can change their own name. They
           cannot see other employees&apos; attendance, meeting notes, or notes an admin wrote about them.
         </li>
         <li>
@@ -164,7 +175,7 @@ export default function PrivacyPage() {
       </p>
       <p>
         Archived employees stay in past reports. When an employee is permanently deleted, their details, attendance,
-        weekly reports and email records are removed, and their personal details are taken out of the activity log. If discussion notes
+        weekly reports and email records are removed from every project they were on, and their personal details are taken out of the activity log. If discussion notes
         mention them, an admin has to edit those notes. Their sign-in account, with their name and email from Google,
         stays until they ask for it to be removed.
       </p>

@@ -10,9 +10,9 @@ A web app for recording who attends project meetings, with Google sign-in and ad
 
 | Role | Can do |
 | --- | --- |
-| `super_admin` | Everything, in every project. Only they create and archive projects, approve admins, give project access, read the audit log and permanently delete employees. One permanent account. |
+| `super_admin` | Everything, in every project. Only they create and archive projects, approve admins, give project access, choose tech leads, turn admins into employees and back, read the audit log and permanently delete employees. One permanent account. |
 | `admin` | Only what the super admin gives them, project by project. See [Project access](#project-access). |
-| `employee` | See their own attendance and reports, connect their own GitHub account, change their own name, and see and add links to their project's files. Nothing else. |
+| `employee` | See their own attendance and reports, connect their own GitHub account, change their own name, and see and add links to their project's files. Nothing else, unless they are a [tech lead](#tech-leads). |
 | `pending` | Ask to be added as an employee, or ask for admin access. |
 | `rejected`, `revoked` | See a "not approved" page. |
 
@@ -32,7 +32,16 @@ The super admin gives each admin access to one project at a time, under **Admins
 - Someone who stops being an admin loses all their project access. Restoring them does not bring it back.
 - Every change is in the audit log.
 
-In the database, every rule about a project asks `private.can_view_project` or `private.can_manage_project`. `tests/db/permissions.test.ts` checks seven kinds of people against every table and function, and fails if one is missing from its lists.
+### Tech leads
+
+A tech lead is an employee who also has View or Manage on the one project they are on. They keep all their employee pages. The super admin sets it on the project's **People** tab or under **Admins > Project access**.
+
+- They see and change the project as an admin with the same level does, with these exceptions, which the database enforces:
+  - They never act on themselves: not their own attendance, weekly report, employee record or requests. They cannot delete a meeting they attended or were expected at.
+  - They cannot archive, delete or move teammates, decide who joins, change the email of someone who has signed in, or add someone who has asked to join.
+- The level ends when they are archived, moved to another project, or made an admin.
+
+In the database, every rule about a project asks `private.can_view_project` or `private.can_manage_project`. `tests/db/permissions.test.ts` checks nine kinds of people against every table and function, and fails if one is missing from its lists.
 
 ### Employees
 
@@ -45,9 +54,25 @@ Good to know:
 
 - Only an email that Google has verified counts. Changing it on the record, or archiving the employee, ends their access at the next request.
 - If the email belongs to an admin, admin access wins. If it belongs to a revoked admin, they stay revoked.
-- To make an employee an admin, remove the email from their employee record. They can then request admin access.
+- **Make admin**, on an employee's page, turns them into an admin. Their record is archived with its attendance and reports, and they start with no project access. Only the super admin can do this.
+- **Make employee**, under **Admins > Current admins**, does the reverse. It takes away all their project access and adds them to one project. If they were an employee there before, that record comes back.
+- **Revoke** locks someone out. They cannot be added as an employee afterwards.
 - Employees have no direct access to any table. They use functions that return only their own data, because the tables also hold notes written by admins.
 - Anyone with a Google account can sign in and see the names of active projects, because the form has to list them.
+
+### Moving to another project
+
+**Move to another project** is on the employee's page, for the super admin and for admins with Manage on both projects. Choose the new project and the move date, which can be today or earlier.
+
+- It is the same person: same sign-in, employee ID, GitHub account and review history. They do not have to sign in or connect anything again.
+- Nothing is deleted. Attendance and reports before the move date stay with the old project, which shows the person as **(moved)** and stops expecting them. The new project expects them from that date.
+- A draft report for the week of the move goes with them. A submitted one stays, and the new project then expects none for that week. A week that someone joins or leaves partway through is optional, as for anyone.
+- GitHub activity before the move date counts for the old project's repositories, and from that date for the new one's.
+- Their phone number and notes go with them. Any tech lead level ends.
+- Their own pages show their whole history, with the project beside each meeting and report.
+- The record left behind cannot be changed, restored or deleted by itself. To undo a move, move them back. Deleting the person for good deletes their records in every project.
+
+In the database, each project has its own row in `employees`. `person_id` is the same on all of a person's rows, and `moved_to` points from each to the next.
 
 ## Adding many employees
 

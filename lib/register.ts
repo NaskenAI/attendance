@@ -9,6 +9,7 @@ export type RegisterPerson = {
   full_name: string;
   employee_id: string | null;
   archived: boolean;
+  moved?: boolean;
   /** One for each meeting, in the same order. */
   marks: Mark[];
   attended: number;

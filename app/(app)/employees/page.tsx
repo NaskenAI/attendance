@@ -6,7 +6,7 @@ import { NoProjects } from "@/components/no-projects";
 import { PageHeader } from "@/components/page-header";
 import { Tabs } from "@/components/tabs";
 import { movedToProject } from "@/lib/addresses";
-import { requireAdmin } from "@/lib/auth";
+import { requireProjectViewer } from "@/lib/auth";
 import { listEmployees } from "@/lib/employees";
 import { listProjects } from "@/lib/projects";
 import { EmployeeList } from "./employee-list";
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "People" };
 
 /** Everyone, in every project. One project's people are in its People tab. */
 export default async function EmployeesPage({ searchParams }: PageProps<"/employees">) {
-  const { role } = await requireAdmin();
+  const { role } = await requireProjectViewer();
   const params = await searchParams;
   const moved = movedToProject(params, "people");
   if (moved) redirect(moved);

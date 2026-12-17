@@ -8,6 +8,7 @@ import { Rate, RegisterKey, RegisterMark } from "@/components/register-mark";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableHead, TableHeader, tablePanelClass, TableRow } from "@/components/ui/table";
 import { byName } from "@/lib/employee-sort";
+import { shownName } from "@/lib/person-name";
 import { monthLabels, type Register as RegisterData } from "@/lib/register";
 
 type Props = {
@@ -91,7 +92,7 @@ export function Register({ register, caption, link }: Props) {
                       ) : (
                         person.full_name
                       )}
-                      {person.archived && " (archived)"}
+                      {shownName({ ...person, full_name: "" })}
                     </span>
                   </span>
                 </th>

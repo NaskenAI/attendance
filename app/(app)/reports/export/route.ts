@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
-import { requireAdmin } from "@/lib/auth";
+import { requireProjectViewer } from "@/lib/auth";
 import { toCsv, toXlsx } from "@/lib/export";
 import { parsePeriod } from "@/lib/periods";
 import { getProject } from "@/lib/projects";
@@ -54,7 +54,7 @@ async function loadTable(params: Record<string, string>): Promise<{ table: Table
 }
 
 export async function GET(request: NextRequest) {
-  await requireAdmin();
+  await requireProjectViewer();
   const params = Object.fromEntries(request.nextUrl.searchParams);
   const format = z.enum(["csv", "xlsx"]).safeParse(params.format);
   if (!format.success) notFound();

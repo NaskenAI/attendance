@@ -8,9 +8,9 @@ import { countWaiting } from "@/lib/waiting";
 type Props = { profile: Awaited<ReturnType<typeof requireMember>>; children: ReactNode };
 
 /** Every signed-in page, with the menu for the viewer's role. */
-export async function MemberShell({ profile: { role, full_name, email }, children }: Props) {
+export async function MemberShell({ profile: { role, full_name, email, lead }, children }: Props) {
   const [waiting, manages, theme] = await Promise.all([countWaiting(role), managesAnything(), getTheme()]);
-  const viewer = { role, name: full_name ?? email, email, waiting, manages, theme };
+  const viewer = { role, name: full_name ?? email, email, waiting, manages, theme, leads: lead?.project_id };
   return (
     <div className="md:flex">
       <a

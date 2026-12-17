@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { formatDay } from "@/lib/dates";
 import type { DeliveryStatus } from "@/lib/email-record";
+import { shownName } from "@/lib/person-name";
 import type { Cell, Table } from "@/lib/report-tables";
 
 export const reviewPeriods = {
@@ -90,7 +91,7 @@ export type ProjectReviews = {
   merged: number;
   first_review_seconds: number | null;
   merge_seconds: number | null;
-  people: { id: string; name: string; archived: boolean; github_id: number | null; waiting: number; response_seconds: number | null }[];
+  people: { id: string; name: string; archived: boolean; moved?: boolean; github_id: number | null; waiting: number; response_seconds: number | null }[];
   activity: { github_id: number | null; login: string; kind: "opened" | "merged" | ReviewState; total: number }[];
   pairs: { author_id: number | null; author_login: string; reviewer_id: number | null; reviewer_login: string; total: number }[];
   merged_by: { github_id: number | null; login: string; total: number; unapproved: number }[];
@@ -102,7 +103,7 @@ export type ProjectPulls = {
   from: string | null;
   to: string | null;
   timezone: string;
-  people: { id: string; name: string; archived: boolean; github_id: number | null }[];
+  people: { id: string; name: string; archived: boolean; moved?: boolean; github_id: number | null }[];
   pulls: (PullLink & {
     id: string;
     author_id: number | null;
@@ -167,7 +168,7 @@ const byName = (a: Reviewer, b: Reviewer) => Number(a.outside) - Number(b.outsid
 export const pairKey = (author: Reviewer, reviewer: Reviewer) => `${author.key} ${reviewer.key}`;
 
 type Person = ProjectPulls["people"][number];
-const employee = ({ id, name, archived }: Person): Reviewer => ({ key: id, name: archived ? `${name} (archived)` : name, outside: false });
+const employee = ({ id, name, ...person }: Person): Reviewer => ({ key: id, name: shownName({ full_name: name, ...person }), outside: false });
 
 /** Finds whose GitHub account something came from. An account that is nobody's here goes by its username. */
 function matchAccounts(people: Person[]) {

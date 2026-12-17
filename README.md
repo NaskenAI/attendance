@@ -24,7 +24,7 @@ The super admin gives each admin access to one project at a time, under **Admins
 
 | Level | Can do |
 | --- | --- |
-| View | Read the overview, meetings and notes, register, reports, weekly reports and files, and download reports. |
+| View | Read the overview, meetings and notes, register, reports, weekly reports, code reviews and files, and download reports. |
 | Manage | Also change them: take attendance, add and edit people, approve requests to join, reopen weekly reports, and edit the settings. Not access or archiving. |
 
 - **Manage all current projects** covers the projects that are active now. Later ones still have to be given.
@@ -154,7 +154,7 @@ Projects with [GitHub](#github-activity-optional) set up get a **Reviews** tab f
 - **Asking for a review:** employees pick one of their own open pull requests and up to three teammates, who get an email with a link. Nothing changes on GitHub. An employee can send ten requests a day, and can ask the same person about the same pull request once in 24 hours.
 - **Pull requests:** the tab lists every pull request with activity in the chosen period, newest activity first, with its reviewers, the requests sent from this site and who merged it. **Who merged whose PRs** counts merges in the same period.
 - **Counting:** an author's own "reviews" never count, because GitHub makes one each time they answer a comment. Dismissed reviews count as given but not as an approval.
-- **Who sees what:** employees see their project's pull requests, but only reviews they gave or received and requests they sent or got. Admins who can view a project see its pull requests and who merged them. The numbers for each person and who reviewed whom are for managers only.
+- **Who sees what:** employees see their project's pull requests, but only reviews they gave or received and requests they sent or got. Admins see everything on the tab with View or Manage. Only Manage has **Refresh from GitHub** and **Retry**.
 
 It needs no GitHub permission beyond the ones below. Emails need a `RESEND_API_KEY` that can send from `updates.nasken.ai`.
 

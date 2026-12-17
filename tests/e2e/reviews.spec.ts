@@ -123,7 +123,7 @@ test("ask for a review, and see it as the requester, the reviewer and a manager"
   await expect(page.getByText("Couldn't reach GitHub")).toHaveCount(0);
   await expect(page.getByText("Updated less than a minute ago", { exact: true })).toBeVisible({ timeout: 15_000 });
 
-  // Someone who can only view the project sees the pull requests and merges, not each person's numbers.
+  // Someone who can only view the project sees all of it, without the buttons that start a sync.
   const viewer = await createUserWithRole("admin");
   await giveAccess(viewer, projectId, "view");
   await signInAs(context, viewer);
@@ -131,7 +131,15 @@ test("ask for a review, and see it as the requester, the reviewer and a manager"
   await page.getByRole("navigation", { name: "Project pages" }).getByRole("link", { name: "Reviews" }).click();
   await expect(pulls.getByRole("row")).toHaveCount(4);
   await expect(page.getByRole("heading", { name: "Who merged whose PRs" })).toBeVisible();
-  await expect(people).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Who reviewed whom" })).toHaveCount(0);
+  await expect(people.getByRole("row").filter({ hasText: "outside-example" })).toContainText("1 approved");
+  await expect(mark).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Merged by" })).toBeVisible();
+  const exportedPairs = await page.request.get(`/reports/export?report=review-pairs&project=${projectId}&period=30-days&format=csv`);
+  expect(await exportedPairs.text()).toContain("Asha Example");
   await expect(page.getByRole("button", { name: "Refresh from GitHub" })).toHaveCount(0);
+  // The same goes for a failed sync: it is shown, without Retry.
+  await sql("update public.repository_syncs set status = 'failed', started_at = now() where repo = 'naskenai/demo'");
+  await page.reload();
+  await expect(page.getByText("Couldn't reach GitHub")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(0);
 });

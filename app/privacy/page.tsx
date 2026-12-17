@@ -88,8 +88,7 @@ export default function PrivacyPage() {
         </li>
         <li>
           Admins of a project can see its pull requests: who opened, reviewed and merged each, who was asked to review
-          it, and who merged whose. Those who manage it can also see how many pull requests and reviews each person had
-          and who reviewed whom. It is sorted by name, and nobody is ranked.
+          it, how many pull requests and reviews each person had, who reviewed whom and who merged whose. It is sorted by name, and nobody is ranked.
         </li>
         <li>
           If an admin turns on sharing for a project, its employees can also read each other&apos;s submitted weekly

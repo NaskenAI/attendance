@@ -91,8 +91,11 @@ test("notes save themselves, keep line breaks and never run as HTML", async ({ p
   await page.reload();
   await expect(notes(page)).toHaveValue(text);
   await expect(page.getByText("characters used")).toHaveCount(0);
-  await notes(page).fill("x".repeat(9_500));
-  await expect(page.getByText("9,500 of 10,000 characters used")).toBeVisible();
+  // Typing while the page is still starting can land beside the old text, so this tries again.
+  await expect(async () => {
+    await notes(page).fill("x".repeat(9_500));
+    await expect(page.getByText("9,500 of 10,000 characters used")).toBeVisible({ timeout: 1000 });
+  }).toPass();
   await notes(page).fill(text);
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
 

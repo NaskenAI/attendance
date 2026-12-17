@@ -5,7 +5,7 @@ import { listAdminAccess } from "@/lib/access-data";
 
 /** Who can see or change this project. For the super admin only. */
 export async function ProjectAccess({ projectId, name }: { projectId: string; name: string }) {
-  const admins = await listAdminAccess();
+  const admins = await listAdminAccess(projectId);
   return (
     <section className="max-w-xl space-y-3 border-t pt-6">
       <h2 className="text-base font-medium">Access</h2>

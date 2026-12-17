@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -7,6 +8,8 @@ import { MAX_NOTES } from "@/lib/notes";
 import { ReplyError, send } from "@/lib/send";
 
 const PAUSE_MS = 800;
+/** The next page is asked for as this one closes, so it can miss a save from just before. */
+const JUST_SAVED_MS = 5000;
 const NEARLY_FULL = MAX_NOTES - 1000;
 
 type Notes = { notes: string; version: number };
@@ -22,11 +25,12 @@ const messages: Record<Status, string> = {
 
 /** Saves by itself after a pause in typing, and never overwrites someone else's notes. */
 export function NotesBox({ meetingId, initial }: { meetingId: string; initial: Notes }) {
+  const router = useRouter();
   const [text, setText] = useState(initial.notes);
   const [status, setStatus] = useState<Status>("idle");
   const [conflict, setConflict] = useState<Notes | null>(null);
   // What the server has, what is in the box, and whether a save is under way.
-  const work = useRef({ saved: initial, latest: initial.notes, running: false, paused: false });
+  const work = useRef({ saved: initial, latest: initial.notes, running: false, paused: false, savedAt: 0, closed: false });
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const flush = useCallback(async () => {
@@ -42,6 +46,7 @@ export function NotesBox({ meetingId, initial }: { meetingId: string; initial: N
         const body = { notes: sending, version: current.saved.version };
         const { version } = await send<{ version: number }>(`/meetings/${meetingId}/notes`, body);
         current.saved = { notes: sending, version };
+        current.savedAt = Date.now();
       } catch (error) {
         const theirs = error instanceof ReplyError && error.status === 409 ? (error.body as Notes) : null;
         if (theirs?.notes === sending) {
@@ -57,7 +62,8 @@ export function NotesBox({ meetingId, initial }: { meetingId: string; initial: N
     }
     current.running = false;
     setStatus(result);
-  }, [meetingId]);
+    if (current.closed) router.refresh();
+  }, [meetingId, router]);
 
   function change(value: string) {
     setText(value);
@@ -87,6 +93,8 @@ export function NotesBox({ meetingId, initial }: { meetingId: string; initial: N
   }
 
   useEffect(() => {
+    const current = work.current;
+    current.closed = false;
     /** Shows newer notes, unless there is unsaved typing here. */
     const refresh = async () => {
       if (document.visibilityState === "hidden") return void flush();
@@ -111,10 +119,12 @@ export function NotesBox({ meetingId, initial }: { meetingId: string; initial: N
     return () => {
       clearTimeout(first);
       document.removeEventListener("visibilitychange", refresh);
-      // Leaving the page must not lose the last few words.
+      // Leaving the page must not lose the last few words, and the next page must show them.
+      current.closed = true;
       void flush();
+      if (Date.now() - current.savedAt < JUST_SAVED_MS) router.refresh();
     };
-  }, [meetingId, flush]);
+  }, [meetingId, flush, router]);
 
   const unsaved = ["waiting", "saving", "failed"].includes(status);
   useEffect(() => {

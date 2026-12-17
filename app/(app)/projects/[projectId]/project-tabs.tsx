@@ -9,12 +9,13 @@ const tabs = {
   "/people": "People",
   "/reports": "Reports",
   "/weekly-reports": "Weekly reports",
+  "/reviews": "Reviews",
   "/files": "Files",
   "/email": "Email",
   "/settings": "Settings",
 };
 /** Pages that only people who can change the project may open. */
-const forManagers = ["/email", "/settings"];
+const forManagers = ["/reviews", "/email", "/settings"];
 
 /** A layout is not rendered again when its page changes, so the current tab is worked out here. */
 export function ProjectTabs({ projectId, canManage }: { projectId: string; canManage: boolean }) {

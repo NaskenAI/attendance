@@ -35,6 +35,17 @@ export default function PrivacyPage() {
           of pull requests they opened, merged or closed, and reviews they gave. It never saves code.
         </li>
         <li>
+          <strong>Pull requests, if a project uses GitHub:</strong> for each pull request in the project&apos;s
+          repositories, the app copies its title, size, state and times, and the GitHub username and account number of
+          whoever opened, reviewed or merged it. This includes people who don&apos;t use this app. It never copies code
+          or what a review says. The copy stays after a repository is taken off a project, where nobody can see
+          it, and after a person is deleted here, when it shows only their GitHub username.
+        </li>
+        <li>
+          <strong>Review requests:</strong> who asked whom to review which pull request, when, and whether the email
+          arrived. The note goes in the email and isn&apos;t kept.
+        </li>
+        <li>
           <strong>Project files:</strong> links only, with a title, what each is for, who added it and when. The app never
           opens or copies the file.
         </li>
@@ -69,6 +80,15 @@ export default function PrivacyPage() {
           Employees can sign in and see only their own record: name, employee ID, email, start date, project name,
           description and schedule, the meetings they attended and missed, and their own weekly reports and GitHub activity. They can change their own name. They
           cannot see other employees&apos; attendance, meeting notes, or notes an admin wrote about them.
+        </li>
+        <li>
+          Employees can see the names of their active teammates when they ask for a review, and whether each has connected GitHub. In
+          their project&apos;s repositories they can see pull requests, the reviews they gave or received, and the
+          requests they sent or were sent.
+        </li>
+        <li>
+          Admins who manage a project can also see how many pull requests and reviews each person had, who reviewed
+          whom, and who merged what. It is sorted by name, and nobody is ranked.
         </li>
         <li>
           If an admin turns on sharing for a project, its employees can also read each other&apos;s submitted weekly
@@ -106,6 +126,10 @@ export default function PrivacyPage() {
           with the team, its employees get the same email without the GitHub summary.
         </li>
         <li>They can ask for an email each time someone submits a report. It has the person&apos;s name, not the text.</li>
+        <li>
+          An employee can ask up to three teammates to review a pull request. Each gets an email with the
+          employee&apos;s name, the pull request&apos;s title and size, and the note. A reply goes to the employee&apos;s email address.
+        </li>
         <li>If an admin turns on reminders for a project, employees without a submitted report get one the day before.</li>
       </ul>
       <p>

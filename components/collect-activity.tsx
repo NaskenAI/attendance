@@ -22,7 +22,7 @@ const CHECK_EVERY_MS = 3000;
 const STOP_AFTER = 30;
 
 /** Looks for the result every few seconds, and gives up after a minute and a half. */
-export function Collecting() {
+export function Collecting({ label = "Collecting GitHub activity…" }: { label?: string }) {
   const router = useRouter();
   const [checks, setChecks] = useState(0);
   useEffect(() => {
@@ -35,7 +35,7 @@ export function Collecting() {
   }, [checks, router]);
   return (
     <p role="status" className="text-muted-foreground">
-      {checks < STOP_AFTER ? "Collecting GitHub activity…" : "This is taking longer than usual. Reload the page later."}
+      {checks < STOP_AFTER ? label : "This is taking longer than usual. Reload the page later."}
     </p>
   );
 }

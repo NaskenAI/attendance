@@ -58,6 +58,7 @@ beforeEach(async () => {
   await sql("delete from public.email_log");
   // These count towards the same daily limit.
   await sql("delete from public.email_conversations");
+  await sql("delete from public.review_requests");
   await sql("update public.profiles set request_notified_at = null where request_notified_at is not null");
   await sql("update public.projects set weekly_reports = false where weekly_reports");
   await sql(`insert into public.email_settings select id, false, false from public.profiles where role in ('admin', 'super_admin')
@@ -371,16 +372,16 @@ describe("the daily job", () => {
     vi.stubEnv("CRON_SECRET", "a-long-test-secret");
     const response = await call("Bearer a-long-test-secret");
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ sent: 1, failed: 0 });
+    expect(await response.json()).toEqual({ sent: 1, failed: 0, reviews: { synced: 0, failed: 0 } });
   });
 
   it("does nothing until email is set up, and accepts the older sender name", async () => {
     await addPerson(await addProject());
     vi.stubEnv("EMAIL_FROM", "");
-    expect(await (await call("Bearer a-long-test-secret")).json()).toEqual({ status: "Email isn't set up" });
+    expect(await (await call("Bearer a-long-test-secret")).json()).toMatchObject({ status: "Email isn't set up" });
     expect(await log()).toEqual([]);
     vi.stubEnv("ACCESS_REQUEST_EMAIL_FROM", "Old <old@example.com>");
-    expect(await (await call("Bearer a-long-test-secret")).json()).toEqual({ sent: 1, failed: 0 });
+    expect(await (await call("Bearer a-long-test-secret")).json()).toEqual({ sent: 1, failed: 0, reviews: { synced: 0, failed: 0 } });
     vi.stubEnv("ACCESS_REQUEST_EMAIL_FROM", "");
   });
 });

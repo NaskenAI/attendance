@@ -1,0 +1,104 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import { SubmitButton } from "@/components/button";
+import { Field, FormMessage } from "@/components/field";
+import { Checkbox } from "@/components/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { MAX_NOTE, MAX_REVIEWERS, pullSize, type ReviewOptions } from "@/lib/reviews";
+import { requestReview } from "../actions";
+
+const listClass = "divide-y divide-row-line rounded-lg border bg-card";
+const rowClass = "flex min-h-11 cursor-pointer items-start gap-3 px-4 py-2.5 hover:bg-muted has-disabled:cursor-not-allowed";
+
+export function RequestForm({ pulls, teammates, requests_left, emails_left }: ReviewOptions & { emails_left: number }) {
+  const [state, action] = useActionState(requestReview, {});
+  const [pullId, setPullId] = useState(pulls.length === 1 ? pulls[0].id : "");
+  const [picked, setPicked] = useState<string[]>([]);
+  const asked = pulls.find(({ id }) => id === pullId)?.asked ?? [];
+  // Someone picked for one pull request may already have been asked about another.
+  const chosen = picked.filter((id) => !asked.includes(id));
+  const left = Math.min(requests_left, emails_left);
+  const most = Math.min(MAX_REVIEWERS, left);
+
+  return (
+    <form action={action} className="space-y-6">
+      <fieldset className="space-y-2">
+        <legend className="mb-1 font-medium">Pull request</legend>
+        <input type="hidden" name="pull" value={pullId} />
+        <RadioGroup value={pullId} aria-label="Pull request" className={listClass}>
+          {pulls.map((pull) => (
+            <label key={pull.id} className={rowClass}>
+              {/* onClick, because Radix also reports React's reset of the form as a change. */}
+              <RadioGroupItem value={pull.id} onClick={() => setPullId(pull.id)} />
+              <span className="min-w-0 break-words">
+                {pull.title}
+                <span className="block text-xs text-muted-foreground">
+                  {pull.repo}#{pull.number}, {pullSize(pull)}
+                  {pull.draft && ", draft"}
+                </span>
+              </span>
+            </label>
+          ))}
+        </RadioGroup>
+        {state.errors?.pull && <p className="text-xs text-destructive">{state.errors.pull[0]}</p>}
+      </fieldset>
+
+      <fieldset className="space-y-2" aria-describedby="reviewers-hint">
+        <legend className="mb-1 font-medium">Reviewers</legend>
+        {chosen.map((id) => (
+          <input key={id} type="hidden" name="reviewers" value={id} />
+        ))}
+        {teammates.length === 0 ? (
+          <p className="text-muted-foreground">There is nobody else on your project to ask.</p>
+        ) : (
+          <ul className={`${listClass} max-h-80 overflow-y-auto`}>
+            {teammates.map(({ id, name, has_email, connected }) => {
+              const blocked = asked.includes(id) ? "Asked in the last 24 hours" : !has_email ? "Has no email address here" : null;
+              const note = blocked ?? (connected ? null : "Hasn't connected GitHub, so their review won't show here");
+              const checked = chosen.includes(id);
+              return (
+                <li key={id}>
+                  <label className={rowClass}>
+                    <Checkbox
+                      checked={checked}
+                      disabled={blocked !== null || (!checked && chosen.length >= most)}
+                      onClick={() => setPicked(checked ? chosen.filter((other) => other !== id) : [...chosen, id])}
+                    />
+                    <span className="min-w-0 break-words">
+                      {name}
+                      {note && <span className="block text-xs text-muted-foreground">{note}</span>}
+                    </span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <p id="reviewers-hint" aria-live="polite" className={`text-xs ${left === 0 ? "text-destructive" : "text-muted-foreground"}`}>
+          {left === 0
+            ? `${requests_left === 0 ? "You have sent your 10 requests" : "The site has sent all its emails"} for today. The limit starts again at midnight UTC.`
+            : `Choose up to ${most}. You can send ${requests_left} more ${requests_left === 1 ? "request" : "requests"} today, and the site ${emails_left} more ${emails_left === 1 ? "email" : "emails"}.`}
+        </p>
+        {state.errors?.reviewers && <p className="text-xs text-destructive">{state.errors.reviewers[0]}</p>}
+      </fieldset>
+
+      <Field
+        label="Note (optional)"
+        name="note"
+        multiline
+        rows={4}
+        maxLength={MAX_NOTE}
+        defaultValue={state.values?.note}
+        hint={`Up to ${MAX_NOTE} characters. It goes in the email and isn't kept on this site.`}
+        error={state.errors?.note?.[0]}
+      />
+      <div className="space-y-2">
+        <SubmitButton pendingLabel="Sending…" disabled={!pullId || chosen.length === 0 || chosen.length > most}>
+          Send review request
+        </SubmitButton>
+        <FormMessage state={state} />
+      </div>
+    </form>
+  );
+}

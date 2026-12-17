@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, CalendarCheck, ChevronsUpDown, FileText, LayoutGrid, Lock, LogOut, Mail, Menu, ShieldCheck, UserCheck, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, CalendarCheck, ChevronsUpDown, FileText, GitPullRequest, LayoutGrid, Lock, LogOut, Mail, Menu, ShieldCheck, UserCheck, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -39,6 +39,7 @@ function menuFor({ role, waiting, manages }: Pick<Props, "role" | "waiting" | "m
       { href: "/", label: "My project", icon: LayoutGrid, also: ["/my/project"] },
       { href: "/my/attendance", label: "My attendance", icon: CalendarCheck },
       { href: "/my/reports", label: "My reports", icon: FileText },
+      { href: "/my/reviews", label: "Reviews", icon: GitPullRequest },
     ];
   }
   return [

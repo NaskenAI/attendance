@@ -285,6 +285,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"pr_reviews": {
+                  Row: {
+                    "github_review_id": number,"id": string,"pull_request_id": string,"reviewer_id": number | null,"reviewer_login": string,"state": string,"submitted_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "github_review_id": number,"id"?: string,"pull_request_id": string,"reviewer_id"?: number | null,"reviewer_login": string,"state": string,"submitted_at": string
+                  }
+                  Update: {
+                    "github_review_id"?: number,"id"?: string,"pull_request_id"?: string,"reviewer_id"?: number | null,"reviewer_login"?: string,"state"?: string,"submitted_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pr_reviews_pull_request_id_fkey"
+      columns: ["pull_request_id"]
+isOneToOne: false
+      referencedRelation: "pull_requests"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "created_at": string,"decided_at": string | null,"decided_by": string | null,"email": string,"full_name": string | null,"id": string,"organisation": string | null,"request_notified_at": string | null,"request_reason": string | null,"role": Database["public"]['Enums']["user_role"]
@@ -429,6 +449,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"pull_requests": {
+                  Row: {
+                    "additions": number,"author_id": number | null,"author_login": string,"closed_at": string | null,"created_at": string,"deletions": number,"draft": boolean,"files_changed": number,"id": string,"merged_at": string | null,"merged_by_id": number | null,"merged_by_login": string | null,"number": number,"repo": string,"state": string,"title": string,"updated_at": string,"url": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "additions": number,"author_id"?: number | null,"author_login": string,"closed_at"?: string | null,"created_at": string,"deletions": number,"draft": boolean,"files_changed": number,"id"?: string,"merged_at"?: string | null,"merged_by_id"?: number | null,"merged_by_login"?: string | null,"number": number,"repo": string,"state": string,"title": string,"updated_at": string,"url": string
+                  }
+                  Update: {
+                    "additions"?: number,"author_id"?: number | null,"author_login"?: string,"closed_at"?: string | null,"created_at"?: string,"deletions"?: number,"draft"?: boolean,"files_changed"?: number,"id"?: string,"merged_at"?: string | null,"merged_by_id"?: number | null,"merged_by_login"?: string | null,"number"?: number,"repo"?: string,"state"?: string,"title"?: string,"updated_at"?: string,"url"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"report_activity": {
                   Row: {
                     "activity": Json | null,"collected_at": string | null,"report_id": string,"retries": number,"run": string,"started_at": string,"status": Database["public"]['Enums']["activity_status"],"summary": Json | null
@@ -446,6 +480,58 @@ isOneToOne: false
       columns: ["report_id"]
 isOneToOne: true
       referencedRelation: "weekly_reports"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"repository_syncs": {
+                  Row: {
+                    "repo": string,"run": string,"started_at": string,"status": string,"synced_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "repo": string,"run"?: string,"started_at"?: string,"status"?: string,"synced_at"?: string | null
+                  }
+                  Update: {
+                    "repo"?: string,"run"?: string,"started_at"?: string,"status"?: string,"synced_at"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"review_requests": {
+                  Row: {
+                    "email_status": string,"id": string,"project_id": string,"pull_request_id": string,"requested_at": string,"requester_id": string,"resend_id": string | null,"reviewer_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "email_status"?: string,"id"?: string,"project_id": string,"pull_request_id": string,"requested_at"?: string,"requester_id": string,"resend_id"?: string | null,"reviewer_id": string
+                  }
+                  Update: {
+                    "email_status"?: string,"id"?: string,"project_id"?: string,"pull_request_id"?: string,"requested_at"?: string,"requester_id"?: string,"resend_id"?: string | null,"reviewer_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "review_requests_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "review_requests_pull_request_id_fkey"
+      columns: ["pull_request_id"]
+isOneToOne: false
+      referencedRelation: "pull_requests"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "review_requests_requester_id_fkey"
+      columns: ["requester_id"]
+isOneToOne: false
+      referencedRelation: "employees"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "review_requests_reviewer_id_fkey"
+      columns: ["reviewer_id"]
+isOneToOne: false
+      referencedRelation: "employees"
       referencedColumns: ["id"]
     }
                   ]
@@ -483,6 +569,12 @@ isOneToOne: false
                            },
 "begin_activity":
 { Args: { "p_report_id": string,"p_retry": boolean }; Returns: Json
+                           },
+"begin_pull_sync":
+{ Args: { "p_force": boolean,"p_repo": string }; Returns: Json
+                           },
+"begin_review_requests":
+{ Args: { "p_profile_id": string,"p_pull_request_id": string,"p_reviewer_ids": (string)[] }; Returns: Json
                            },
 "begin_team_email":
 { Args: { "p_employee_ids": (string)[],"p_project_id": string,"p_sender_id": string,"p_subject": string }; Returns: Json
@@ -548,6 +640,12 @@ isOneToOne: false
               "due_on": string,"late": boolean,"report_id": string,"status": string,"week_start": string
             }[]
                            },
+"my_review_options":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_reviews":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "project_conversations":
 { Args: { "p_project_id": string }; Returns: Json
                            },
@@ -561,6 +659,9 @@ isOneToOne: false
                            },
 "project_register":
 { Args: { "p_limit"?: number,"p_project_id": string }; Returns: Json
+                           },
+"project_reviews":
+{ Args: { "p_from"?: string,"p_period": string,"p_project_id": string,"p_to"?: string }; Returns: Json
                            },
 "projects_overview":
 { Args: { "p_archived"?: boolean,"p_project_id"?: string }; Returns: Json
@@ -588,6 +689,9 @@ isOneToOne: false
 "reopen_report":
 { Args: { "p_report_id": string }; Returns: undefined
                            },
+"repositories_to_sync":
+{ Args: Record<PropertyKey, never>; Returns: string[]
+                           },
 "save_meeting_notes":
 { Args: { "p_meeting_id": string,"p_notes": string,"p_version": number }; Returns: number
                            },
@@ -596,6 +700,9 @@ isOneToOne: false
                            },
 "save_project":
 { Args: { "p_description"?: string,"p_id"?: string,"p_name": string,"p_remind_day_before"?: boolean,"p_report_due_weekday"?: number,"p_share_reports"?: boolean,"p_start_date"?: string,"p_start_time"?: string,"p_threshold": number,"p_timezone": string,"p_weekdays": (number)[],"p_weekly_reports"?: boolean }; Returns: string
+                           },
+"save_pull_requests":
+{ Args: { "p_pulls": Json,"p_run": string }; Returns: undefined
                            },
 "save_scheduled_meeting":
 { Args: { "p_cancel_reason"?: string,"p_date": string,"p_project_id": string }; Returns: string
@@ -608,6 +715,9 @@ isOneToOne: false
                            },
 "set_project_access":
 { Args: { "p_level"?: Database["public"]['Enums']["access_level"],"p_profile_id": string,"p_project_id": string }; Returns: undefined
+                           },
+"stop_pull_sync":
+{ Args: { "p_run": string,"p_status": string }; Returns: undefined
                            },
 "submit_access_request":
 { Args: { "p_full_name": string,"p_organisation": string,"p_reason": string }; Returns: undefined

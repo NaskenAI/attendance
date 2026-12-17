@@ -2,9 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { canManage } from "@/lib/access";
+import { canManage, requireManager } from "@/lib/access";
+import { getMyGitHub } from "@/lib/activity-data";
 import { startCollecting } from "@/lib/collect-activity";
+import { getSyncState, listRepositories } from "@/lib/review-data";
 import { createClient } from "@/lib/supabase/server";
+import { startSync } from "@/lib/sync-reviews";
 
 /** Collects a report's activity again, for its author or someone who manages the project. */
 export async function collectAgain(reportId: string): Promise<{ message?: string }> {
@@ -34,4 +37,19 @@ export async function disconnectGitHub(employeeId: string): Promise<{ message?: 
   if (error) return { message: "Not disconnected. Reload the page and try again." };
   revalidatePath("/", "layout");
   return {};
+}
+
+/** Reads the repositories that failed again: a project's, or those of the employee's own. */
+export async function retrySync(projectId?: string) {
+  let repositories: string[];
+  if (projectId) {
+    const id = z.uuid().parse(projectId);
+    await requireManager(id);
+    repositories = await listRepositories(id);
+  } else {
+    repositories = (await getMyGitHub())?.repositories ?? [];
+  }
+  const { failed } = await getSyncState(repositories);
+  await startSync(failed, { force: true });
+  revalidatePath("/", "layout");
 }

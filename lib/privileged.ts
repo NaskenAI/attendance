@@ -4,6 +4,8 @@ import type { Activity, Summary } from "@/lib/activity";
 import type { Database, Json } from "@/lib/database.types";
 import type { DigestPerson, WaitingEmail } from "@/lib/email-content";
 import type { DeliveryStatus } from "@/lib/email-record";
+import type { SyncedPull } from "@/lib/github";
+import type { RequestProblem, ReviewRequest } from "@/lib/reviews";
 import { supabaseEnv } from "@/lib/supabase/env";
 
 /**
@@ -172,4 +174,40 @@ export async function logSentEmail(email: ReceivedDetails, to: string[], answers
   });
   if (error) throw new Error("Could not log an email", { cause: error });
   return data;
+}
+
+/** Every repository of an active project. */
+export async function repositoriesToSync() {
+  const { data, error } = await secretClient().rpc("repositories_to_sync");
+  if (error) throw new Error("Could not list the repositories", { cause: error });
+  return data;
+}
+
+/** Starts a sync. Null when one is running, or was tried in the last 15 minutes and `force` is not set. */
+export async function beginPullSync(repo: string, force: boolean) {
+  const { data, error } = await secretClient().rpc("begin_pull_sync", { p_repo: repo, p_force: force });
+  if (error) throw new Error("Could not start a sync", { cause: error });
+  return data as { run: string; since: string } | null;
+}
+
+export async function savePullRequests(run: string, pulls: SyncedPull[]) {
+  const { error } = await secretClient().rpc("save_pull_requests", { p_run: run, p_pulls: pulls });
+  if (error) throw new Error("Could not save pull requests", { cause: error });
+}
+
+export async function stopPullSync(run: string, status: "failed" | "unreadable") {
+  const { error } = await secretClient().rpc("stop_pull_sync", { p_run: run, p_status: status });
+  if (error) throw new Error("Could not record a sync", { cause: error });
+}
+
+/** Records requests for a review before they are sent. Call with the id from the requester's own session. */
+export async function beginReviewRequests(profileId: string, pullRequestId: string, reviewerIds: string[]) {
+  const { data, error } = await secretClient().rpc("begin_review_requests", {
+    p_profile_id: profileId,
+    p_pull_request_id: pullRequestId,
+    p_reviewer_ids: reviewerIds,
+  });
+  if (error?.code === "22023" || error?.code === "42501") return "refused";
+  if (error) throw new Error("Could not prepare the requests", { cause: error });
+  return data as unknown as ReviewRequest | RequestProblem;
 }

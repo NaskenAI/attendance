@@ -27,6 +27,23 @@ const repository = {
   ]),
 };
 
+/** The copy for the Reviews pages: two of the person's own, one of them merged by someone else. */
+const day = 86_400_000;
+const before = (days: number) => new Date(Date.now() - days * day).toISOString();
+const me = { login: PERSON.login, databaseId: PERSON.id };
+const other = { login: "outside-example", databaseId: 99 };
+const synced = (number: number, title: string, values: object) => ({
+  number, title, url: `https://github.com/NaskenAI/demo/pull/${number}`, state: "OPEN", isDraft: false, createdAt: before(3), mergedAt: null,
+  closedAt: null, updatedAt: before(1), changedFiles: 12, additions: 240, deletions: 80, author: me, mergedBy: null, reviews: { nodes: [] }, ...values,
+});
+const pullRequests = page([
+  synced(8, "Show totals under the table", {}),
+  synced(7, "Export to CSV", {
+    state: "MERGED", mergedAt: before(1), closedAt: before(1), mergedBy: other,
+    reviews: { nodes: [{ fullDatabaseId: "7001", state: "APPROVED", submittedAt: before(2), author: other }] },
+  }),
+]);
+
 createServer(async (request, response) => {
   const chunks: Buffer[] = [];
   for await (const chunk of request) chunks.push(chunk);
@@ -60,6 +77,7 @@ createServer(async (request, response) => {
       failNext = false;
       return send(502, {});
     }
+    if (Buffer.concat(chunks).toString().includes("isDraft")) return send(200, { data: { repository: { pullRequests } } });
     await new Promise((done) => setTimeout(done, 1500)); // Long enough to see "Collecting".
     return send(200, { data: { repository } });
   }

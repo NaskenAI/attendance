@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { isReportEmailReady, sendReportEmails } from "@/lib/report-emails";
+import { syncEverything } from "@/lib/sync-reviews";
 
 export const maxDuration = 300;
 
@@ -13,11 +14,16 @@ export async function GET(request: NextRequest) {
   if (!secret || !timingSafeEqual(hash(given), hash(`Bearer ${secret}`))) {
     return Response.json({ error: "Not allowed" }, { status: 401 });
   }
-  if (!isReportEmailReady()) return Response.json({ status: "Email isn't set up" });
-  try {
-    return Response.json(await sendReportEmails(request.nextUrl.origin));
-  } catch (error) {
-    console.error("Report emails stopped:", error instanceof Error ? error.message : "unknown error");
+  // Neither waits for the other, and one that stops does not stop the other.
+  const [emails, reviews] = await Promise.allSettled([
+    isReportEmailReady() ? sendReportEmails(request.nextUrl.origin) : { status: "Email isn't set up" },
+    syncEverything(),
+  ]);
+  for (const [name, job] of Object.entries({ emails, reviews })) {
+    if (job.status === "rejected") console.error(`Daily ${name} stopped:`, job.reason instanceof Error ? job.reason.message : "unknown error");
+  }
+  if (emails.status === "rejected" || reviews.status === "rejected") {
     return Response.json({ error: "Stopped early. The next run continues." }, { status: 500 });
   }
+  return Response.json({ ...emails.value, reviews: reviews.value });
 }

@@ -28,7 +28,7 @@ export async function Repositories({ projectId }: { projectId: string }) {
       <h2 className="text-base font-medium">GitHub repositories</h2>
       <p className="text-muted-foreground">
         When an employee submits a weekly report, their commits, pull requests and reviews in these repositories are
-        saved with it.
+        saved with it. The Reviews tab shows who opened, reviewed and merged pull requests here.
       </p>
       {!ready && <p className="font-medium">GitHub isn&apos;t connected. The README says how to set it up.</p>}
       {data.length > 0 && (

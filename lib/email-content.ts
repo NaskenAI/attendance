@@ -1,5 +1,6 @@
 import type { Summary } from "@/lib/activity";
 import { formatDay, formatWeek } from "@/lib/dates";
+import { pullSize, type ReviewRequest } from "@/lib/reviews";
 import { reportBoxes, type ReportText, type WeekStatus } from "@/lib/weekly-reports";
 
 /** What claim_email returns. */
@@ -74,8 +75,9 @@ function asHtml(block: Block) {
   return `<p style="margin:12px 0 0"><a href="${escapeHtml(block.url)}" style="color:${emailColours.accent}">${escapeHtml(block.link)}</a></p>`;
 }
 
-function compose(subject: string, blocks: Block[], appUrl: string): EmailContent {
-  const footer = { link: "Change your email settings", url: `${appUrl}/email-settings` };
+const settingsLink = (appUrl: string): Block => ({ link: "Change your email settings", url: `${appUrl}/email-settings` });
+
+function compose(subject: string, blocks: Block[], footer: Block): EmailContent {
   const { page, surface, text, line } = emailColours;
   return {
     subject,
@@ -129,7 +131,7 @@ export function digestEmail(email: WaitingEmail, people: DigestPerson[], { appUr
         },
       ]),
     ],
-    appUrl,
+    settingsLink(appUrl),
   );
 }
 
@@ -143,7 +145,7 @@ export function reminderEmail(email: WaitingEmail, { appUrl }: Options) {
       { link: "Write the report", url: `${appUrl}/my/reports/${email.week_start}` },
       { text: `An admin turned on reminders for everyone in ${project}. Only an admin can turn them off.` },
     ],
-    appUrl,
+    settingsLink(appUrl),
   );
 }
 
@@ -156,6 +158,23 @@ export function submissionEmail(email: WaitingEmail, { appUrl }: Options) {
       { text: `${author} submitted the report for ${formatWeek(email.week_start)}${email.late ? ". It was late." : "."}` },
       { link: "Open the report", url: `${appUrl}/reports/weekly/${email.report_id}` },
     ],
-    appUrl,
+    settingsLink(appUrl),
+  );
+}
+
+export function reviewRequestEmail(request: ReviewRequest, note: string) {
+  const { files_changed, additions, deletions } = request;
+  const requester = oneLine(request.requester);
+  const title = oneLine(request.title);
+  return compose(
+    `Review request: ${request.repo}#${request.number} ${title}`,
+    [
+      { text: `${requester} asks you to review a pull request.` },
+      { text: title },
+      { text: pullSize({ files_changed, additions, deletions }) },
+      ...(note ? [{ label: `Note from ${requester}`, quote: note }] : []),
+      { link: "Review on GitHub", url: request.url },
+    ],
+    { text: `Sent through Attendance. A reply goes to ${requester}.` },
   );
 }

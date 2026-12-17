@@ -7,6 +7,7 @@ import { signed } from "../helpers/webhooks";
 test("email the team, get a reply, and see who it reached", async ({ page, context }) => {
   // The daily limit is shared, so earlier tests must not use it up.
   await sql("delete from public.email_conversations");
+  await sql("delete from public.review_requests");
   await sql("delete from public.email_log");
   await sql("update public.profiles set request_notified_at = null where request_notified_at is not null");
   const projectId = await addProjectRow(`Email ${Date.now()}`);

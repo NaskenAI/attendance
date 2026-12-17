@@ -116,6 +116,15 @@ How sending works:
 - No email is sent twice. If Resend refuses one, it is tried again on later days, five times in all. If no answer comes, it may have arrived, so it is not sent again. Admins see both kinds under **Email settings**.
 - The log has who was emailed and when, not what the email said. It is kept for a year.
 
+### Team email
+
+Admins who manage a project can email its team from the **Email** tab. Each person gets their own email, so nobody sees the other addresses.
+
+- **Only details are kept:** who, when, subject, attachment names and delivery. The message text is sent and then forgotten, and there is no column it could be stored in.
+- **Replies** come to an address made for that person and that email. The app forwards the whole reply to the admin who started the conversation. Answering it goes straight to the person. If that admin has lost the project, the super admin gets it instead.
+- **Emails written in Gmail** are recorded when an admin puts `log@team.nasken.ai` in Bcc. The app accepts one only when DMARC passes for `nasken.ai`, meaning SPF or DKIM passed for that domain itself, and the sender is an admin. It is listed under each project they manage that has one of the people in it. If there is none, it is dropped.
+- **The daily limit** is shared by everything the app sends and receives. Resend's free plan allows 100 a day, counting each recipient and each email received. A reply costs two: receiving it and forwarding it. The app stops at 90 and keeps ten for replies and access requests.
+
 ## Project files
 
 Each project has a list of links to its files, such as a spec in Google Drive. The app keeps only the link and never opens it.
@@ -273,7 +282,7 @@ Without this, no emails are sent, admin pages say that email isn't set up, and e
 
 1. Create a [Resend](https://resend.com) account. Under **Domains**, add a domain you own. Resend recommends a subdomain, such as `mail.example.com`. Add the DNS records it shows at your domain's provider, and wait until it is verified.
 2. Leave open and click tracking **off** for the domain. That is the default.
-3. Create an API key with sending access only, limited to that domain.
+3. Create an API key with sending access only, limited to that domain. [Team email](#team-email-optional) needs full access instead, because it also reads replies.
 4. Create a Supabase secret key as in step 4 of [GitHub activity](#github-activity-optional), unless you already have one. Access request emails work without it; weekly report emails do not.
 5. Make a long random secret for the daily job, for example with `openssl rand -hex 32`.
 6. In Vercel, add these for **Production** only, mark all except the sender as sensitive, then redeploy:
@@ -288,6 +297,21 @@ Without this, no emails are sent, admin pages say that email isn't set up, and e
 7. After the deployment, open the project's cron jobs in Vercel's settings. `/api/cron/emails` should be listed. Running it by hand is safe.
 
 If you set this up before `EMAIL_FROM` existed, `ACCESS_REQUEST_EMAIL_FROM` still works. Add `EMAIL_FROM`, then delete the old one.
+
+### Team email (optional)
+
+Do [Email](#email-optional) first. Without this, the **Email** tab says that email isn't set up.
+
+The addresses are in `lib/team-email.ts`: emails leave from `team@updates.nasken.ai`, and replies arrive at `team.nasken.ai`.
+
+1. In Resend, under **Domains**, check that `updates.nasken.ai` is verified for sending.
+2. Add a second domain, `team.nasken.ai`, and turn on **receiving** for it. Add the records Resend shows at your DNS provider. The MX record's host must be `team`.
+
+   **Never put this MX record on `nasken.ai` itself.** Company email would stop reaching Google.
+3. Under **Webhooks**, add `https://<your-production-domain>/api/webhooks/resend` with these events: `email.received`, `email.sent`, `email.delivered`, `email.bounced`, `email.complained`, `email.failed` and `email.suppressed`. Copy its signing secret.
+4. Create an API key with **full access**. A sending key cannot read replies.
+5. In Vercel, for **Production** only and marked as sensitive, set `RESEND_API_KEY` to that key and `RESEND_WEBHOOK_SECRET` to the signing secret. Redeploy.
+6. Check it with a test project: send yourself an email, reply to it with an attachment, and write one in Gmail with the log address in Bcc. All three should appear in the Email tab.
 
 ### GitHub activity (optional)
 

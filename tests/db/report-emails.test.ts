@@ -56,6 +56,9 @@ beforeEach(async () => {
   answer = ok;
   // Projects and admins left by other tests take no part.
   await sql("delete from public.email_log");
+  // These count towards the same daily limit.
+  await sql("delete from public.email_conversations");
+  await sql("update public.profiles set request_notified_at = null where request_notified_at is not null");
   await sql("update public.projects set weekly_reports = false where weekly_reports");
   await sql(`insert into public.email_settings select id, false, false from public.profiles where role in ('admin', 'super_admin')
              on conflict (profile_id) do update set digests = false, submissions = false`);

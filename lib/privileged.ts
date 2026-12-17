@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { Activity, Summary } from "@/lib/activity";
 import type { Database, Json } from "@/lib/database.types";
 import type { DigestPerson, WaitingEmail } from "@/lib/email-content";
+import type { DeliveryStatus } from "@/lib/email-record";
 import { supabaseEnv } from "@/lib/supabase/env";
 
 /**
@@ -104,4 +105,71 @@ type EmailOutcome = Pick<Database["public"]["Tables"]["email_log"]["Update"], "s
 export async function recordEmail(id: string, outcome: EmailOutcome) {
   const { error } = await secretClient().from("email_log").update(outcome).eq("id", id);
   if (error) throw new Error("Could not record an email", { cause: error });
+}
+
+export type TeamEmail = {
+  conversation_id: string;
+  email_id: string;
+  sender: string;
+  project_name: string;
+  recipients: { id: string; address: string; token: string }[];
+};
+
+/** Records an email to a team before it is sent. Call with the id from the sender's own session. */
+export async function beginTeamEmail(senderId: string, projectId: string, subject: string, employeeIds: string[]) {
+  const { data, error } = await secretClient().rpc("begin_team_email", {
+    p_sender_id: senderId,
+    p_project_id: projectId,
+    p_subject: subject,
+    p_employee_ids: employeeIds,
+  });
+  if (error?.code === "22023" || error?.code === "42501") return "refused";
+  if (error) throw new Error("Could not prepare the email", { cause: error });
+  return data as unknown as TeamEmail | { left: number };
+}
+
+type Delivery = { status: DeliveryStatus; resendId?: string; messageId?: string };
+
+export async function recordDelivery(recipientId: string, { status, resendId, messageId }: Delivery) {
+  const { error } = await secretClient().rpc("record_delivery", {
+    p_recipient_id: recipientId,
+    p_status: status,
+    p_resend_id: resendId,
+    p_message_id: messageId,
+  });
+  if (error) throw new Error("Could not record a delivery", { cause: error });
+}
+
+/** The details of an email that reached us. What it says is never passed here. */
+export type ReceivedDetails = { id: string; from: string; subject: string; attachmentNames: string[]; messageId?: string };
+
+export type Forward = { recipient_id: string; address: string; waiting: boolean; person: string | null; project_name: string };
+
+/** Records a reply. Null when the token is not one of ours. */
+export async function receiveReply(token: string, email: ReceivedDetails) {
+  const { data, error } = await secretClient().rpc("receive_reply", {
+    p_token: token,
+    p_received_id: email.id,
+    p_from: email.from,
+    p_subject: email.subject,
+    p_attachment_names: email.attachmentNames,
+    p_message_id: email.messageId ?? "",
+  });
+  if (error) throw new Error("Could not record a reply", { cause: error });
+  return data as unknown as Forward | null;
+}
+
+/** Records an email an admin copied to the log address. Check first that it really came from them. */
+export async function logSentEmail(email: ReceivedDetails, to: string[], answers: string[]) {
+  const { data, error } = await secretClient().rpc("log_sent_email", {
+    p_from: email.from,
+    p_to: to,
+    p_subject: email.subject,
+    p_attachment_names: email.attachmentNames,
+    p_message_id: email.messageId ?? "",
+    p_answers: answers,
+    p_received_id: email.id,
+  });
+  if (error) throw new Error("Could not log an email", { cause: error });
+  return data;
 }

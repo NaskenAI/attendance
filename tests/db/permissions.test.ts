@@ -72,6 +72,9 @@ const tables: Record<string, Partial<Record<"select" | "insert" | "update" | "de
     select: [[...viewers, "employeeA"], "select 1 from weekly_reports where id = :report"],
   },
   report_activity: { select: [[...viewers, "employeeA"], "select 1 from report_activity where report_id = :report"] },
+  email_conversations: { select: [managers, "select 1 from email_conversations where project_id = :project"] },
+  emails: { select: [managers, "select 1 from emails where conversation_id = :conversation"] },
+  email_recipients: { select: [managers, "select 1 from email_recipients where employee_id = :employee"] },
   email_log: { select: [viewers, "select 1 from email_log where project_id = :project"] },
   email_settings: {
     select: [members, "select 1 from email_settings where profile_id = auth.uid()"],
@@ -88,6 +91,8 @@ const functions: Record<string, Check | Check[]> = {
   claim_request_notification: [pending, "select * from claim_request_notification()"],
   decide_access: [superOnly, "select decide_access(:pending, 'approve')"],
   disconnect_github: [[...managers, "employeeA"], "select disconnect_github(:employee)"],
+  email_list: [managers, "select jsonb_array_length(email_list(:conversation)) > 0 as ok"],
+  emails_left_today: [members, "select emails_left_today() is not null as ok"],
   employee_sign_in: [viewers, "select employee_sign_in(:other)"],
   manage_all_projects: [superOnly, "select manage_all_projects(:viewerA)"],
   mark_everyone_attended: [managers, "select mark_everyone_attended(:meeting)"],
@@ -98,6 +103,7 @@ const functions: Record<string, Check | Check[]> = {
   my_project: [employee, "select my_project() is not null as ok"],
   my_register: [employee, "select my_register() is not null as ok"],
   my_report_weeks: [employee, "select jsonb_array_length(to_jsonb(array(select w from my_report_weeks() w))) > 0 as ok"],
+  project_conversations: [managers, "select jsonb_array_length(project_conversations(:project)) > 0 as ok"],
   project_file_list: [[...viewers, "employeeA"], "select 1 from project_file_list(:project)"],
   project_meetings: [viewers, "select jsonb_array_length(project_meetings(:project)) > 0 as ok"],
   project_register: [viewers, "select project_register(:project) is not null as ok"],
@@ -140,10 +146,10 @@ beforeAll(async () => {
   await addScheduleRow(ids.project, "2026-12-01", [1, 2, 3, 4, 5, 6, 7], "09:00");
   await sql("insert into public.project_schedules (project_id, effective_from, weekdays, start_time) values ($1, current_date + 30, '{1}', '09:00')", [ids.project]);
 
-  const email = uniqueEmail("employee-a");
-  ids.employee = await addEmployeeRow(ids.project, "Employee A", { email });
+  const address = uniqueEmail("employee-a");
+  ids.employee = await addEmployeeRow(ids.project, "Employee A", { email: address });
   ids.other = await addEmployeeRow(ids.project, "Other A", { code: uniqueCode() });
-  ids.employeeA = await createAuthUser(email);
+  ids.employeeA = await createAuthUser(address);
   ids.meeting = await addMeetingRow(ids.project, "2026-12-01", { time: "09:00" });
   await tick(ids.meeting, ids.employee);
 
@@ -166,6 +172,9 @@ beforeAll(async () => {
   await sql("insert into public.email_log (key, kind, project_id, week_start, recipient, profile_id) values ($1, 'digest', $2, '2026-11-30', 'x@example.com', $3)", [
     `matrix ${ids.project}`, ids.project, ids.managerA,
   ]);
+  ids.conversation = await one("insert into public.email_conversations (project_id, subject) values ($1, 'Hello')", [ids.project]);
+  const email = await one("insert into public.emails (conversation_id, direction, from_address, subject) values ($1, 'sent', 'x@example.com', 'Hello')", [ids.conversation]);
+  await sql("insert into public.email_recipients (email_id, address, employee_id) values ($1, 'x@example.com', $2)", [email, ids.employee]);
   for (const who of members) await sql("insert into public.email_settings (profile_id) values ($1) on conflict do nothing", [ids[who]]);
   const asked = await apiClient(ids.pending).rpc("submit_employee_request", { p_full_name: "Joiner", p_project_id: ids.project });
   if (asked.error) throw asked.error;

@@ -60,6 +60,8 @@ export type ReportEmployee = Tally & {
   employee_id: string | null;
   project_name: string;
   archived: boolean;
+  /** Moved to another project. Then `archived` is true as well. */
+  moved?: boolean;
   missed: number;
   /** Below their project's threshold. */
   low: boolean;
@@ -69,7 +71,7 @@ export type ReportEmployee = Tally & {
   missed_at: number[];
 };
 
-/** What an employee gets. Meetings they were not expected at are null. */
+/** What an employee gets: one row of their own, and no `project` once they have been on several. Meetings they were not expected at are null. */
 export type MyAttendance = Pick<AttendanceReport, "project" | "from" | "to" | "employees" | "weeks"> & {
   meetings: (ReportMeeting | null)[];
 };

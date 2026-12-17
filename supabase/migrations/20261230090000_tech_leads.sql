@@ -179,13 +179,19 @@ grant execute on function public.make_employee(uuid, uuid, text, text, date, pub
 
 -- A tech lead never acts on themselves --------------------------------------------
 
--- my_employee_id() is null for admins, so these rules change nothing for them.
+-- Admins have no employee record, so these rules change nothing for them.
+create function private.is_own_record(p_employee_id uuid) returns boolean
+language sql stable security definer set search_path = ''
+as $$ select coalesce(p_employee_id = private.my_employee_id(), false) $$;
+revoke execute on function private.is_own_record(uuid) from public, anon;
+grant execute on function private.is_own_record(uuid) to authenticated;
+
 drop policy "managers add attendance" on public.attendance;
 create policy "managers add attendance, never their own" on public.attendance for insert to authenticated
-  with check (private.can_manage_project(project_id) and employee_id is distinct from (select private.my_employee_id()));
+  with check (private.can_manage_project(project_id) and not private.is_own_record(employee_id));
 drop policy "managers clear attendance" on public.attendance;
 create policy "managers clear attendance, never their own" on public.attendance for delete to authenticated
-  using (private.can_manage_project(project_id) and employee_id is distinct from (select private.my_employee_id()));
+  using (private.can_manage_project(project_id) and not private.is_own_record(employee_id));
 
 create or replace function public.set_attended(
   p_meeting_id uuid, p_employee_id uuid, p_attended boolean
@@ -196,7 +202,7 @@ begin
   if not private.can_manage_project((select project_id from public.meetings where id = p_meeting_id)) then
     raise exception 'you cannot take attendance in this project' using errcode = '42501';
   end if;
-  if p_employee_id = private.my_employee_id() then
+  if private.is_own_record(p_employee_id) then
     raise exception 'you cannot take your own attendance' using errcode = '42501';
   end if;
   if not p_attended then
@@ -232,7 +238,7 @@ begin
   from public.meetings m
   join public.projects p on p.id = m.project_id
   join public.employees e on e.project_id = p.id
-  where m.id = p_meeting_id and m.status = 'held' and e.id is distinct from private.my_employee_id()
+  where m.id = p_meeting_id and m.status = 'held' and not private.is_own_record(e.id)
     and private.was_active_on(e.start_date, e.archived_at, m.meeting_date, p.timezone)
   on conflict (meeting_id, employee_id) do nothing;
   get diagnostics added = row_count;
@@ -246,21 +252,18 @@ create function private.guard_own_meetings() returns trigger
 language plpgsql security definer set search_path = ''
 as $$
 declare
-  me public.employees;
-  zone text;
+  zone text := (select timezone from public.projects where id = old.project_id);
 begin
-  select * into me from public.employees where id = private.my_employee_id();
-  if me.id is not null then
-    select timezone into zone from public.projects where id = old.project_id;
-    if exists (select 1 from public.attendance where meeting_id = old.id and employee_id = me.id) then
-      if tg_op = 'DELETE' then
-        raise exception 'you cannot delete a meeting you attended' using errcode = '42501';
-      end if;
-    elsif old.status = 'held' and private.was_active_on(me.start_date, me.archived_at, old.meeting_date, zone)
-      and (tg_op = 'DELETE' or not private.was_active_on(me.start_date, me.archived_at, new.meeting_date, zone))
-    then
-      raise exception 'you cannot remove a meeting you were expected at' using errcode = '42501';
+  if exists (select 1 from public.attendance where meeting_id = old.id and private.is_own_record(employee_id)) then
+    if tg_op = 'DELETE' then
+      raise exception 'you cannot delete a meeting you attended' using errcode = '42501';
     end if;
+  elsif old.status = 'held' and exists (
+    select 1 from public.employees e where e.project_id = old.project_id and private.is_own_record(e.id)
+      and private.was_active_on(e.start_date, e.archived_at, old.meeting_date, zone)
+      and (tg_op = 'DELETE' or not private.was_active_on(e.start_date, e.archived_at, new.meeting_date, zone)))
+  then
+    raise exception 'you cannot remove a meeting you were expected at' using errcode = '42501';
   end if;
   return case when tg_op = 'DELETE' then old else new end;
 end
@@ -277,7 +280,7 @@ begin
   if not private.can_manage_employee((select employee_id from public.weekly_reports where id = p_report_id)) then
     raise exception 'you cannot reopen this report' using errcode = '42501';
   end if;
-  if (select employee_id from public.weekly_reports where id = p_report_id) = private.my_employee_id() then
+  if private.is_own_record((select employee_id from public.weekly_reports where id = p_report_id)) then
     raise exception 'you cannot reopen your own report' using errcode = '42501';
   end if;
   update public.weekly_reports set status = 'reopened', reopened_at = now()
@@ -293,8 +296,8 @@ $$;
 
 drop policy "managers edit employees" on public.employees;
 create policy "managers edit employees, never themselves" on public.employees for update to authenticated
-  using (private.can_manage_project(project_id) and id is distinct from (select private.my_employee_id()))
-  with check (private.can_manage_project(project_id) and id is distinct from (select private.my_employee_id()));
+  using (private.can_manage_project(project_id) and not private.is_own_record(id))
+  with check (private.can_manage_project(project_id) and not private.is_own_record(id));
 
 -- Nor do they remove teammates, or decide who joins -------------------------------
 

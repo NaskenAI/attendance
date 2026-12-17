@@ -1,5 +1,6 @@
 import { formatDay, formatMonth, formatTime, formatWeek, meetingName, zoneName } from "@/lib/dates";
 import { byName } from "@/lib/employee-sort";
+import { shownName } from "@/lib/person-name";
 import type { AttendanceReport, MeetingInfo, MyAttendance, ReportEmployee, ReportGroup } from "@/lib/report";
 
 export type Cell = string | number | null;
@@ -25,12 +26,12 @@ const timeCell = (project: AttendanceReport["project"], { start_time, timezone }
   project ? formatTime(start_time) : `${formatTime(start_time)} ${zoneName(timezone)}`;
 
 /** Adds a Project column only when a report covers more than one. */
-const projectColumn = (report: AttendanceReport) => (report.project ? [] : ["Project"]);
-const projectCell = (report: AttendanceReport, name: string | null) => (report.project ? [] : [name]);
+const projectColumn = (report: Pick<AttendanceReport, "project">) => (report.project ? [] : ["Project"]);
+const projectCell = (report: Pick<AttendanceReport, "project">, name: string | null) => (report.project ? [] : [name]);
 
 const employeeColumns = (report: AttendanceReport) => ["Employee", "Employee ID", ...projectColumn(report)];
 const employeeCells = (report: AttendanceReport, employee: ReportEmployee) => [
-  employee.archived ? `${employee.full_name} (archived)` : employee.full_name,
+  shownName(employee),
   employee.employee_id,
   ...projectCell(report, employee.project_name),
 ];
@@ -173,11 +174,12 @@ export function historyTable(report: Pick<MyAttendance, "project" | "employees" 
     return meeting ? [{ meeting, position }] : [];
   });
   return {
-    columns: ["Meeting", "Date", timeColumn(report.project), "Attendance"],
+    columns: ["Meeting", "Date", timeColumn(report.project), ...projectColumn(report), "Attendance"],
     rows: meetings.map(({ meeting, position }) => [
       meeting.name,
       formatDay(meeting.meeting_date),
       timeCell(report.project, meeting),
+      ...projectCell(report, meeting.project_name),
       attended.has(position) ? "Attended" : "Missed",
     ]),
     ids: meetings.map(({ meeting }) => meeting.id),

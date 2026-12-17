@@ -19,11 +19,11 @@ type Props = {
   finished: boolean;
   /** Shows who attended, without a way to change it. */
   readOnly?: boolean;
-  /** The viewer's own employee record, which they cannot mark. */
-  own?: string | null;
+  /** The viewer's own employee records, which they cannot mark. */
+  own?: string[];
 };
 
-export function AttendanceChecklist({ meetingId, employees, finished, readOnly = false, own = null }: Props) {
+export function AttendanceChecklist({ meetingId, employees, finished, readOnly = false, own = [] }: Props) {
   const url = `/meetings/${meetingId}/attendance`;
   const [entries, setEntries] = useState<Record<string, Entry>>(() =>
     Object.fromEntries(employees.map(({ id, attended }) => [id, { attended, save: "idle" }])),
@@ -117,7 +117,7 @@ export function AttendanceChecklist({ meetingId, employees, finished, readOnly =
 
   const attended = employees.filter(({ id }) => entries[id].attended).length;
   const missed = employees.length - attended;
-  const toMark = employees.filter(({ id }) => id !== own && !entries[id].attended).length;
+  const toMark = employees.filter(({ id }) => !own.includes(id) && !entries[id].attended).length;
 
   return (
     <section aria-label="Attendance" className="space-y-3">
@@ -149,7 +149,7 @@ export function AttendanceChecklist({ meetingId, employees, finished, readOnly =
       <ul className="divide-y divide-row-line rounded-lg border bg-card">
         {employees.map(({ id, full_name, employee_id }) => {
           const entry = entries[id];
-          const locked = readOnly || id === own;
+          const locked = readOnly || own.includes(id);
           return (
             <li key={id}>
               {/* The whole row is the label, so the tap target is large. */}
@@ -159,7 +159,7 @@ export function AttendanceChecklist({ meetingId, employees, finished, readOnly =
                 <span className="min-w-0 flex-1 break-words">
                   {full_name}
                   {employee_id && <span className="block text-xs text-muted-foreground">{employee_id}</span>}
-                  {id === own && !readOnly && (
+                  {own.includes(id) && !readOnly && (
                     <span className="block text-xs text-muted-foreground">This is you. Only an admin can mark you.</span>
                   )}
                 </span>

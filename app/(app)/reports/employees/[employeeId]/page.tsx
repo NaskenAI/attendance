@@ -10,6 +10,7 @@ import { peopleCrumbs } from "@/lib/access";
 import { requireProjectViewer } from "@/lib/auth";
 import { parsePeriod } from "@/lib/periods";
 import { getEmployeeReport } from "@/lib/report-data";
+import { shownName } from "@/lib/person-name";
 import { describePeriod, historyTable } from "@/lib/report-tables";
 import { PeriodPicker } from "../../period-picker";
 
@@ -27,7 +28,7 @@ export default async function EmployeeReportPage({
   return (
     <div className="max-w-3xl space-y-6">
       <PageHeader
-        title={employee.archived ? `${employee.full_name} (archived)` : employee.full_name}
+        title={shownName(employee)}
         crumbs={report.project ? await peopleCrumbs(report.project) : []}
         description={`Attendance history${employee.employee_id ? ` for employee ID ${employee.employee_id}` : ""}.`}
         actions={<ButtonLink href={`/employees/${employee.id}`}>Employee details</ButtonLink>}

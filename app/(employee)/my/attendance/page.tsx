@@ -27,14 +27,22 @@ export default async function MyAttendancePage({ searchParams }: PageProps<"/my/
     <div className="max-w-3xl space-y-6">
       <PageHeader
         title="My attendance"
-        description={`The meetings in ${account.project_name} that you attended and missed.`}
+        description={
+          report.project
+            ? `The meetings in ${report.project.name} that you attended and missed.`
+            : "The meetings you attended and missed, in every project you have been on."
+        }
       />
       <PeriodPicker key={choice.period} choice={choice} path="/my/attendance" />
       <h2 className="text-base font-medium">{describePeriod(choice.period, report)}</h2>
       {employee.expected === 0 ? (
         <EmptyState
           icon={CalendarCheck}
-          text={`No meetings count for you in this period. They count from your start date, ${formatDay(account.start_date)}.`}
+          text={
+            report.project
+              ? `No meetings count for you in this period. They count from your start date, ${formatDay(account.start_date)}.`
+              : "No meetings count for you in this period"
+          }
         />
       ) : (
         <>

@@ -35,16 +35,16 @@ export async function managesAnything() {
 }
 
 /**
- * The viewer's own employee record, when they are a tech lead. They change nothing
- * about themselves, so the pages leave those buttons out. Null for admins.
+ * The viewer's own employee records: the present one, and those of projects they
+ * moved from. A tech lead changes nothing about themselves, so the pages leave those
+ * buttons out. Empty for admins.
  */
-export const getOwnRecord = cache(async () => {
-  const viewer = await getViewer();
-  if (!viewer?.profile?.lead) return null;
+export const getOwnRecords = cache(async () => {
+  if ((await getViewer())?.profile?.role !== "employee") return [];
   const supabase = await createClient();
-  const { data, error } = await supabase.from("employees").select("id").eq("profile_id", viewer.userId).maybeSingle();
-  if (error) throw new Error("Could not load your own record", { cause: error });
-  return data?.id ?? null;
+  const { data, error } = await supabase.rpc("my_records");
+  if (error) throw new Error("Could not load your own records", { cause: error });
+  return data;
 });
 
 /** The first crumb above a project's pages, named as "/" is in this viewer's menu. */

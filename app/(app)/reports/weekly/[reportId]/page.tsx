@@ -3,7 +3,7 @@ import { GitHubActivity } from "@/components/github-activity";
 import { PageHeader } from "@/components/page-header";
 import { ReportTextView } from "@/components/report-text";
 import { WeekStatus } from "@/components/week-status";
-import { canManage, getOwnRecord, homeCrumb } from "@/lib/access";
+import { canManage, getOwnRecords, homeCrumb } from "@/lib/access";
 import { requireProjectViewer } from "@/lib/auth";
 import { formatDateTime, formatWeek } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
@@ -24,7 +24,7 @@ export default async function WeeklyReportPage({ params }: PageProps<"/reports/w
   if (error) throw new Error("Could not load the employee", { cause: error });
   const { project } = employee;
   const manages = await canManage(project.id);
-  const isOwn = report.employee_id === (await getOwnRecord());
+  const isOwn = (await getOwnRecords()).includes(report.employee_id);
   const reopened = report.status === "reopened";
 
   return (

@@ -101,16 +101,20 @@ const functions: Record<string, Check | Check[]> = {
   disconnect_github: [[...managers, "employeeA"], "select disconnect_github(:employee)"],
   email_list: [managers, "select jsonb_array_length(email_list(:conversation)) > 0 as ok"],
   emails_left_today: [members, "select emails_left_today() is not null as ok"],
+  employee_github: [viewers, "select employee_github(:employee) is not null as ok"],
   employee_sign_in: [viewers, "select employee_sign_in(:other)"],
   make_admin: [superOnly, "select make_admin(:employee)"],
   make_employee: [superOnly, "select make_employee(:viewerA, :project, 'New')"],
   manage_all_projects: [superOnly, "select manage_all_projects(:viewerA)"],
   mark_everyone_attended: [managers, "select mark_everyone_attended(:meeting)"],
   meeting_checklist: [viewers, "select meeting_checklist(:meeting) is not null as ok"],
+  // To a third project, which managerA can change.
+  move_employee: [admins, "select move_employee(:other, :toProject)"],
   my_account: [employee, "select my_account() is not null as ok"],
   my_attendance: [employee, "select my_attendance('all') is not null as ok"],
   my_github: [employee, "select my_github() is not null as ok"],
   my_project: [employee, "select my_project() is not null as ok"],
+  my_records: [employee, "select 1 from my_records()"],
   my_register: [employee, "select my_register() is not null as ok"],
   my_review_options: [employee, "select my_review_options() is not null as ok"],
   my_reviews: [employee, "select my_reviews() is not null as ok"],
@@ -156,6 +160,9 @@ beforeAll(async () => {
   await giveAccess(ids.managerA, ids.project);
   await giveAccess(ids.viewerA, ids.project, "view");
   await giveAccess(ids.managerB, otherProject);
+  ids.toProject = await addProjectRow("Project C");
+  await giveAccess(ids.managerA, ids.toProject);
+  await giveAccess(ids.viewerA, ids.toProject, "view");
   await sql("update public.projects set share_reports = true, reports_from = '2026-11-01' where id = $1", [ids.project]);
   await addScheduleRow(ids.project, "2026-12-01", [1, 2, 3, 4, 5, 6, 7], "09:00");
   await sql("insert into public.project_schedules (project_id, effective_from, weekdays, start_time) values ($1, current_date + 30, '{1}', '09:00')", [ids.project]);

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { canManage, requireManager } from "@/lib/access";
+import { canManage, getOwnRecords, requireManager } from "@/lib/access";
 import { getMyGitHub } from "@/lib/activity-data";
 import { startCollecting } from "@/lib/collect-activity";
 import { getSyncState, listRepositories } from "@/lib/review-data";
@@ -13,14 +13,13 @@ import { refreshRepositories, startSync } from "@/lib/sync-reviews";
 export async function collectAgain(reportId: string): Promise<{ message?: string }> {
   const id = z.uuid().parse(reportId);
   const supabase = await createClient();
-  const [{ data: report }, { data: own }] = await Promise.all([
+  const [{ data: report }, own] = await Promise.all([
     supabase.from("weekly_reports").select("employee_id, employee:employees(project_id)").eq("id", id).maybeSingle(),
-    supabase.rpc("my_github"),
+    getOwnRecords(),
   ]);
   // Being able to read a report is not enough. It has to be their own, or in a project they manage.
-  const ownId = (own as { employee_id: string } | null)?.employee_id;
   const manages = report?.employee && (await canManage(report.employee.project_id));
-  if (!report || !(manages || (ownId && ownId === report.employee_id))) {
+  if (!report || !(manages || own.includes(report.employee_id))) {
     return { message: "You cannot do this. Reload the page." };
   }
   const result = await startCollecting(id, { retry: true });

@@ -4,7 +4,7 @@ import { ButtonLink } from "@/components/button-link";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { Status } from "@/components/status";
-import { canManage, getOwnRecord, homeCrumb } from "@/lib/access";
+import { canManage, getOwnRecords, homeCrumb } from "@/lib/access";
 import { requireProjectViewer } from "@/lib/auth";
 import { formatDay, meetingName, zoneName } from "@/lib/dates";
 import { byName } from "@/lib/employee-sort";
@@ -22,9 +22,9 @@ export default async function MeetingPage({ params }: PageProps<"/meetings/[meet
   const meeting = await getChecklist((await params).meetingId);
   const project = await getProject(meeting.project_id);
   const manages = await canManage(project.id);
-  const own = await getOwnRecord();
+  const own = await getOwnRecords();
   // Deleting it would clear a tech lead's own attendance.
-  const expectedHere = own !== null && meeting.employees.some(({ id }) => id === own);
+  const expectedHere = meeting.employees.some(({ id }) => own.includes(id));
   const when = meetingName(meeting.meeting_date, meeting.start_time);
   const zone = zoneName(project.timezone);
   const cancelled = meeting.status === "cancelled";

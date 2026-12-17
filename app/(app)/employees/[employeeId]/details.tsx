@@ -7,18 +7,18 @@ type Props = {
     start_date: string;
     phone: string | null;
     notes: string | null;
-    github: { login: string } | null;
   };
+  github: string | null;
 };
 
 /** An employee's record for someone who can only view the project. */
-export function EmployeeDetails({ employee }: Props) {
+export function EmployeeDetails({ employee, github }: Props) {
   const details = [
     ["Employee ID", employee.employee_id],
     ["Email", employee.email],
     ["Start date", formatDay(employee.start_date)],
     ["Phone", employee.phone],
-    ["GitHub", employee.github?.login],
+    ["GitHub", github],
     ["Notes", employee.notes],
   ];
   return (

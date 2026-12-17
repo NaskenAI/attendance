@@ -253,17 +253,23 @@ isOneToOne: false
                   ]
                 },"employees": {
                   Row: {
-                    "archived_at": string | null,"created_at": string,"email": string | null,"employee_id": string | null,"full_name": string,"id": string,"notes": string | null,"phone": string | null,"profile_id": string | null,"project_id": string,"start_date": string,"status": Database["public"]['Enums']["employee_status"],"updated_at": string
+                    "archived_at": string | null,"created_at": string,"email": string | null,"employee_id": string | null,"full_name": string,"id": string,"moved_on": string | null,"moved_to": string | null,"notes": string | null,"person_id": string,"phone": string | null,"profile_id": string | null,"project_id": string,"start_date": string,"status": Database["public"]['Enums']["employee_status"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"created_at"?: string,"email"?: string | null,"employee_id"?: string | null,"full_name": string,"id"?: string,"notes"?: string | null,"phone"?: string | null,"profile_id"?: string | null,"project_id": string,"start_date": string,"status"?: Database["public"]['Enums']["employee_status"],"updated_at"?: string
+                    "archived_at"?: string | null,"created_at"?: string,"email"?: string | null,"employee_id"?: string | null,"full_name": string,"id"?: string,"moved_on"?: string | null,"moved_to"?: string | null,"notes"?: string | null,"person_id"?: string,"phone"?: string | null,"profile_id"?: string | null,"project_id": string,"start_date": string,"status"?: Database["public"]['Enums']["employee_status"],"updated_at"?: string
                   }
                   Update: {
-                    "archived_at"?: string | null,"created_at"?: string,"email"?: string | null,"employee_id"?: string | null,"full_name"?: string,"id"?: string,"notes"?: string | null,"phone"?: string | null,"profile_id"?: string | null,"project_id"?: string,"start_date"?: string,"status"?: Database["public"]['Enums']["employee_status"],"updated_at"?: string
+                    "archived_at"?: string | null,"created_at"?: string,"email"?: string | null,"employee_id"?: string | null,"full_name"?: string,"id"?: string,"moved_on"?: string | null,"moved_to"?: string | null,"notes"?: string | null,"person_id"?: string,"phone"?: string | null,"profile_id"?: string | null,"project_id"?: string,"start_date"?: string,"status"?: Database["public"]['Enums']["employee_status"],"updated_at"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "employees_moved_to_fkey"
+      columns: ["moved_to"]
+isOneToOne: true
+      referencedRelation: "employees"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "employees_profile_id_fkey"
       columns: ["profile_id"]
 isOneToOne: true
@@ -649,6 +655,9 @@ isOneToOne: false
 "emails_left_today":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"employee_github":
+{ Args: { "p_employee_id": string }; Returns: string
+                           },
 "employee_sign_in":
 { Args: { "p_employee_id": string }; Returns: string
                            },
@@ -673,6 +682,9 @@ isOneToOne: false
 "meeting_checklist":
 { Args: { "p_meeting_id": string }; Returns: Json
                            },
+"move_employee":
+{ Args: { "p_date"?: string,"p_employee_id": string,"p_project_id": string }; Returns: string
+                           },
 "my_account":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -685,12 +697,15 @@ isOneToOne: false
 "my_project":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"my_records":
+{ Args: Record<PropertyKey, never>; Returns: string[]
+                           },
 "my_register":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "my_report_weeks":
 { Args: Record<PropertyKey, never>; Returns: {
-              "due_on": string,"late": boolean,"report_id": string,"status": string,"week_start": string
+              "due_on": string,"late": boolean,"project_name": string,"report_id": string,"status": string,"week_start": string
             }[]
                            },
 "my_review_options":

@@ -20,6 +20,8 @@ export default async function MyReportsPage() {
   // The newest week is this one, unless reports are off or the list is empty.
   const [thisWeek, lastWeek] = weeks;
   const lastIsOpen = lastWeek && isWritable(lastWeek.status) && lastWeek.status !== "optional";
+  // After a move, each report names the project it was written for.
+  const severalProjects = new Set(weeks.map(({ project_name }) => project_name)).size > 1;
   const thisIsOpen = thisWeek && isWritable(thisWeek.status);
 
   return (
@@ -56,7 +58,12 @@ export default async function MyReportsPage() {
         <DataTable
           caption="My reports"
           sorted={0}
-          columns={[{ label: "Week", sort: "desc" }, { label: "Status" }, { label: "Due by the end of" }]}
+          columns={[
+            { label: "Week", sort: "desc" },
+            ...(severalProjects ? [{ label: "Project" }] : []),
+            { label: "Status" },
+            { label: "Due by the end of" },
+          ]}
           rows={weeks.map((week) => ({
             key: week.week_start,
             opens: true,
@@ -65,6 +72,7 @@ export default async function MyReportsPage() {
               <RowLink key="week" href={`/my/reports/${week.week_start}`}>
                 {formatWeek(week.week_start)}
               </RowLink>,
+              ...(severalProjects ? [week.project_name] : []),
               <WeekStatus key="status" status={week.status} />,
               isWritable(week.status) && week.status !== "optional" ? formatDay(week.due_on) : null,
             ],

@@ -10,6 +10,7 @@ export const metadata: Metadata = { title: "Add many employees" };
 export default async function ImportEmployeesPage({ searchParams }: PageProps<"/employees/import">) {
   const item = await getProject((await searchParams).project);
   await requireManager(item.id);
+  // Someone who moved shares their ID only with their own earlier records, so those are left out.
   // Employee IDs are unique everywhere. The preview checks every project this admin can see, and the database the rest.
   const employees = await listEmployees();
   return (
@@ -21,7 +22,7 @@ export default async function ImportEmployeesPage({ searchParams }: PageProps<"/
       />
       <ImportForm
         projectId={item.id}
-        existing={employees.map(({ full_name, employee_id, email, status, project }) => ({
+        existing={employees.filter(({ moved_to }) => !moved_to).map(({ full_name, employee_id, email, status, project }) => ({
           full_name,
           employee_id,
           email: status === "active" ? email : null,

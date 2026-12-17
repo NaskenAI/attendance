@@ -1,6 +1,7 @@
 import type { StatusTone } from "@/components/status";
 import { formatWeek } from "@/lib/dates";
 import { byName } from "@/lib/employee-sort";
+import { shownName } from "@/lib/person-name";
 import type { Table } from "@/lib/report-tables";
 
 export const MAX_REPORT_TEXT = 5000;
@@ -32,6 +33,8 @@ export type ReportWeek = {
   status: WeekStatus;
   report_id: string | null;
   late: boolean | null;
+  /** The project it was or will be written for. */
+  project_name?: string;
 };
 
 /** A week the employee can still write or change. */
@@ -48,6 +51,7 @@ export type GridProject = {
     full_name: string;
     employee_id: string | null;
     archived: boolean;
+    moved?: boolean;
     /** By the Monday of each week. `report_id` is set only when an admin may open it. */
     weeks: Record<string, { status: WeekStatus; report_id: string | null }>;
   }[];
@@ -61,7 +65,7 @@ export function weeklyReportsTable({ projects }: ReportGrid, withProject: boolea
     columns: ["Employee", "Employee ID", ...(withProject ? ["Project"] : []), ...weeks.map(formatWeek)],
     rows: projects.flatMap((project) =>
       project.employees.toSorted(byName).map((employee) => [
-        employee.archived ? `${employee.full_name} (archived)` : employee.full_name,
+        shownName(employee),
         employee.employee_id,
         ...(withProject ? [project.name] : []),
         ...weeks.map((week) => {

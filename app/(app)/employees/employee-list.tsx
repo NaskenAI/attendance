@@ -10,9 +10,10 @@ import { Input } from "@/components/ui/input";
 import { matchKey } from "@/lib/employee-import";
 import type { AccessChoice } from "@/lib/access-levels";
 import { byName } from "@/lib/employee-sort";
+import { shownName } from "@/lib/person-name";
 import type { Register } from "@/lib/register";
 
-type Employee = { id: string; profile_id: string | null; full_name: string; employee_id: string | null; project: { name: string } };
+type Employee = { id: string; profile_id: string | null; full_name: string; employee_id: string | null; moved_to: string | null; project: { name: string } };
 type Props = {
   employees: Employee[];
   caption: string;
@@ -85,7 +86,7 @@ export function EmployeeList({ employees, caption, showProject, register, leads 
               ],
               cells: [
                 <Person key="name" name={employee.full_name}>
-                  <RowLink href={`/employees/${employee.id}`}>{employee.full_name}</RowLink>
+                  <RowLink href={`/employees/${employee.id}`}>{shownName({ ...employee, archived: false, moved: employee.moved_to !== null })}</RowLink>
                 </Person>,
                 employee.employee_id ?? <span className="text-muted-foreground">None</span>,
                 ...(showProject ? [employee.project.name] : []),

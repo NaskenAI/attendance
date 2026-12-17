@@ -37,11 +37,18 @@ export async function getReportActivity(reportId: string, employeeId: string, vi
 
 async function getEmployeeGitHub(employeeId: string) {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("employees")
-    .select("github:github_accounts(login), project:projects!inner(project_repositories(full_name))")
-    .eq("id", employeeId)
-    .maybeSingle();
+  const [login, { data, error }] = await Promise.all([
+    getGitHubLogin(employeeId),
+    supabase.from("employees").select("project:projects!inner(project_repositories(full_name))").eq("id", employeeId).maybeSingle(),
+  ]);
   if (error) throw new Error("Could not load GitHub details", { cause: error });
-  return data && { login: data.github?.login, repositories: data.project.project_repositories };
+  return data && { login, repositories: data.project.project_repositories };
+}
+
+/** An employee's GitHub username. Someone who moved away keeps theirs on their earlier records. */
+export async function getGitHubLogin(employeeId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("employee_github", { p_employee_id: employeeId });
+  if (error) throw new Error("Could not load GitHub details", { cause: error });
+  return data as string | null;
 }

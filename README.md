@@ -125,6 +125,18 @@ Admins who manage a project can email its team from the **Email** tab. Each pers
 - **Emails written in Gmail** are recorded when an admin puts `log@team.nasken.ai` in Bcc. The app accepts one only when DMARC passes for `nasken.ai`, meaning SPF or DKIM passed for that domain itself, and the sender is an admin. It is listed under each project they manage that has one of the people in it. If there is none, it is dropped.
 - **The daily limit** is shared by everything the app sends and receives. Resend's free plan allows 100 a day, counting each recipient and each email received. A reply costs two: receiving it and forwarding it. The app stops at 90 and keeps ten for replies and access requests.
 
+### Code reviews
+
+Projects with [GitHub](#github-activity-optional) set up get a **Reviews** tab for admins who manage them, and employees get a **Reviews** page.
+
+- **The copy:** the app copies details of each repository's pull requests and reviews: titles, sizes, people and times, never code or comments. The first sync covers 90 days, and later ones read only what changed.
+- **When it syncs:** in the daily job, right after a review request is sent, and when someone opens a Reviews page and the last try is over 15 minutes old.
+- **Asking for a review:** employees pick one of their own open pull requests and up to three teammates, who get an email with a link. Nothing changes on GitHub. An employee can send ten requests a day, and can ask the same person about the same pull request once in 24 hours.
+- **Counting:** an author's own "reviews" never count, because GitHub makes one each time they answer a comment. Dismissed reviews count as given but not as an approval.
+- **Who sees what:** employees see their project's pull requests, but only reviews they gave or received and requests they sent or got. The numbers for each person are for managers only.
+
+It needs no GitHub permission beyond the ones below. Emails need a `RESEND_API_KEY` that can send from `updates.nasken.ai`.
+
 ## Project files
 
 Each project has a list of links to its files, such as a spec in Google Drive. The app keeps only the link and never opens it.

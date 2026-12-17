@@ -1,9 +1,10 @@
 import type { ReportKind } from "@/lib/report-tables";
+import type { ReviewTable } from "@/lib/reviews";
 
 type Props = {
   /** What is being downloaded, for screen readers. */
   name: string;
-  report: ReportKind | "weekly-reports";
+  report: ReportKind | ReviewTable | "weekly-reports";
   /** Project or employee, and the period. */
   params: Record<string, string | undefined>;
 };

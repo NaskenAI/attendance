@@ -9,8 +9,11 @@ export type RepositoryActivity = {
   name: string;
   readable: boolean;
   commits: { id: string; message: string; branch: string; date: string; url: string }[];
-  pulls: { number: number; title: string; state: string; events: string[]; url: string }[];
+  /** `merged_by_other` is for their own pull request that someone else merged. Who did is not kept. */
+  pulls: { number: number; title: string; state: string; events: string[]; url: string; merged_by_other?: boolean }[];
   reviews: { number: number; title: string; state: string; date: string; url: string }[];
+  /** Other people's pull requests that they merged. Missing from older snapshots. */
+  merges?: { number: number; title: string; date: string; url: string }[];
 };
 
 export type Summary = { bullets: { text: string; sources: { label: string; url: string }[] }[] };
@@ -29,8 +32,11 @@ const stateNames: Record<string, string> = {
 };
 export const stateName = (state: string) => stateNames[state] ?? state.toLowerCase();
 
+export const activityCount = ({ commits, pulls, reviews, merges = [] }: RepositoryActivity) =>
+  commits.length + pulls.length + reviews.length + merges.length;
+
 export const isEmpty = ({ repositories }: Activity) =>
-  repositories.every(({ commits, pulls, reviews }) => commits.length + pulls.length + reviews.length === 0);
+  repositories.every((repository) => activityCount(repository) === 0);
 
 /** "NaskenAI/attendance" from a name, or from an address pasted from the browser. */
 export function parseRepository(text: string) {

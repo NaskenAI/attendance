@@ -3,7 +3,7 @@ import { createPublicKey, generateKeyPairSync, verify } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseRepository } from "@/lib/activity";
 import { checkSummary, summaryItems } from "@/lib/activity-summary";
-import { appToken, collectActivity, identify, isGitHubReady, startConnection } from "@/lib/github";
+import { appToken, collectActivity, identify, isGitHubReady, readPullRequests, startConnection } from "@/lib/github";
 
 const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const pem = privateKey.export({ type: "pkcs1", format: "pem" }).toString();
@@ -79,6 +79,26 @@ describe("collecting", () => {
     expect(reviews).toEqual([{ number: 4, title: "PR 4", state: "APPROVED", date: "2026-12-16T00:00:00Z", url: "https://github.com/NaskenAI/demo/pull/4" }]);
   });
 
+  it("adds pull requests they merged, and says when someone else merged theirs", async () => {
+    const merged = { mergedAt: "2026-12-16T00:00:00Z", closedAt: "2026-12-16T00:00:00Z", state: "MERGED" };
+    const { activity, details } = await collect({
+      pullRequests: page([
+        pull(1, { ...merged, mergedBy: { databaseId: 8 } }),
+        pull(2, { ...merged, mergedBy: { databaseId: 7 } }),
+        pull(3, { ...merged, author: { databaseId: 8 }, mergedBy: { databaseId: 7 } }),
+        pull(4, { ...merged, author: { databaseId: 8 }, mergedBy: { databaseId: 9 } }),
+        pull(5, { ...merged, author: { databaseId: 8 }, mergedBy: { databaseId: 7 }, mergedAt: "2026-12-01T00:00:00Z" }),
+      ]),
+    });
+    const [{ pulls, merges }] = activity.repositories;
+    expect(pulls.map(({ number, merged_by_other }) => [number, merged_by_other])).toEqual([[1, true], [2, undefined]]);
+    expect(merges).toEqual([{ number: 3, title: "PR 3", date: "2026-12-16T00:00:00Z", url: "https://github.com/NaskenAI/demo/pull/3" }]);
+    const { items, sources } = summaryItems(activity, details);
+    expect(items).toContainEqual(expect.objectContaining({ id: "NaskenAI/demo#1", merged_by: "someone else" }));
+    expect(items).toContainEqual({ id: "NaskenAI/demo#3", kind: "merged someone else's pull request", title: "PR 3" });
+    expect(sources.get("NaskenAI/demo#3")).toEqual({ label: "#3", url: merges![0].url });
+  });
+
   it("says what was left out", async () => {
     const many = Array.from({ length: 100 }, (_, index) => `${index}`);
     const branches = ["a", "b", "c", "d"].map((name) => branch(name, many.map((id) => commit(name + id, "2026-12-15T00:00:00Z")), name === "a"));
@@ -98,6 +118,53 @@ describe("collecting", () => {
       fakeGitHub((path) => path === "/graphql" ? { data: { repository: { refs: page([]) } }, errors: [{}] } : path === "/user/7" ? { id: 7 } : { token: "t", id: 9 });
       return collectActivity({ github_user_id: 7, repositories: ["a/b"], ...week }, signal());
     })).rejects.toThrow("could not be read");
+  });
+});
+
+describe("reading a repository's pull requests", () => {
+  const node = (number: number, values: object = {}) => ({
+    number, title: `PR ${number}`, url: `https://github.com/NaskenAI/demo/pull/${number}`, state: "OPEN", isDraft: false,
+    createdAt: "2026-12-01T00:00:00Z", mergedAt: null, closedAt: null, updatedAt: "2026-12-16T00:00:00Z", changedFiles: 2, additions: 5,
+    deletions: 1, author: { login: "octo", databaseId: 7 }, mergedBy: null, reviews: { nodes: [] }, ...values,
+  });
+  /** Answers with these pages, one after another. */
+  const read = async (pages: unknown[]) => {
+    const asked: { query: string; variables: object }[] = [];
+    fakeGitHub((path, init) => {
+      if (path.endsWith("/access_tokens")) return { token: "t" };
+      if (path === "/repos/NaskenAI/private/installation") return undefined;
+      if (path.endsWith("/installation")) return { id: 9 };
+      asked.push(JSON.parse(String(init.body)));
+      return pages[asked.length - 1];
+    });
+    return { asked, pulls: await readPullRequests(pages.length ? "NaskenAI/demo" : "NaskenAI/private", "2026-12-10T00:00:00Z", signal()) };
+  };
+  const answer = (nodes: unknown[], more = false) => ({ data: { repository: { pullRequests: page(nodes, more) } } });
+
+  it("stops at the first one that has not changed since", async () => {
+    const old = { updatedAt: "2026-12-09T00:00:00Z" };
+    const { pulls, asked } = await read([answer([node(3), node(2)], true), answer([node(1), node(9, old)], true), answer([])]);
+    expect(pulls?.map(({ number }) => number)).toEqual([3, 2, 1]);
+    expect(asked.map(({ variables }) => variables)).toEqual([
+      { owner: "NaskenAI", name: "demo" }, { owner: "NaskenAI", name: "demo", after: "next" },
+    ]);
+    // Details only.
+    for (const field of ["body", "patch", "files{", "diffHunk", "comments"]) expect(asked[0].query).not.toContain(field);
+  });
+
+  it("keeps deleted accounts and leaves out reviews that are still being written", async () => {
+    const review = (id: string, submittedAt: string | null) => ({ fullDatabaseId: id, state: "CHANGES_REQUESTED", submittedAt, author: null });
+    const { pulls } = await read([answer([node(1, { state: "MERGED", mergedAt: "2026-12-16T00:00:00Z", reviews: { nodes: [review("9007199254740993", "2026-12-15T00:00:00Z"), review("2", null)] } })])]);
+    expect(pulls).toMatchObject([{ state: "merged", merged_by_id: null, merged_by_login: "ghost" }]);
+    expect(pulls![0].reviews).toEqual([
+      // Longer than a JavaScript number can hold, so it stays text.
+      { id: "9007199254740993", reviewer_id: null, reviewer_login: "ghost", state: "changes_requested", submitted_at: "2026-12-15T00:00:00Z" },
+    ]);
+  });
+
+  it("says when the app has no access, and fails on half an answer", async () => {
+    expect((await read([])).pulls).toBeNull();
+    await expect(read([{ ...answer([node(1)]), errors: [{}] }])).rejects.toThrow("could not answer");
   });
 });
 
@@ -169,6 +236,6 @@ it("keeps the secret key in one file, used only where it has to be", () => {
   const using = (text: string) =>
     execFileSync("git", ["grep", "-l", "--untracked", text, "--", "app", "components", "lib", "proxy.ts"], { encoding: "utf8" }).trim().split("\n").sort();
   expect(using("SUPABASE_SECRET_KEY")).toEqual(["lib/privileged.ts"]);
-  expect(using("@/lib/privileged")).toEqual(["app/(employee)/my/github/callback/route.ts", "lib/collect-activity.ts", "lib/github.ts", "lib/inbound-email.ts", "lib/report-emails.ts", "lib/team-email.ts"]);
+  expect(using("@/lib/privileged")).toEqual(["app/(employee)/my/github/callback/route.ts", "lib/collect-activity.ts", "lib/github.ts", "lib/inbound-email.ts", "lib/report-emails.ts", "lib/review-requests.ts", "lib/sync-reviews.ts", "lib/team-email.ts"]);
   expect(using("createClient<Database>")).toEqual(["lib/privileged.ts"]);
 });

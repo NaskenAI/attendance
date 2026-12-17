@@ -1,0 +1,159 @@
+import { GitPullRequest } from "lucide-react";
+import type { Metadata } from "next";
+import { ButtonLink } from "@/components/button-link";
+import { ConnectFirst } from "@/components/connect-first";
+import { DataTable } from "@/components/data-table";
+import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
+import { PullLink } from "@/components/pull-link";
+import { Status, type StatusTone } from "@/components/status";
+import { SyncLine } from "@/components/sync-line";
+import { ToastFromAddress } from "@/components/toast-from-address";
+import { getMyGitHub } from "@/lib/activity-data";
+import { requireEmployee } from "@/lib/auth";
+import { formatDateTime } from "@/lib/dates";
+import { isGitHubReady } from "@/lib/github";
+import { getMyReviews, getSyncState } from "@/lib/review-data";
+import { formatWait, type MyReviews, type ReviewState } from "@/lib/reviews";
+import { startSync } from "@/lib/sync-reviews";
+
+export const metadata: Metadata = { title: "Reviews" };
+
+export default async function MyReviewsPage({ searchParams }: PageProps<"/my/reviews">) {
+  await requireEmployee();
+  const repositories = (await getMyGitHub())?.repositories ?? [];
+  const ready = isGitHubReady();
+  await startSync(repositories);
+  const [state, reviews, { sent }] = await Promise.all([getSyncState(repositories), getMyReviews(), searchParams]);
+  const { connected, waiting, requests, given, received, merged } = reviews;
+  const usable = ready && repositories.length > 0;
+
+  return (
+    <div className="space-y-8">
+      {sent === "1" && <ToastFromAddress message="Review request sent" />}
+      <PageHeader
+        title="Reviews"
+        description="Pull requests that wait for your review, and those you asked others to review. The review itself happens on GitHub."
+        actions={
+          usable && (
+            <ButtonLink href="/my/reviews/request" variant="default">
+              Request a review
+            </ButtonLink>
+          )
+        }
+      />
+      {!usable && (
+        <p className="text-muted-foreground">
+          {ready ? "Your project has no GitHub repositories yet. An admin can add them." : "GitHub isn't connected. An admin has to set it up for this app first."}
+        </p>
+      )}
+      {usable && !connected && <ConnectFirst why="Until then, your reviews can't be matched to you." />}
+      {usable && <SyncLine state={state} />}
+      <section className="space-y-3">
+        <h2 className="text-base font-medium">Waiting for me</h2>
+        {waiting.length > 0 ? (
+          <DataTable
+            caption="Waiting for my review"
+            columns={[{ label: "Pull request" }, { label: "Asked by" }, { label: "Waiting" }, { label: "Review", hideLabel: true }]}
+            rows={waiting.map((pull) => ({
+              key: pull.url,
+              cells: [
+                <PullLink key="pull" pull={pull} />,
+                pull.from,
+                formatWait(pull.since),
+                <ButtonLink key="review" href={pull.url} target="_blank" rel="noreferrer" aria-label={`Review ${pull.title} on GitHub`}>
+                  Review on GitHub
+                </ButtonLink>,
+              ],
+            }))}
+          />
+        ) : (
+          <EmptyState icon={GitPullRequest} text="Nobody is waiting for your review" />
+        )}
+      </section>
+      <section className="space-y-3">
+        <h2 className="text-base font-medium">My requests</h2>
+        {requests.length > 0 ? (
+          <MyRequests requests={requests} timeZone={reviews.timezone} />
+        ) : (
+          <EmptyState icon={GitPullRequest} text="You haven't asked anyone for a review yet" />
+        )}
+      </section>
+      {connected && state.updatedAt && (
+        <section className="space-y-2">
+          <h2 className="text-base font-medium">My last 30 days</h2>
+          <p>
+            You gave {given} {given === 1 ? "review" : "reviews"}, received {received}, and {merged} of your pull requests{" "}
+            {merged === 1 ? "was" : "were"} merged.
+          </p>
+        </section>
+      )}
+    </div>
+  );
+}
+
+const answers: Record<ReviewState, { label: string; tone: StatusTone }> = {
+  approved: { label: "approved", tone: "good" },
+  changes_requested: { label: "requested changes", tone: "warn" },
+  commented: { label: "commented", tone: "neutral" },
+  dismissed: { label: "review dismissed", tone: "neutral" },
+};
+
+function MyRequests({ requests, timeZone }: { requests: MyReviews["requests"]; timeZone: string }) {
+  return (
+    <DataTable
+      caption="Reviews I asked for"
+      columns={[{ label: "Pull request" }, { label: "Reviewers", wide: true }, { label: "Merged", wide: true }]}
+      rows={requests.map((pull) => ({
+        key: pull.url,
+        cells: [
+          <PullLink key="pull" pull={pull} />,
+          <ul key="reviewers" className="space-y-2">
+            {pull.reviewers.map((reviewer) => (
+              <li key={reviewer.name + reviewer.requested_at}>
+                <Answer reviewer={reviewer} open={pull.state === "open"} timeZone={timeZone} />
+              </li>
+            ))}
+          </ul>,
+          pull.merged_at ? (
+            <span key="merged">
+              By {pull.merged_by}
+              <span className="block text-xs text-muted-foreground">{formatDateTime(pull.merged_at, timeZone)}</span>
+            </span>
+          ) : pull.state === "closed" ? (
+            "Closed without merging"
+          ) : (
+            "Not yet"
+          ),
+        ],
+      }))}
+    />
+  );
+}
+
+type AnswerProps = { reviewer: MyReviews["requests"][number]["reviewers"][number]; open: boolean; timeZone: string };
+
+function Answer({ reviewer: { name, state, reviewed_at, requested_at, email_status }, open, timeZone }: AnswerProps) {
+  if (state && reviewed_at) {
+    const { label, tone } = answers[state];
+    return (
+      <>
+        <Status tone={tone}>
+          {name} {label}
+        </Status>
+        <span className="block pl-[15px] text-xs text-muted-foreground">{formatDateTime(reviewed_at, timeZone)}</span>
+      </>
+    );
+  }
+  const problem = email_status === "bounced";
+  return (
+    <>
+      <Status tone={problem ? "danger" : "neutral"}>
+        {name}: {problem ? "the email didn't arrive" : open ? "waiting" : "no review"}
+      </Status>
+      <span className="block pl-[15px] text-xs text-muted-foreground">
+        {open ? `Asked ${formatWait(requested_at)} ago` : `Asked ${formatDateTime(requested_at, timeZone)}`}
+      </span>
+    </>
+  );
+}

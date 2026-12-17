@@ -14,6 +14,7 @@ import { formatDay, formatTime, formatWeek, zoneName } from "@/lib/dates";
 import { getMyAccount, getMyAttendance } from "@/lib/my-account";
 import { getMyProject, getMyRegister, type MyProject } from "@/lib/project-home";
 import { asSentence, scheduleSentence } from "@/lib/schedule";
+import { isGitHubReady } from "@/lib/github";
 import { getTeamReports } from "@/lib/team-reports";
 import { getMyWeeks } from "@/lib/weekly-report-data";
 import { isWritable, type ReportWeek } from "@/lib/weekly-reports";
@@ -40,6 +41,7 @@ export async function MyProjectHome() {
         ]
           .filter(Boolean)
           .join(" ")}
+        actions={isGitHubReady() && <ButtonLink href="/my/reviews/request">Request a review</ButtonLink>}
       />
       <dl className="divide-y divide-row-line rounded-lg border bg-card md:grid md:grid-cols-3 md:divide-x md:divide-y-0">
         <Part label="Next meeting">

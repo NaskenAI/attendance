@@ -60,5 +60,6 @@ test("share reports with the team, and change email settings", async ({ page, co
   const job = (headers: Record<string, string> = {}) => request.get("/api/cron/emails", { headers, maxRedirects: 0 });
   expect((await job()).status()).toBe(401);
   const allowed = await job({ Authorization: "Bearer test-cron-secret" });
-  expect(await allowed.json()).toEqual({ status: "Email isn't set up" });
+  // The same job reads pull requests, which does not depend on email.
+  expect(await allowed.json()).toMatchObject({ status: "Email isn't set up", reviews: { failed: 0 } });
 });

@@ -5,19 +5,21 @@ import { useState } from "react";
 import { FieldFrame, SelectField } from "@/components/field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { periods, type Period, type PeriodChoice } from "@/lib/periods";
+import { periods } from "@/lib/periods";
 
 type Props = {
-  choice: PeriodChoice;
+  choice: { period: string; from?: string; to?: string };
+  /** The periods to choose from. "custom" asks for dates. */
+  options?: Record<string, string>;
   /** The page to open with the chosen period, and its other parameters. */
   path: string;
   keep?: Record<string, string>;
 };
 
 /** Opens a quick range as soon as it is chosen. Custom dates wait for "Show". */
-export function PeriodPicker({ choice, path, keep = {} }: Props) {
+export function PeriodPicker({ choice, options = periods, path, keep = {} }: Props) {
   const router = useRouter();
-  const [period, setPeriod] = useState<Period>(choice.period);
+  const [period, setPeriod] = useState(choice.period);
 
   return (
     <form action={path} className="flex flex-wrap items-end gap-3">
@@ -30,9 +32,8 @@ export function PeriodPicker({ choice, path, keep = {} }: Props) {
           name="period"
           label="Period"
           value={period}
-          options={Object.entries(periods).map(([value, label]) => ({ value, label }))}
-          onValueChange={(value) => {
-            const next = value as Period;
+          options={Object.entries(options).map(([value, label]) => ({ value, label }))}
+          onValueChange={(next) => {
             setPeriod(next);
             if (next !== "custom") router.push(`${path}?${new URLSearchParams({ ...keep, period: next })}`);
           }}

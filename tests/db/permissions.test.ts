@@ -72,6 +72,10 @@ const tables: Record<string, Partial<Record<"select" | "insert" | "update" | "de
     select: [[...viewers, "employeeA"], "select 1 from weekly_reports where id = :report"],
   },
   report_activity: { select: [[...viewers, "employeeA"], "select 1 from report_activity where report_id = :report"] },
+  repository_syncs: { select: [[...managers, "employeeA"], "select 1 from repository_syncs where repo = 'example/demo'"] },
+  pull_requests: { select: [[...managers, "employeeA"], "select 1 from pull_requests where id = :pull"] },
+  pr_reviews: { select: [managers, "select 1 from pr_reviews where pull_request_id = :pull"] },
+  review_requests: { select: [managers, "select 1 from review_requests where pull_request_id = :pull"] },
   email_conversations: { select: [managers, "select 1 from email_conversations where project_id = :project"] },
   emails: { select: [managers, "select 1 from emails where conversation_id = :conversation"] },
   email_recipients: { select: [managers, "select 1 from email_recipients where employee_id = :employee"] },
@@ -102,11 +106,14 @@ const functions: Record<string, Check | Check[]> = {
   my_github: [employee, "select my_github() is not null as ok"],
   my_project: [employee, "select my_project() is not null as ok"],
   my_register: [employee, "select my_register() is not null as ok"],
+  my_review_options: [employee, "select my_review_options() is not null as ok"],
+  my_reviews: [employee, "select my_reviews() is not null as ok"],
   my_report_weeks: [employee, "select jsonb_array_length(to_jsonb(array(select w from my_report_weeks() w))) > 0 as ok"],
   project_conversations: [managers, "select jsonb_array_length(project_conversations(:project)) > 0 as ok"],
   project_file_list: [[...viewers, "employeeA"], "select 1 from project_file_list(:project)"],
   project_meetings: [viewers, "select jsonb_array_length(project_meetings(:project)) > 0 as ok"],
   project_register: [viewers, "select project_register(:project) is not null as ok"],
+  project_reviews: [managers, "select project_reviews(:project, '30-days') is not null as ok"],
   projects_overview: [viewers, "select jsonb_array_length(projects_overview(false, :project) -> 'projects') > 0 as ok"],
   projects_to_join: [pending, "select 1 from projects_to_join()"],
   reject_employee_request: [managers, "select reject_employee_request(:pending)"],
@@ -167,6 +174,17 @@ beforeAll(async () => {
   ids.report = await addReport(ids.employee);
   ids.otherReport = await addReport(ids.other);
   await sql("insert into public.project_repositories (project_id, full_name) values ($1, 'example/demo')", [ids.project]);
+  // Between two people who are not the employee, so the employee must not see the review or the request.
+  await sql("insert into public.repository_syncs (repo) values ('example/demo') on conflict do nothing");
+  await sql("delete from public.pull_requests where repo = 'example/demo'");
+  ids.pull = await one(
+    `insert into public.pull_requests (repo, number, title, url, author_id, author_login, state, draft, created_at, files_changed, additions, deletions, updated_at)
+     values ('example/demo', 1, 'Change', 'https://github.com/example/demo/pull/1', $1, 'octo-other', 'open', false, now(), 1, 1, 1, now())`,
+    [1],
+  );
+  await sql("insert into public.pr_reviews (pull_request_id, github_review_id, reviewer_id, reviewer_login, state, submitted_at) values ($1, $2, 2, 'x', 'approved', now())", [ids.pull, Date.now()]);
+  const third = await addEmployeeRow(ids.project, "Third A");
+  await sql("insert into public.review_requests (project_id, pull_request_id, requester_id, reviewer_id) values ($1, $2, $3, $4)", [ids.project, ids.pull, ids.other, third]);
   await sql("insert into public.github_accounts (employee_id, github_user_id, login) values ($1, $2, 'octo-a')", [ids.employee, Date.now()]);
   await sql("insert into public.report_activity (report_id, status) values ($1, 'failed')", [ids.report]);
   await sql("insert into public.email_log (key, kind, project_id, week_start, recipient, profile_id) values ($1, 'digest', $2, '2026-11-30', 'x@example.com', $3)", [

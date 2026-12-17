@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CollectButton, Collecting } from "@/components/collect-activity";
-import { isEmpty, MAX_RETRIES, stateName, type Activity, type RepositoryActivity, type Summary } from "@/lib/activity";
+import { activityCount, isEmpty, MAX_RETRIES, stateName, type Activity, type RepositoryActivity, type Summary } from "@/lib/activity";
 import { getReportActivity } from "@/lib/activity-data";
 import { formatDateTime } from "@/lib/dates";
 
@@ -127,18 +127,19 @@ function ActivityList({ activity, timeZone }: { activity: Activity; timeZone: st
 
 type RepositoryProps = { repository: RepositoryActivity; timeZone: string };
 
-function Repository({ repository: { name, commits, pulls, reviews }, timeZone }: RepositoryProps) {
-  if (commits.length + pulls.length + reviews.length === 0) return null;
+function Repository({ repository, timeZone }: RepositoryProps) {
+  const { name, commits, pulls, reviews, merges = [] } = repository;
+  if (activityCount(repository) === 0) return null;
   return (
     <div className="space-y-2">
       <h3 className="font-medium break-words">{name}</h3>
       {pulls.length > 0 && (
         <List title="Pull requests">
-          {pulls.map(({ number, title, state, events, url }) => (
+          {pulls.map(({ number, title, state, events, url, merged_by_other }) => (
             <li key={number}>
               <GitHubLink href={url}>#{number}</GitHubLink> {title}{" "}
               <span className="text-xs text-muted-foreground">
-                ({events.join(" and ")} this week, {stateName(state)} when collected)
+                ({events.join(" and ")} this week{merged_by_other && ", merged by someone else"}, {stateName(state)} when collected)
               </span>
             </li>
           ))}
@@ -164,6 +165,16 @@ function Repository({ repository: { name, commits, pulls, reviews }, timeZone }:
               <span className="text-xs text-muted-foreground">
                 ({stateName(state)}, {formatDateTime(date, timeZone)})
               </span>
+            </li>
+          ))}
+        </List>
+      )}
+      {merges.length > 0 && (
+        <List title="Merged for someone else">
+          {merges.map(({ number, title, date, url }) => (
+            <li key={number}>
+              <GitHubLink href={url}>#{number}</GitHubLink> {title}{" "}
+              <span className="text-xs text-muted-foreground">({formatDateTime(date, timeZone)})</span>
             </li>
           ))}
         </List>

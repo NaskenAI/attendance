@@ -76,6 +76,7 @@ beforeEach(async () => {
   stored = {};
   // Today's count starts again for each test.
   await sql("delete from public.email_conversations");
+  await sql("delete from public.review_requests");
   await sql("delete from public.email_log");
   await sql("update public.profiles set request_notified_at = null where request_notified_at is not null");
   projectId = await addProjectRow("Team project");

@@ -9,7 +9,10 @@ import { getEmployeeReport, getReport } from "@/lib/report-data";
 import { getReportGrid } from "@/lib/weekly-report-data";
 import { weeklyReportsTable } from "@/lib/weekly-reports";
 import { describePeriod, reportTables, type ReportKind, type Table } from "@/lib/report-tables";
+import { getProjectReviews } from "@/lib/review-data";
+import { parseReviewPeriod, reviewReport, reviewTables, type ReviewTable } from "@/lib/reviews";
 
+const isReviews = (kind: string): kind is ReviewTable => Object.hasOwn(reviewTables, kind);
 const isReport = (kind: string): kind is ReportKind => Object.hasOwn(reportTables, kind);
 
 async function loadTable(params: Record<string, string>): Promise<{ table: Table; name: string }> {
@@ -22,6 +25,16 @@ async function loadTable(params: Record<string, string>): Promise<{ table: Table
     return {
       table: weeklyReportsTable(grid, !project),
       name: `${project?.name ?? "All projects"} weekly reports ${period.replace("All meetings", "All weeks")}`,
+    };
+  }
+  if (isReviews(kind)) {
+    const project = await getProject(params.project);
+    const choice = parseReviewPeriod(params);
+    // The database answers only someone who manages the project.
+    const data = await getProjectReviews(project.id, choice);
+    return {
+      table: reviewTables[kind](reviewReport(data)),
+      name: `${project.name} ${kind === "reviews" ? "reviews" : "who reviewed whom"} ${describePeriod(choice.period, { ...data, project })}`,
     };
   }
   if (!isReport(kind)) notFound();

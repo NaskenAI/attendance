@@ -171,7 +171,8 @@ export async function identify(code: string, verifier: string, redirectUri: stri
 // What a person did in a week ----------------------------------------------------
 
 const PAGES = 4;
-const LIMITS = { commits: 300, pulls: 100, reviews: 100 };
+const LIMITS = { commits: 300, pulls: 100, reviews: 100, merges: 100 };
+const kindNames = { commits: "commits", pulls: "pull requests", reviews: "reviews", merges: "merged pull requests" };
 
 // Sizes only: nothing here returns code.
 const query = `query($owner:String!,$name:String!,$from:GitTimestamp!,$until:GitTimestamp!,$person:ID!,$login:String!,
@@ -187,6 +188,7 @@ const query = `query($owner:String!,$name:String!,$from:GitTimestamp!,$until:Git
       pageInfo{hasNextPage endCursor}
       nodes{number title state updatedAt createdAt mergedAt closedAt bodyText author{...on User{databaseId}}
         files(first:30){nodes{path additions deletions}}
+        mergedBy{...on User{databaseId}}
         reviews(first:20,author:$login){nodes{state submittedAt author{...on User{databaseId}}}}}}}}`;
 
 type Page<T> = { pageInfo: { hasNextPage: boolean; endCursor: string }; nodes: T[] };
@@ -208,6 +210,7 @@ type PullNode = {
   closedAt: string | null;
   bodyText: string;
   author: { databaseId?: number } | null;
+  mergedBy: { databaseId?: number } | null;
   files: { nodes: { path: string; additions: number; deletions: number }[] } | null;
   reviews: { nodes: { state: string; submittedAt: string | null; author: { databaseId?: number } | null }[] } | null;
 };
@@ -231,7 +234,7 @@ async function readRepository(name: string, token: string, person: Person, week:
   const [owner, repository] = name.split("/");
   const [start, end] = [Date.parse(week.from), Date.parse(week.until)];
   const during = (time: string | null) => time !== null && Date.parse(time) >= start && Date.parse(time) < end;
-  const found: RepositoryActivity = { name, readable: true, commits: [], pulls: [], reviews: [] };
+  const found: RepositoryActivity = { name, readable: true, commits: [], pulls: [], reviews: [], merges: [] };
   const commits = new Map<string, RepositoryActivity["commits"][number]>();
   const details: SummaryDetails = new Map();
   const cut = new Set<string>();
@@ -290,12 +293,16 @@ async function readRepository(name: string, token: string, person: Person, week:
           !pull.mergedAt && during(pull.closedAt) && "closed",
         ].filter((event) => event !== false);
         if (events.length === 0) continue;
-        found.pulls.push({ ...base, state: pull.state, events });
+        const byOther = during(pull.mergedAt) && pull.mergedBy && pull.mergedBy.databaseId !== person.id;
+        found.pulls.push({ ...base, state: pull.state, events, ...(byOther && { merged_by_other: true }) });
         details.set(base.url, {
           text: pull.bodyText,
           files: (pull.files?.nodes ?? []).map((file) => `${file.path} +${file.additions} -${file.deletions}`),
         });
         continue;
+      }
+      if (pull.mergedBy?.databaseId === person.id && during(pull.mergedAt)) {
+        found.merges!.push({ ...base, date: pull.mergedAt! });
       }
       for (const review of pull.reviews?.nodes ?? []) {
         if (review.author?.databaseId !== person.id || !during(review.submittedAt)) continue;
@@ -354,14 +361,105 @@ export async function collectActivity(
     const commits = result.found.commits.filter(({ id }) => !seen.has(id) && seen.add(id));
     const lists = { ...result.found, commits };
     activity.cut.push(...result.cut);
-    for (const kind of ["commits", "pulls", "reviews"] as const) {
-      const dropped = lists[kind].length - left[kind];
-      if (dropped > 0) activity.cut.push(`${name}: ${dropped} more ${kind === "pulls" ? "pull requests" : kind} not listed`);
-      (lists[kind] as unknown[]) = lists[kind].slice(0, left[kind]);
-      left[kind] -= lists[kind].length;
+    for (const kind of ["commits", "pulls", "reviews", "merges"] as const) {
+      const list = lists[kind] ?? [];
+      const dropped = list.length - left[kind];
+      if (dropped > 0) activity.cut.push(`${name}: ${dropped} more ${kindNames[kind]} not listed`);
+      (lists[kind] as unknown[]) = list.slice(0, left[kind]);
+      left[kind] -= Math.min(list.length, left[kind]);
     }
     activity.repositories.push(lists);
     for (const [key, value] of result.details) details.set(key, value);
   }
   return { login: person.login, activity, details };
+}
+
+// A repository's pull requests and reviews -------------------------------------------
+
+// Titles, sizes, people and times: nothing here returns code or what a review says.
+const pullsQuery = `query($owner:String!,$name:String!,$after:String){
+  repository(owner:$owner,name:$name){
+    pullRequests(first:50,after:$after,orderBy:{field:UPDATED_AT,direction:DESC}){
+      pageInfo{hasNextPage endCursor}
+      nodes{number title url state isDraft createdAt mergedAt closedAt updatedAt changedFiles additions deletions
+        author{login ...on User{databaseId} ...on Bot{databaseId}}
+        mergedBy{login ...on User{databaseId} ...on Bot{databaseId}}
+        reviews(last:100){nodes{fullDatabaseId state submittedAt author{login ...on User{databaseId} ...on Bot{databaseId}}}}}}}}`;
+
+/** Null when the account was deleted. */
+type Actor = { login: string; databaseId?: number } | null;
+type SyncNode = {
+  number: number;
+  title: string;
+  url: string;
+  state: string;
+  isDraft: boolean;
+  createdAt: string;
+  mergedAt: string | null;
+  closedAt: string | null;
+  updatedAt: string;
+  changedFiles: number;
+  additions: number;
+  deletions: number;
+  author: Actor;
+  mergedBy: Actor;
+  reviews: { nodes: { fullDatabaseId: string; state: string; submittedAt: string | null; author: Actor }[] } | null;
+};
+
+const loginOf = (actor: Actor) => actor?.login ?? "ghost";
+
+/** The columns of public.pull_requests, each with its reviews. */
+const asRow = (pull: SyncNode) => ({
+  number: pull.number,
+  title: pull.title,
+  url: pull.url,
+  author_id: pull.author?.databaseId ?? null,
+  author_login: loginOf(pull.author),
+  state: pull.state.toLowerCase(),
+  draft: pull.isDraft,
+  created_at: pull.createdAt,
+  merged_at: pull.mergedAt,
+  merged_by_id: pull.mergedBy?.databaseId ?? null,
+  merged_by_login: pull.mergedAt ? loginOf(pull.mergedBy) : null,
+  closed_at: pull.closedAt,
+  files_changed: pull.changedFiles,
+  additions: pull.additions,
+  deletions: pull.deletions,
+  updated_at: pull.updatedAt,
+  reviews: (pull.reviews?.nodes ?? [])
+    // One that is still being written has no time yet.
+    .filter(({ submittedAt }) => submittedAt !== null)
+    .map(({ fullDatabaseId, state, submittedAt, author }) => ({
+      id: fullDatabaseId,
+      reviewer_id: author?.databaseId ?? null,
+      reviewer_login: loginOf(author),
+      state: state.toLowerCase(),
+      submitted_at: submittedAt!,
+    })),
+});
+export type SyncedPull = ReturnType<typeof asRow>;
+
+/** Pull requests that changed since then, or null when the app has no access to the repository. */
+export async function readPullRequests(name: string, since: string, signal: AbortSignal) {
+  const installation = await installationOf(name, signal);
+  if (!installation) return null;
+  const token = await installationTokens(signal)(installation);
+  const [owner, repository] = name.split("/");
+  const start = Date.parse(since);
+  const pulls: SyncedPull[] = [];
+  let after: string | undefined;
+  for (;;) {
+    const answer = await call<{ data?: { repository: { pullRequests: Page<SyncNode> } | null }; errors?: unknown[] }>("/graphql", token, {
+      method: "POST",
+      signal,
+      body: JSON.stringify({ query: pullsQuery, variables: { owner, name: repository, after } }),
+    });
+    const page = answer.data?.repository?.pullRequests;
+    if (!page || answer.errors?.length) throw new Error("GitHub could not answer the query");
+    const changed = page.nodes.filter(({ updatedAt }) => Date.parse(updatedAt) >= start);
+    pulls.push(...changed.map(asRow));
+    // Newest change first, so after an older one there is nothing left to read.
+    if (changed.length < page.nodes.length || !page.pageInfo.hasNextPage) return pulls;
+    after = page.pageInfo.endCursor;
+  }
 }

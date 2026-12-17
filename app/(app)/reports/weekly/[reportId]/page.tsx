@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { GitHubActivity } from "@/components/github-activity";
 import { ReportTextView } from "@/components/report-text";
 import { WeekChip } from "@/components/week-chip";
 import { requireAdmin } from "@/lib/auth";
@@ -44,6 +45,7 @@ export default async function WeeklyReportPage({ params }: PageProps<"/reports/w
       </div>
       {reopened && <p>The employee is changing this report. What is below may not be finished.</p>}
       <ReportTextView report={report} />
+      {!reopened && <GitHubActivity reportId={report.id} employeeId={report.employee_id} viewer="admin" />}
       {!reopened && <ReopenForm id={report.id} />}
     </div>
   );

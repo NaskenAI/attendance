@@ -9,7 +9,7 @@ import {
   sql,
 } from "../helpers/supabase";
 
-const tables = ["projects", "project_schedules", "employees", "meetings", "attendance", "employee_requests", "weekly_reports"] as const;
+const tables = ["projects", "project_schedules", "employees", "meetings", "attendance", "employee_requests", "weekly_reports", "project_repositories", "github_accounts", "report_activity"] as const;
 const code = uniqueCode();
 
 let superAdminId: string;

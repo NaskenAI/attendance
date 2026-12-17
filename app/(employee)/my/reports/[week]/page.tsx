@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { GitHubActivity } from "@/components/github-activity";
 import { ReportTextView } from "@/components/report-text";
 import { WeekChip } from "@/components/week-chip";
 import { requireEmployee } from "@/lib/auth";
@@ -55,6 +56,7 @@ export default async function MyReportPage({ params }: PageProps<"/my/reports/[w
               something is wrong, ask an admin to reopen it.
             </p>
             <ReportTextView report={report} />
+            <GitHubActivity reportId={report.id} employeeId={report.employee_id} viewer="employee" />
           </>
         )
       )}

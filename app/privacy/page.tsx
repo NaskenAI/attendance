@@ -23,13 +23,20 @@ export default function PrivacyPage() {
           <strong>Weekly reports:</strong> what employees write about their week, and when they submit it.
         </li>
         <li>
+          <strong>GitHub activity, if an employee connects GitHub:</strong> their GitHub username and account number.
+          When they submit a weekly report, the app also saves a list of what they did that week in their
+          project&apos;s repositories: the first line, branch, date and id of each commit, the number, title and state
+          of pull requests they opened, merged or closed, and reviews they gave. It never saves code.
+        </li>
+        <li>
           <strong>People who sign in:</strong> name and email from Google, plus the organisation and reason they enter
           when asking for admin access. Employees asking to be added enter their name, project and, if they want, their
           employee ID. If an admin rejects a request, the reason is kept with it.
         </li>
         <li>
           <strong>Activity log:</strong> who approved admins or employees, or changed employees, meetings or attendance,
-          and who submitted or reopened a weekly report. Report text is not copied there.
+          and who submitted or reopened a weekly report. Report text is not copied there. It also records when a GitHub
+          account is connected or disconnected, with its username.
         </li>
       </ul>
 
@@ -43,13 +50,13 @@ export default function PrivacyPage() {
       <ul>
         <li>
           Approved admins can see every project, its employees, meetings, notes, attendance and submitted weekly
-          reports. They can see that a draft exists, but not what it says.
+          reports with their GitHub activity. They can see that a draft exists, but not what it says.
         </li>
         <li>Approved admins can also see requests from people asking to be added as employees.</li>
         <li>The super admin can also see requests for admin access and the activity log.</li>
         <li>
           Employees can sign in and see only their own record: name, employee ID, email, start date, project name, and
-          the meetings they attended and missed, and their own weekly reports. They can change their own name. They
+          the meetings they attended and missed, and their own weekly reports and GitHub activity. They can change their own name. They
           cannot see other employees, meeting notes, or notes an admin wrote about them.
         </li>
         <li>
@@ -67,7 +74,22 @@ export default function PrivacyPage() {
           " When someone new asks for access, their name and email are sent to the super admin by email through Resend."}
       </p>
 
+      <h2>AI summaries of GitHub activity</h2>
+      <p>
+        {process.env.ANTHROPIC_API_KEY
+          ? "A short summary is added above the GitHub list. "
+          : "Summaries are turned off now. If they are turned on, a short summary is added above the GitHub list. "}
+        It is written by an AI model run by Anthropic, a company outside this organisation. Anthropic is sent commit
+        messages, pull request titles and descriptions, and the names and sizes of changed files. It is not sent code,
+        weekly report text or the person&apos;s username, though people sometimes write names in commit messages. The
+        summary describes the work and is not used to score or compare people.
+      </p>
+
       <h2>Removing data</h2>
+      <p>
+        GitHub activity and its summary are kept for as long as the weekly report. Employees can disconnect GitHub at any
+        time. That stops new activity being collected, and what is already saved with a report stays.
+      </p>
       <p>
         Archived employees stay in past reports. When an employee is permanently deleted, their details, attendance and
         weekly reports are removed, and their personal details are taken out of the activity log. If discussion notes

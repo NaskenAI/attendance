@@ -6,6 +6,7 @@ import { getProject, getSchedule } from "@/lib/projects";
 import { timeZoneNames } from "@/lib/timezones";
 import { setProjectArchived } from "../actions";
 import { ProjectForm } from "../project-form";
+import { Repositories } from "./repositories";
 
 export const metadata: Metadata = { title: "Edit project" };
 
@@ -36,6 +37,7 @@ export default async function EditProjectPage({ params }: PageProps<"/projects/[
           start_time: schedule.start_time?.slice(0, 5) ?? "",
         }}
       />
+      <Repositories projectId={item.id} />
       <section className="max-w-xl space-y-3 border-t border-line pt-5">
         <h2 className="text-lg font-semibold">{item.archived ? "This project is archived" : "Archive this project"}</h2>
         <p className="text-muted">

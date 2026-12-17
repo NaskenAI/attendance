@@ -83,6 +83,8 @@ export default async function AuditPage({ searchParams }: PageProps<"/admins/aud
     if (entry.entity === "profile") return emails.get(entry.entity_id) ?? "Deleted account";
     if (entry.entity === "meeting") return names.get(entry.entity_id) ?? "Deleted meeting";
     const recorded = asObject(entry.after)?.full_name ?? asObject(entry.before)?.full_name;
+    // The project itself is shown beside it.
+    if (entry.entity === "project") return String(recorded);
     return names.get(entry.entity_id) ?? (recorded ? String(recorded) : "Deleted employee");
   };
   const older = new URLSearchParams(

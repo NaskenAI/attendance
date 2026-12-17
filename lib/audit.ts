@@ -90,9 +90,9 @@ export function describeChanges(action: string, beforeJson: Json, afterJson: Jso
       .filter(([key]) => before[key] !== after[key])
       .map(([key, label]) => `${label}: ${show(before[key])} → ${show(after[key])}`);
   }
-  if (action.startsWith("github.") || action.startsWith("repository.")) {
+  if (action.startsWith("github.")) {
     const details = after ?? before;
-    return details ? [show(details.login ?? details.full_name)] : [];
+    return details ? [`GitHub username: ${show(details.login)}`] : [];
   }
   if (action.startsWith("report.") && after) {
     return [`Week of ${formatWeek(String(after.week_start))}${after.late ? ", late" : ""}`];

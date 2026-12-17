@@ -26,14 +26,14 @@ export default async function ProjectAccessPage() {
     <>
       <PageHeader
         title="Project access"
-        crumbs={[{ href: "/admins", label: "Admins" }]}
-        description="Admins see only the projects you give them. View is read only. Manage lets them change everything except access and archiving. A tech lead is an employee, so they can have only the project they are on. Choose them on its People tab."
+        crumbs={[{ href: "/managers", label: "Managers" }]}
+        description="Managers see only the projects you give them. View is read only. Edit lets them change everything except access and archiving. A tech lead is an employee, so they can have only the project they are on. Choose them on its People tab."
       />
       <AdminTabs current="access" />
       {projects.data.length === 0 ? (
         <NoProjects role={role} />
       ) : people.length === 0 ? (
-        <EmptyState icon={ShieldCheck} text="No admins yet. Approve a request first." />
+        <EmptyState icon={ShieldCheck} text="No managers yet. Approve a request first." />
       ) : (
         <DataTable
           caption="Project access"

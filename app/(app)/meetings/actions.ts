@@ -124,7 +124,7 @@ export async function editMeeting(
     return { errors: { start_time: ["This project already has a meeting at that date and time"] } };
   }
   // For a tech lead: a day before they joined would remove their own absence.
-  if (error?.code === "42501") return { message: "Only an admin can move a meeting you were expected at to a day before you joined." };
+  if (error?.code === "42501") return { message: "Only a manager can move a meeting you were expected at to a day before you joined." };
   if (error || data.length === 0) return { message: "The meeting was not saved. Check your connection and try again." };
   revalidatePath("/", "layout");
   return { saved: "Meeting saved" };

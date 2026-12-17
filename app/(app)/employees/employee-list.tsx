@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AccessSelect } from "@/app/(app)/admins/access-select";
+import { AccessSelect } from "@/app/(app)/managers/access-select";
 import { DataTable, RowLink, type Column } from "@/components/data-table";
 import { FieldFrame } from "@/components/field";
 import { Person } from "@/components/person";

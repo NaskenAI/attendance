@@ -34,7 +34,7 @@ it("emails the super admin once for each pending user", async () => {
   expect(emails).toHaveLength(1);
   expect(emails[0].to).toBe(SUPER_ADMIN_EMAIL);
   expect(emails[0].text).toContain("Test Person (pending-");
-  expect(emails[0].text).toContain("https://attendance.example.com/admins");
+  expect(emails[0].text).toContain("https://attendance.example.com/managers");
 });
 
 it("sends nothing for other roles or when it is switched off", async () => {

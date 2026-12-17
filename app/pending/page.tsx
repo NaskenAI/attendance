@@ -36,7 +36,7 @@ export default async function PendingPage({ searchParams }: PageProps<"/pending"
     return (
       <Page title="Request sent, waiting for approval">
         <p className="break-words text-muted-foreground">
-          You are signed in as {email}. An admin will check these details before you can see your attendance.
+          You are signed in as {email}. A manager will check these details before you can see your attendance.
         </p>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 [&_dd]:min-w-0 [&_dd]:break-words [&_dt]:text-muted-foreground">
           <dt>Name</dt>
@@ -55,11 +55,11 @@ export default async function PendingPage({ searchParams }: PageProps<"/pending"
     return (
       <Page title="I'm an employee">
         <p className="break-words text-muted-foreground">
-          Your email, {email}, comes from Google and is sent with this request. An admin checks it before you can see your
+          Your email, {email}, comes from Google and is sent with this request. A manager checks it before you can see your
           attendance.
         </p>
         {projects.data.length === 0 ? (
-          <p>There are no active projects to join. Ask an admin to add one.</p>
+          <p>There are no active projects to join. Ask a manager to add one.</p>
         ) : (
           <EmployeeRequestForm
             projects={projects.data}
@@ -70,7 +70,7 @@ export default async function PendingPage({ searchParams }: PageProps<"/pending"
             }}
           />
         )}
-        <OtherChoice as="admin">Request admin access instead</OtherChoice>
+        <OtherChoice as="admin">Request manager access instead</OtherChoice>
       </Page>
     );
   }
@@ -78,7 +78,7 @@ export default async function PendingPage({ searchParams }: PageProps<"/pending"
     return (
       <Page title="Request received, waiting for approval">
         <p className="break-words text-muted-foreground">
-          You are signed in as {email}. You can use the app once the administrator approves you. Tell them who you are:
+          You are signed in as {email}. You can use the app once the owner approves you. Tell them who you are:
         </p>
         <RequestForm
           initial={{
@@ -112,7 +112,7 @@ export default async function PendingPage({ searchParams }: PageProps<"/pending"
         </li>
         <li className="space-y-1">
           <ButtonLink href="/pending?as=admin" className="w-full">
-            Request admin access
+            Request manager access
           </ButtonLink>
           <p className="text-xs text-muted-foreground">Take attendance and manage projects.</p>
         </li>

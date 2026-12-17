@@ -4,12 +4,12 @@ import type { Json } from "@/lib/database.types";
 import { formatDay, formatWeek, meetingName } from "@/lib/dates";
 
 export const auditActions = {
-  "admin.approved": "Approved admin",
+  "admin.approved": "Approved manager",
   "admin.rejected": "Rejected request",
-  "admin.revoked": "Revoked admin",
-  "admin.restored": "Restored admin",
-  "admin.made_employee": "Made admin an employee",
-  "employee.made_admin": "Made employee an admin",
+  "admin.revoked": "Revoked manager",
+  "admin.restored": "Restored manager",
+  "admin.made_employee": "Made manager an employee",
+  "employee.made_admin": "Made employee a manager",
   "access.granted": "Gave project access",
   "access.changed": "Changed project access",
   "access.removed": "Removed project access",

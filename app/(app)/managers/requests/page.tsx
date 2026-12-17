@@ -44,7 +44,7 @@ export default async function EmployeeRequestsPage() {
   return (
     <>
       <PageHeader
-        title={profile.role === "super_admin" ? "Admins" : "Employee requests"}
+        title={profile.role === "super_admin" ? "Managers" : "Employee requests"}
         description="People who signed in and said they are employees. Once approved, they see only their own attendance and reports."
       />
       {profile.role === "super_admin" && <AdminTabs current="requests" />}

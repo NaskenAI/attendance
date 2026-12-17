@@ -30,7 +30,7 @@ export default async function EmailSettingsPage() {
         <p className="text-xs text-muted-foreground">
           {isAdmin
             ? "The digest comes once a week for each project, after its reports are due. Reminders to employees are set for each project, in its settings."
-            : "The digest comes once a week if your project shares reports with the team. Reminders before a report is due are set by an admin for the whole project."}
+            : "The digest comes once a week if your project shares reports with the team. Reminders before a report is due are set by a manager for the whole project."}
         </p>
         {isAdmin && <Problems />}
       </div>

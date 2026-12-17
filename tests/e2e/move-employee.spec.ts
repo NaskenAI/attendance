@@ -17,7 +17,7 @@ async function setUp() {
   return { from, to, fromId, toId, employeeId, person };
 }
 
-test("an admin with both projects moves someone, who carries on signed in", async ({ page, context, browser }) => {
+test("a manager with both projects moves someone, who carries on signed in", async ({ page, context, browser }) => {
   const { from, to, fromId, toId, employeeId, person } = await setUp();
   await tick(await addMeetingRow(fromId, addDays(today, -3)), employeeId);
   await addMeetingRow(toId, addDays(today, -3));

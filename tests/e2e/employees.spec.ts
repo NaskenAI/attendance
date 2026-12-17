@@ -177,7 +177,7 @@ test("add, edit, archive, restore and permanently delete an employee", async ({ 
 
   // The super admin sees the history, filters it, then deletes the employee.
   await signInAs(context, superAdminId);
-  await page.goto("/admins");
+  await page.goto("/managers");
   await page.getByRole("link", { name: "Audit log" }).click();
   const [{ email: adminEmail }] = await sql("select email from public.profiles where id = $1", [adminId]);
   await choose(page, "Who", adminEmail);
@@ -202,7 +202,7 @@ test("add, edit, archive, restore and permanently delete an employee", async ({ 
   await page.goto(employeeUrl);
   await expect(page.getByRole("heading", { name: "Not found" })).toBeVisible();
 
-  await page.goto(`/admins/audit?actor=${adminId}`);
+  await page.goto(`/managers/audit?actor=${adminId}`);
   await expect(entries).toHaveCount(4);
   await expect(page.getByText(employeeName)).toHaveCount(0);
   await expect(entries.first()).toContainText("Restored employee: Deleted employee");
@@ -217,7 +217,7 @@ test("the audit log pages through older entries", async ({ page, context }) => {
     [adminId],
   );
   await signInAs(context, superAdminId);
-  await page.goto(`/admins/audit?actor=${adminId}`);
+  await page.goto(`/managers/audit?actor=${adminId}`);
   const entries = page.getByRole("table", { name: "Audit log" }).getByRole("rowheader");
   await expect(entries).toHaveCount(50);
   await page.getByRole("link", { name: "Older entries" }).click();

@@ -15,7 +15,7 @@ export default async function NotApprovedPage() {
       {viewer.profile ? (
         <p className="break-words text-muted-foreground">
           {viewer.profile.email} does not have access to this app. If you think this is a mistake, contact the
-          administrator.
+          owner.
         </p>
       ) : (
         <p className="text-muted-foreground">

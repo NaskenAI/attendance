@@ -21,7 +21,7 @@ async function addReport(employeeId: string) {
   return id;
 }
 
-test("the super admin turns an admin into an employee and back", async ({ page, context }) => {
+test("the owner turns a manager into an employee and back", async ({ page, context }) => {
   await sql("update public.projects set archived = true where not archived");
   const name = `Survey ${Date.now()}`;
   const projectId = await addProjectRow(name);
@@ -31,11 +31,11 @@ test("the super admin turns an admin into an employee and back", async ({ page, 
   const [{ email }] = await sql<{ email: string }>("select email from public.profiles where id = $1", [admin]);
 
   await signInAs(context, await ensureSuperAdmin());
-  await page.goto("/admins?tab=current");
+  await page.goto("/managers?tab=current");
   const row = page.getByRole("row").filter({ hasText: email });
   await row.getByRole("button", { name: "Make employee" }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText(`${email} stops being an admin straight away. They lose Manage on ${name}.`);
+  await expect(dialog).toContainText(`${email} stops being a manager straight away. They lose Edit on ${name}.`);
   await dialog.getByRole("button", { name: "Make employee" }).click();
   await expect(dialog.getByText("Choose a project", { exact: true }).last()).toBeVisible();
   expect(await roleOf(admin)).toBe("admin");
@@ -51,10 +51,10 @@ test("the super admin turns an admin into an employee and back", async ({ page, 
 
   await page.goto(`/projects/${projectId}/people`);
   await page.getByRole("link", { name: "Kiran Example" }).click();
-  await page.getByRole("button", { name: "Make admin" }).click();
+  await page.getByRole("button", { name: "Make manager" }).click();
   const confirm = page.getByRole("alertdialog");
   await expect(confirm).toContainText("Their employee record is archived, so their attendance and reports are kept.");
-  await confirm.getByRole("button", { name: "Make admin" }).click();
+  await confirm.getByRole("button", { name: "Make manager" }).click();
   await expect(page.getByRole("heading", { name: "Kiran Example (archived)" })).toBeVisible();
   expect(await roleOf(admin)).toBe("admin");
   expect(await levelOf(admin)).toEqual([]);
@@ -64,7 +64,7 @@ test("the super admin turns an admin into an employee and back", async ({ page, 
   await expect(page.getByText("You don't have access to any projects yet.")).toBeVisible();
 });
 
-test("the super admin sets a tech lead on the People tab", async ({ page, context }) => {
+test("the owner sets a tech lead on the People tab", async ({ page, context }) => {
   await sql("update public.projects set archived = true where not archived");
   const name = `Led ${Date.now()}`;
   const projectId = await addProjectRow(name);
@@ -77,18 +77,18 @@ test("the super admin sets a tech lead on the People tab", async ({ page, contex
   await page.goto(`/projects/${projectId}/people`);
   await expect(page.getByRole("row").filter({ hasText: "Never Signed-In" })).toContainText("Not signed in yet");
   await page.getByLabel("Tech lead: Lee Example").click();
-  await page.getByRole("option", { name: "Manage" }).click();
+  await page.getByRole("option", { name: "Edit" }).click();
   await expect(page.getByText("Access saved")).toBeVisible();
   expect(await levelOf(lead.id)).toEqual(["manage"]);
   await expectNoSidewaysScroll(page);
 
   // With the admins, but only their own project can be changed.
-  await page.goto("/admins/access");
+  await page.goto("/managers/access");
   const row = page.getByRole("row").filter({ hasText: lead.email });
   await expect(row).toContainText("Tech lead");
   await expect(row.getByRole("combobox")).toHaveCount(1);
-  await expect(row.getByLabel(`Lee Example, ${name}`)).toHaveText("Manage");
-  await expect(row.getByRole("button", { name: /Manage all/ })).toHaveCount(0);
+  await expect(row.getByLabel(`Lee Example, ${name}`)).toHaveText("Edit");
+  await expect(row.getByRole("button", { name: /Edit all/ })).toHaveCount(0);
 
   const manager = await createUserWithRole("admin");
   await giveAccess(manager, projectId);
@@ -113,19 +113,19 @@ test("a tech lead keeps their own pages, manages their project, and never acts o
   for (const name of ["My project", "My attendance", "My reports", "Reviews", "Project", "Reports", "People"]) {
     await expect(menu.getByRole("link", { name, exact: true })).toBeVisible();
   }
-  for (const name of ["Admins", "Requests"]) await expect(menu.getByRole("link", { name })).toHaveCount(0);
+  for (const name of ["Managers", "Requests"]) await expect(menu.getByRole("link", { name })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await openFromMenu(page, "My attendance");
   await expect(page.getByRole("heading", { level: 1, name: "My attendance" })).toBeVisible();
 
   await page.goto(`/meetings/${meetingId}`);
   await expect(page.getByRole("checkbox", { name: /Lee/ })).toBeDisabled();
-  await expect(page.getByText("This is you. Only an admin can mark you.")).toBeVisible();
+  await expect(page.getByText("This is you. Only a manager can mark you.")).toBeVisible();
   await page.getByRole("button", { name: "Mark everyone attended" }).click();
   await expect(page.getByRole("button", { name: "Everyone else attended" })).toBeDisabled();
   await expect(page.getByRole("checkbox", { name: /Mia/ })).toBeChecked();
   await expect(page.getByRole("checkbox", { name: /Lee/ })).not.toBeChecked();
-  await expect(page.getByText("Only an admin can delete a meeting you were expected at.")).toBeVisible();
+  await expect(page.getByText("Only a manager can delete a meeting you were expected at.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Delete meeting" })).toHaveCount(0);
   await expectNoSidewaysScroll(page);
   const own = await page.request.post(`/meetings/${meetingId}/attendance`, { data: { employee_id: lead.employeeId, attended: true } });
@@ -133,18 +133,18 @@ test("a tech lead keeps their own pages, manages their project, and never acts o
   expect(await sql("select employee_id from public.attendance where meeting_id = $1", [meetingId])).toEqual([{ employee_id: mate.employeeId }]);
 
   await page.goto(`/reports/weekly/${ownReport}`);
-  await expect(page.getByText("This is your own report. Only an admin can reopen it.")).toBeVisible();
+  await expect(page.getByText("This is your own report. Only a manager can reopen it.")).toBeVisible();
   await expect(page.getByRole("button", { name: /Reopen/ })).toHaveCount(0);
   await page.goto(`/reports/weekly/${otherReport}`);
   await expect(page.getByRole("button", { name: /Reopen/ })).toBeVisible();
 
   await page.goto(`/employees/${lead.employeeId}`);
-  await expect(page.getByText("This is your own record. Only an admin can change it.")).toBeVisible();
+  await expect(page.getByText("This is your own record. Only a manager can change it.")).toBeVisible();
   await expect(page.getByRole("main").getByRole("button")).toHaveCount(0);
 
   await page.goto(`/employees/${mate.employeeId}`);
   await expect(page.getByLabel("Email (optional)")).not.toBeEditable();
-  for (const name of ["Archive employee", "Delete permanently", "Make admin"]) {
+  for (const name of ["Archive employee", "Delete permanently", "Make manager"]) {
     await expect(page.getByRole("button", { name })).toHaveCount(0);
   }
   await page.getByLabel("Phone (optional)").fill("12345");
@@ -156,7 +156,7 @@ test("a tech lead keeps their own pages, manages their project, and never acts o
     await page.goto(path);
     await expect(page.getByRole("heading", { name: "Not found" }), path).toBeVisible();
   }
-  for (const path of ["/admins", "/admins/access", "/admins/requests", "/projects/new"]) {
+  for (const path of ["/managers", "/managers/access", "/managers/requests", "/projects/new"]) {
     await page.goto(path);
     await expect(page, path).toHaveURL("/");
   }

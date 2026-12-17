@@ -42,7 +42,7 @@ export function EmployeeForm({ save, submitLabel, initial, isNew, lockEmail }: P
           autoComplete="off"
           defaultValue={state.values?.[field.name] ?? ""}
           {...(lockEmail && field.name === "email"
-            ? { readOnly: true, hint: "They have signed in with this email, so only an admin can change it." }
+            ? { readOnly: true, hint: "They have signed in with this email, so only a manager can change it." }
             : {})}
           {...(isNew && field.name === "start_date" ? { hint: `Blank means today. ${field.hint}` } : {})}
           error={state.errors?.[field.name]?.[0]}

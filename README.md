@@ -1,6 +1,6 @@
 # Attendance
 
-A web app for recording who attends project meetings, with Google sign-in and admin approval.
+A web app for recording who attends project meetings, with Google sign-in and manager approval.
 
 **This repository is public.** Never commit secrets, keys, database dumps or real employee data.
 
@@ -10,36 +10,38 @@ A web app for recording who attends project meetings, with Google sign-in and ad
 
 | Role | Can do |
 | --- | --- |
-| `super_admin` | Everything, in every project. Only they create and archive projects, approve admins, give project access, choose tech leads, turn admins into employees and back, read the audit log and permanently delete employees. One permanent account. |
-| `admin` | Only what the super admin gives them, project by project. See [Project access](#project-access). |
-| `employee` | See their own attendance and reports, connect their own GitHub account, change their own name, and see and add links to their project's files. Nothing else, unless they are a [tech lead](#tech-leads). |
-| `pending` | Ask to be added as an employee, or ask for admin access. |
-| `rejected`, `revoked` | See a "not approved" page. |
+| Owner (`super_admin`) | Everything, in every project. Only they create and archive projects, approve managers, give project access, choose tech leads, turn managers into employees and back, read the audit log and permanently delete employees. One permanent account. |
+| Manager (`admin`) | Only what the owner gives them, project by project. See [Project access](#project-access). |
+| Employee (`employee`) | See their own attendance and reports, connect their own GitHub account, change their own name, and see and add links to their project's files. Nothing else, unless they are a [tech lead](#tech-leads). |
+| Waiting (`pending`) | Ask to be added as an employee, or ask for manager access. |
+| Rejected or revoked (`rejected`, `revoked`) | See a "not approved" page. |
 
-The rules are enforced in Postgres with Row Level Security, so they also hold for someone calling the Supabase API directly. Roles are read from the database on every request, so revoking an admin takes effect at once.
+The names in brackets are the ones the database and the code use. So are the access levels `view` and `manage`, which people see as View and Edit.
+
+The rules are enforced in Postgres with Row Level Security, so they also hold for someone calling the Supabase API directly. Roles are read from the database on every request, so revoking a manager takes effect at once.
 
 ### Project access
 
-The super admin gives each admin access to one project at a time, under **Admins > Project access** or in the project's settings. Someone newly approved starts with none.
+The owner gives each manager access to one project at a time, under **Managers > Project access** or in the project's settings. Someone newly approved starts with none.
 
 | Level | Can do |
 | --- | --- |
 | View | Read the overview, meetings and notes, register, reports, weekly reports, code reviews and files, and download reports. |
-| Manage | Also change them: take attendance, add and edit people, approve requests to join, reopen weekly reports, and edit the settings. Not access or archiving. |
+| Edit | Also change them: take attendance, add and edit people, approve requests to join, reopen weekly reports, and edit the settings. Not access or archiving. |
 
-- **Manage all current projects** covers the projects that are active now. Later ones still have to be given.
-- Lists, totals, exports and emails that cover many projects include only the admin's own.
-- Someone who stops being an admin loses all their project access. Restoring them does not bring it back.
+- **Edit all current projects** covers the projects that are active now. Later ones still have to be given.
+- Lists, totals, exports and emails that cover many projects include only the manager's own.
+- Someone who stops being a manager loses all their project access. Restoring them does not bring it back.
 - Every change is in the audit log.
 
 ### Tech leads
 
-A tech lead is an employee who also has View or Manage on the one project they are on. They keep all their employee pages. The super admin sets it on the project's **People** tab or under **Admins > Project access**.
+A tech lead is an employee who also has View or Edit on the one project they are on. They keep all their employee pages. The owner sets it on the project's **People** tab or under **Managers > Project access**.
 
-- They see and change the project as an admin with the same level does, with these exceptions, which the database enforces:
+- They see and change the project as a manager with the same level does, with these exceptions, which the database enforces:
   - They never act on themselves: not their own attendance, weekly report, employee record or requests. They cannot delete a meeting they attended or were expected at.
   - They cannot archive, delete or move teammates, decide who joins, change the email of someone who has signed in, or add someone who has asked to join.
-- The level ends when they are archived, moved to another project, or made an admin.
+- The level ends when they are archived, moved to another project, or made a manager.
 
 In the database, every rule about a project asks `private.can_view_project` or `private.can_manage_project`. `tests/db/permissions.test.ts` checks nine kinds of people against every table and function, and fails if one is missing from its lists.
 
@@ -48,21 +50,21 @@ In the database, every rule about a project asks `private.can_view_project` or `
 Employees sign in with Google too. There are two ways in:
 
 - **Added first:** put their Google email on their employee record, by hand or by CSV. The account is linked the first time they sign in, with no approval.
-- **Asking to join:** someone who is not recognised chooses **I'm an employee**, then enters their name and project. An admin who manages that project can correct and approve it under **Requests** (the super admin: **Admins > Employee requests**). They start on the day they are approved, so earlier meetings do not count as missed. If they are already listed, add their email to that record instead of approving.
+- **Asking to join:** someone who is not recognised chooses **I'm an employee**, then enters their name and project. A manager with Edit on that project can correct and approve it under **Requests** (the owner: **Managers > Employee requests**). They start on the day they are approved, so earlier meetings do not count as missed. If they are already listed, add their email to that record instead of approving.
 
 Good to know:
 
 - Only an email that Google has verified counts. Changing it on the record, or archiving the employee, ends their access at the next request.
-- If the email belongs to an admin, admin access wins. If it belongs to a revoked admin, they stay revoked.
-- **Make admin**, on an employee's page, turns them into an admin. Their record is archived with its attendance and reports, and they start with no project access. Only the super admin can do this.
-- **Make employee**, under **Admins > Current admins**, does the reverse. It takes away all their project access and adds them to one project. If they were an employee there before, that record comes back.
+- If the email belongs to a manager, manager access wins. If it belongs to a revoked manager, they stay revoked.
+- **Make manager**, on an employee's page, turns them into a manager. Their record is archived with its attendance and reports, and they start with no project access. Only the owner can do this.
+- **Make employee**, under **Managers > Current managers**, does the reverse. It takes away all their project access and adds them to one project. If they were an employee there before, that record comes back.
 - **Revoke** locks someone out. They cannot be added as an employee afterwards.
-- Employees have no direct access to any table. They use functions that return only their own data, because the tables also hold notes written by admins.
+- Employees have no direct access to any table. They use functions that return only their own data, because the tables also hold notes written by managers.
 - Anyone with a Google account can sign in and see the names of active projects, because the form has to list them.
 
 ### Moving to another project
 
-**Move to another project** is on the employee's page, for the super admin and for admins with Manage on both projects. Choose the new project and the move date, which can be today or earlier.
+**Move to another project** is on the employee's page, for the owner and for managers with Edit on both projects. Choose the new project and the move date, which can be today or earlier.
 
 - It is the same person: same sign-in, employee ID, GitHub account and review history. They do not have to sign in or connect anything again.
 - Nothing is deleted. Attendance and reports before the move date stay with the old project, which shows the person as **(moved)** and stops expecting them. The new project expects them from that date.
@@ -97,7 +99,7 @@ Every time in the app is shown in the project's timezone, named by its place, su
 The attendance list has everyone who was active in the project on the meeting date. Ticked means attended; not ticked means missed.
 
 - Each tap saves straight away. A failed save shows **Not saved** with a **Retry** button.
-- Ticks by other admins appear within about 15 seconds. If two admins change the same person, the later tap wins.
+- Ticks by other managers appear within about 15 seconds. If two managers change the same person, the later tap wins.
 - **Discussion notes** save by themselves as plain text. If someone else changed them while you were typing, the app shows both versions and asks which to keep.
 - **Mark meeting as done** changes the status shown for today, and adds the meeting to the register straight away. Everything can still be edited.
 
@@ -106,8 +108,8 @@ The attendance list has everyone who was active in the project on the meeting da
 Each employee writes one report for each week, Monday to Sunday in the project's timezone: what they did, what is next, and blockers.
 
 - Set the due day, or turn reports off, in the project's **Settings**. The default is the end of Monday for the week before.
-- A draft saves by itself, and only its author can read it. Admins see only that it exists.
-- A submitted report is locked. An admin can reopen it, and the employee then submits it again.
+- A draft saves by itself, and only its author can read it. Managers see only that it exists.
+- A submitted report is locked. A manager can reopen it, and the employee then submits it again.
 - **Late** is decided the first time a report is submitted. Reopening it later, or changing the due day, does not change that.
 - **Missing** covers only full weeks: after the person's start date, and after reports were turned on. The week someone joins or leaves is optional. Turning reports off and on again, or archiving and restoring the project, starts afresh, so earlier weeks without a report stop showing as missing.
 - The grid is under **Weekly reports** in each project, and for all projects under **Reports > Weekly reports**, with CSV and Excel downloads. Downloads have the statuses, not the report text.
@@ -117,33 +119,33 @@ Each employee writes one report for each week, Monday to Sunday in the project's
 When an employee submits a report, the app can save what they did on GitHub that week with it. It is off until you [set it up](#github-activity-optional).
 
 - List each project's repositories in the project's **Settings**. Each shows whether the app can read it.
-- Employees connect GitHub on their own page. GitHub confirms who they are, so nobody can type someone else's username. Admins can disconnect an account but cannot connect one.
+- Employees connect GitHub on their own page. GitHub confirms who they are, so nobody can type someone else's username. Managers can disconnect an account but cannot connect one.
 - **What is saved:** commits on any branch, pull requests the person opened, merged or closed, and reviews they gave on other people's. People are matched by GitHub account number, so a new username changes nothing. Code is never requested or saved.
 - The report is saved first and never waits for GitHub. If collecting fails, it says **Not collected** with a **Retry** button. A report can be collected again five times.
 - Commits count on the date git recorded them on the branch, so a rebased commit counts in the week of the rebase. Commits on a branch deleted before the report was submitted are not found. Anything left out because of size is listed.
-- **Only the server can write this record.** Employees and admins can read it, but not change it, even through the Supabase API. The server uses the Supabase secret key for this in one file, `lib/privileged.ts`, and a test checks which files use it.
+- **Only the server can write this record.** Employees and managers can read it, but not change it, even through the Supabase API. The server uses the Supabase secret key for this in one file, `lib/privileged.ts`, and a test checks which files use it.
 - With an Anthropic API key, a short AI summary appears above the list. Each point links to the commits or pull requests it came from, and a point citing anything else is dropped.
 
 ### Emails about reports
 
 These need [email to be set up](#email-optional).
 
-- **Weekly digest:** one email per project and week, after the reports are due. It lists who submitted on time, late or not at all, followed by each submitted report. Admins get it with the GitHub summary.
+- **Weekly digest:** one email per project and week, after the reports are due. It lists who submitted on time, late or not at all, followed by each submitted report. Managers get it with the GitHub summary.
 - **Share reports with the team**, in the project's **Settings**, is off by default. When it is on, employees in the project can read each other's submitted reports, including earlier ones, and get the digest without the GitHub summary. Drafts, reopened reports and GitHub activity stay private.
-- **Remind employees the day before the due date** is also off by default. It emails anyone who has not submitted. Only an admin can turn it off, for the whole project.
-- Everyone can turn off the digest under **Email settings**. Admins can also ask for an email each time someone submits.
+- **Remind employees the day before the due date** is also off by default. It emails anyone who has not submitted. Only a manager can turn it off, for the whole project.
+- Everyone can turn off the digest under **Email settings**. Managers can also ask for an email each time someone submits.
 
 How sending works:
 
 - One job runs each day between 3:30 and 4:30 UTC, about 9:00 to 10:00 in India. Vercel's Hobby plan allows no more than one run a day and does not promise the minute. The job works out from each project's timezone what is due, so a digest arrives on the first run after the due day ends there.
 - If runs are missed, the next one sends only the newest digest.
 - At most 90 report emails leave in a day, because Resend's free plan allows 100. The rest wait for the next day, up to a week.
-- No email is sent twice. If Resend refuses one, it is tried again on later days, five times in all. If no answer comes, it may have arrived, so it is not sent again. Admins see both kinds under **Email settings**.
+- No email is sent twice. If Resend refuses one, it is tried again on later days, five times in all. If no answer comes, it may have arrived, so it is not sent again. Managers see both kinds under **Email settings**.
 - The log has who was emailed and when, not what the email said. It is kept for a year.
 
 ### Team email
 
-Admins who manage a project can email its team from the **Email** tab. Each person gets their own email, so nobody sees the other addresses.
+Managers with Edit on a project can email its team from the **Email** tab. Each person gets their own email, so nobody sees the other addresses.
 
 - **Only details are kept:** who, when, subject, attachment names and delivery. The message text is sent and then forgotten, and there is no column it could be stored in.
 - **The daily limit** is shared by everything the app sends and receives. Resend's free plan allows 100 a day, counting each recipient and each email received. New emails stop at 90, which keeps ten for replies, answers and access requests.
@@ -151,7 +153,7 @@ Admins who manage a project can email its team from the **Email** tab. Each pers
 **How a conversation flows**
 
 1. You email the team from the **Email** tab. Each person's copy has its own reply address.
-2. Someone replies. The app records it and forwards the whole reply to you. If you have lost the project, the super admin gets it instead.
+2. Someone replies. The app records it and forwards the whole reply to you. If you have lost the project, the owner gets it instead.
 3. You press **Reply** in Gmail as usual. Your answer goes to an address that belongs to you, for that person in that conversation. The app records it and sends it on from `team@updates.nasken.ai` under your name.
 4. Their next reply comes back the same way. Both of you see one thread.
 
@@ -159,27 +161,27 @@ An exchange of one reply and one answer uses four of the day's 100: two received
 
 Your answer is sent on only if all of these hold. If not, nothing is sent, and the Email tab shows **Not delivered** with the reason.
 
-- It comes from you, and you still have Manage on the project.
+- It comes from you, and you still have Edit on the project.
 - Its sender is proven. Either DMARC passes, or the domain's DMARC policy is `none` and DKIM passes for the From domain. SPF alone is not enough under a `none` policy, because Resend doesn't say whether it passed for the From domain.
 - It is not an automatic reply, such as an out-of-office note, and it did not come from the app's own domains.
 - The person is still active in the project and has an email address.
 
 When all 100 are used, an email in a conversation shows **Held: daily limit**. The daily job sends it the next day, after checking access again. Resend keeps received emails for up to 30 days, and the app reads the text from there.
 
-**When to use Bcc:** only for an email you start in Gmail. Put `log@team.nasken.ai` in Bcc and it is recorded under each project you manage that has one of the people in it. Replies to such an email go straight to your Gmail, so add the Bcc again when you answer. Don't add it when you answer an email the app forwarded, because that is recorded already. The sender has to be an admin at `nasken.ai`, proven in the same way. Anything else is dropped.
+**When to use Bcc:** only for an email you start in Gmail. Put `log@team.nasken.ai` in Bcc and it is recorded under each project you can edit that has one of the people in it. Replies to such an email go straight to your Gmail, so add the Bcc again when you answer. Don't add it when you answer an email the app forwarded, because that is recorded already. The sender has to be a manager at `nasken.ai`, proven in the same way. Anything else is dropped.
 
-**Sent by the app** in the same tab lists what the app sent by itself for the project: weekly digests, reminders, review requests and access requests. An access request appears once the person asks to join that project. Requests for admin access belong to no project, so they are not listed.
+**Sent by the app** in the same tab lists what the app sent by itself for the project: weekly digests, reminders, review requests and access requests. An access request appears once the person asks to join that project. Requests for manager access belong to no project, so they are not listed.
 
 ### Code reviews
 
-Projects with [GitHub](#github-activity-optional) set up get a **Reviews** tab for their admins, and employees get a **Reviews** page.
+Projects with [GitHub](#github-activity-optional) set up get a **Reviews** tab for their managers, and employees get a **Reviews** page.
 
 - **The copy:** the app copies details of each repository's pull requests and reviews: titles, sizes, people and times, never code or comments. The first sync covers 90 days, and later ones read only what changed.
-- **When it syncs:** in the daily job, right after a review request is sent, and when someone opens a Reviews page and the last try is over 15 minutes old. Opening **Request a review** reads GitHub again after 30 seconds, so a pull request opened a minute ago can be chosen. Admins with Manage can press **Refresh from GitHub**, once in 10 minutes for each repository.
+- **When it syncs:** in the daily job, right after a review request is sent, and when someone opens a Reviews page and the last try is over 15 minutes old. Opening **Request a review** reads GitHub again after 30 seconds, so a pull request opened a minute ago can be chosen. Managers with Edit can press **Refresh from GitHub**, once in 10 minutes for each repository.
 - **Asking for a review:** employees pick one of their own open pull requests and up to three teammates, who get an email with a link. Nothing changes on GitHub. An employee can send ten requests a day, and can ask the same person about the same pull request once in 24 hours.
 - **Pull requests:** the tab lists every pull request with activity in the chosen period, newest activity first, with its reviewers, the requests sent from this site and who merged it. **Who merged whose PRs** counts merges in the same period.
 - **Counting:** an author's own "reviews" never count, because GitHub makes one each time they answer a comment. Dismissed reviews count as given but not as an approval.
-- **Who sees what:** employees see their project's pull requests, but only reviews they gave or received and requests they sent or got. Admins see everything on the tab with View or Manage. Only Manage has **Refresh from GitHub** and **Retry**.
+- **Who sees what:** employees see their project's pull requests, but only reviews they gave or received and requests they sent or got. Managers see everything on the tab with View or Edit. Only Edit has **Refresh from GitHub** and **Retry**.
 
 It needs no GitHub permission beyond the ones below. Emails need a `RESEND_API_KEY` that can send from `updates.nasken.ai`.
 
@@ -188,13 +190,13 @@ It needs no GitHub permission beyond the ones below. Emails need a `RESEND_API_K
 Each project has a list of links to its files, such as a spec in Google Drive. The app keeps only the link and never opens it.
 
 - **Links don't give access.** Share the file or folder itself with the people who need it.
-- Admins see the list in the project's **Files** and can change any link. Employees see it under **My project**, can add links, and can change only their own.
+- Managers see the list in the project's **Files** and can change any link. Employees see it under **My project**, can add links, and can change only their own.
 - Links must start with `https://`. The real domain is shown next to each title.
 - The audit log keeps the address of every link added, changed or deleted.
 
 ## Pages
 
-- **Admins** start from **Projects**: one row for each, with today's meeting, attendance over 30 days, reports due this week and people. **People** lists everyone in the projects they can see.
+- **Managers** start from **Projects**: one row for each, with today's meeting, attendance over 30 days, reports due this week and people. **People** lists everyone in the projects they can see.
 - Each project has tabs for its meetings, people, reports, weekly reports, files and settings. Its overview shows who needs attention and the **register**: everyone's marks at the last 12 meetings. Cancelled meetings are on it, and one still being recorded today is not.
 - **Employees** start from **My project**: the next meeting, this week's report, their own register and the newest files. They can see their project's description and schedule.
 - **Reports this week** are the ones that fall due this week, so they cover the week before.
@@ -267,7 +269,7 @@ The steps below also cover an optional **preview** environment, with its own Sup
 
    Then repeat `link` and `db push` with `<production-ref>`. Without `--remote`, `db push` changes only your local database.
 
-   **Do this for every project, including one created through Vercel's Supabase integration.** The integration creates an empty database: no tables, no access rules and no super admin. Deploying on Vercel never applies migrations, so sign-in cannot work until you run `db push`.
+   **Do this for every project, including one created through Vercel's Supabase integration.** The integration creates an empty database: no tables, no access rules and no owner. Deploying on Vercel never applies migrations, so sign-in cannot work until you run `db push`.
 
    Push before anyone signs in. The migrations do not create profiles for accounts that already exist. Such an account has no access until it signs in with Google again.
 
@@ -321,9 +323,9 @@ Keep the preview pattern out of the production project.
 
 ### 5. Check it
 
-1. Open the production site and sign in with the super admin account. You should see "super admin access" and an **Admins** link straight away.
-2. In a private window, sign in with a different Google account. You should be asked how you will use Attendance. Choose **Request admin access**.
-3. Approve that account under **Admins**, then choose **Check again** in the private window.
+1. Open the production site and sign in with the owner account. You should see **Owner** under your name and a **Managers** link straight away.
+2. In a private window, sign in with a different Google account. You should be asked how you will use Attendance. Choose **Request manager access**.
+3. Approve that account under **Managers**, then choose **Check again** in the private window.
 4. With previews on, repeat on a preview deployment. Its users are separate from production's.
 
 ### Turn preview deployments on (optional)
@@ -336,7 +338,7 @@ Keep the preview pattern out of the production project.
 
 ### Email (optional)
 
-Without this, no emails are sent, admin pages say that email isn't set up, and everything else works. New access requests then appear only under **Admins**.
+Without this, no emails are sent, manager pages say that email isn't set up, and everything else works. New access requests then appear only under **Managers**.
 
 1. Create a [Resend](https://resend.com) account. Under **Domains**, add a domain you own. Resend recommends a subdomain, such as `mail.example.com`. Add the DNS records it shows at your domain's provider, and wait until it is verified.
 2. Leave open and click tracking **off** for the domain. That is the default.
@@ -436,7 +438,7 @@ For business use, plan on **Vercel Pro** ($20 per developer a month) and **Supab
 
 Before real data goes in, set up the separate private repository `attendance-ops`. It keeps the production project awake and takes encrypted nightly backups. Until its first backup has run and you have restored it once, **there are no backups**.
 
-## Changing the super admin
+## Changing the owner
 
 The address is defined once, in the SQL function `private.super_admin_email()`. Nothing in the app can change it. To move it, the new person must have signed in once; then add a migration:
 
@@ -445,7 +447,7 @@ create or replace function private.super_admin_email() returns text
 language sql immutable set search_path = ''
 as $$ select 'new.person@example.com'::text $$;
 
--- The order matters: only one super admin can exist at a time.
+-- The order matters: only one owner can exist at a time.
 update public.profiles set role = 'admin' where role = 'super_admin';
 update public.profiles set role = 'super_admin' where email = private.super_admin_email();
 ```

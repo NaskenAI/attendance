@@ -69,7 +69,7 @@ async function loadNames(entries: Entry[]) {
   ]);
 }
 
-export default async function AuditPage({ searchParams }: PageProps<"/admins/audit">) {
+export default async function AuditPage({ searchParams }: PageProps<"/managers/audit">) {
   await requireSuperAdmin();
   const filters = parseAuditFilters(await searchParams);
   const filtered = Boolean(filters.actor || filters.action || filters.from || filters.to);
@@ -79,7 +79,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/admins/aud
     loadEntries(filters),
     supabase.from("profiles").select("id, email, role").order("email"),
   ]);
-  if (error) throw new Error("Could not load admins", { cause: error });
+  if (error) throw new Error("Could not load managers", { cause: error });
   const names = await loadNames(entries);
   const emails = new Map(people.map(({ id, email }) => [id, email]));
 
@@ -102,7 +102,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/admins/aud
     <>
       <PageHeader
         title="Audit log"
-        crumbs={[{ href: "/admins", label: "Admins" }]}
+        crumbs={[{ href: "/managers", label: "Managers" }]}
         description={`Who changed what, newest first. Times and filter dates are in ${zoneName(APP_TIME_ZONE)}. A meeting's own time is in its project's timezone.`}
       />
       <AdminTabs current="audit" />
@@ -141,7 +141,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/admins/aud
         ))}
         <SubmitButton variant="outline">Filter</SubmitButton>
         {filtered && (
-          <ButtonLink variant="ghost" href="/admins/audit">
+          <ButtonLink variant="ghost" href="/managers/audit">
             Clear filters
           </ButtonLink>
         )}
@@ -178,7 +178,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/admins/aud
         />
       )}
       {hasOlder && (
-        <Link href={`/admins/audit?${older}`} className="link inline-flex min-h-9 items-center pointer-coarse:min-h-11">
+        <Link href={`/managers/audit?${older}`} className="link inline-flex min-h-9 items-center pointer-coarse:min-h-11">
           Older entries
         </Link>
       )}

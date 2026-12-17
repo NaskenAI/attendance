@@ -112,7 +112,7 @@ export default async function MeetingPage({ params }: PageProps<"/meetings/[meet
             <section className="space-y-3 border-t pt-6">
               <h2 className="text-base font-medium">Delete meeting</h2>
               <p className="text-muted-foreground">
-                {expectedHere ? "Only an admin can delete a meeting you were expected at." : "Its attendance and notes go with it."}
+                {expectedHere ? "Only a manager can delete a meeting you were expected at." : "Its attendance and notes go with it."}
               </p>
               {!expectedHere && <DeleteMeeting id={meeting.id} name={meeting.name} />}
             </section>

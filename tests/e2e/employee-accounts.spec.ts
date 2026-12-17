@@ -5,12 +5,12 @@ import { createAuthUser, ensureSuperAdmin, roleOf, sql, uniqueEmail } from "../h
 
 const adminPaths = [
   "/projects", "/projects?show=archived", "/projects/new", "/employees", "/employees/new", "/employees/import", "/reports",
-  "/reports/export?report=employees&format=csv", "/admins", "/admins/audit", "/admins/requests", "/pending", "/not-approved",
+  "/reports/export?report=employees&format=csv", "/managers", "/managers/audit", "/managers/requests", "/pending", "/not-approved",
 ];
 
 const hubTabs = ["", "/meetings", "/people", "/reports", "/weekly-reports", "/files", "/settings"];
 
-test("an employee sees their own attendance and no admin page", async ({ page, context }) => {
+test("an employee sees their own attendance and no manager page", async ({ page, context }) => {
   const projectId = await addProjectRow(`Employee view ${Date.now()}`);
   const email = uniqueEmail("viewer");
   const employeeId = await addEmployeeRow(projectId, "Viewer Example", { email });
@@ -103,7 +103,7 @@ test("ask to join, get rejected, ask again and be approved", async ({ page, cont
 
   // The super admin finds it under employee requests, not under admin requests.
   await signInAs(context, await ensureSuperAdmin());
-  await page.goto("/admins");
+  await page.goto("/managers");
   await expect(card).toHaveCount(0);
   await page.getByRole("link", { name: "Employee requests" }).click();
   await card.getByRole("button", { name: "Approve" }).click();
@@ -113,7 +113,7 @@ test("ask to join, get rejected, ask again and be approved", async ({ page, cont
   await expect(card).toHaveCount(0);
   expect(await roleOf(userId)).toBe("employee");
 
-  await page.goto("/admins/audit?action=employee_request.approved");
+  await page.goto("/managers/audit?action=employee_request.approved");
   await expect(page.getByRole("table", { name: "Audit log" }).getByRole("rowheader").first()).toContainText(`Approved employee request: Asha Corrected (${project})`);
 
   await signInAs(context, userId);
@@ -139,7 +139,7 @@ test("the employee page explains sign-in and refuses a used email", async ({ pag
   await expect(page.getByText("The account is linked to this employee.")).toBeVisible();
   await page.getByLabel("Email").fill(adminEmail);
   await page.getByRole("button", { name: "Save employee" }).click();
-  await expect(page.getByText("This email belongs to an admin.")).toBeVisible();
+  await expect(page.getByText("This email belongs to a manager.")).toBeVisible();
 
   await page.goto(`/employees/${other}`);
   await page.getByLabel("Email").fill(adminEmail.toUpperCase());

@@ -55,7 +55,7 @@ export function duplicateErrors(error: { code: string; message: string } | null)
 /** The database lets only an admin add someone who asked to join, even by their email. Null for any other error. */
 export const asksAdmin = (error: { code: string; message: string } | null) =>
   error?.code === "42501" && error.message.includes("asked to join")
-    ? "Not saved. Someone with this email asked to join, so an admin has to decide."
+    ? "Not saved. Someone with this email asked to join, so a manager has to decide."
     : null;
 
 type Insert = Database["public"]["Tables"]["employees"]["Insert"];

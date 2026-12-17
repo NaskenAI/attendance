@@ -35,7 +35,7 @@ export default async function MyReportPage({ params }: PageProps<"/my/reports/[w
       {isWritable(week.status) ? (
         <>
           {week.status === "reopened" && (
-            <p>An admin reopened this report. Change what you need to, then submit it again.</p>
+            <p>A manager reopened this report. Change what you need to, then submit it again.</p>
           )}
           <ReportEditor
             // Reopening starts the editor afresh. Saving a first draft must not: it would lose later typing.
@@ -55,7 +55,7 @@ export default async function MyReportPage({ params }: PageProps<"/my/reports/[w
           <>
             <p className="text-muted-foreground">
               Submitted {report.submitted_at && formatDateTime(report.submitted_at, account.timezone)}. It is locked.
-              If something is wrong, ask an admin to reopen it.
+              If something is wrong, ask a manager to reopen it.
             </p>
             <ReportTextView report={report} />
             <GitHubActivity

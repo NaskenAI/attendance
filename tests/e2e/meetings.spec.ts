@@ -113,7 +113,7 @@ test("notes save themselves, keep line breaks and never run as HTML", async ({ p
   await expect(page.getByText("Typed last")).toBeVisible();
 });
 
-test("notes show a failed save, and two admins never overwrite each other", async ({ page, context }) => {
+test("notes show a failed save, and two managers never overwrite each other", async ({ page, context }) => {
   await signInAs(context, await createManager());
   const projectId = await addProjectRow("Shared notes");
   await addEmployees(projectId, 1);
@@ -275,7 +275,7 @@ test("quick taps on one employee end on the last choice", async ({ page, context
   expect(await savedTicks(meetingId)).toEqual([]);
 });
 
-test("two admins tick the same meeting, and a revoked one is stopped", async ({ browser }) => {
+test("two managers tick the same meeting, and a revoked one is stopped", async ({ browser }) => {
   const projectId = await addProjectRow("Shared");
   await addEmployees(projectId, 4);
   const meetingId = await addMeetingRow(projectId, "2026-12-01");

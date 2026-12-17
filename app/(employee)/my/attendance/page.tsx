@@ -65,7 +65,7 @@ export default async function MyAttendancePage({ searchParams }: PageProps<"/my/
           <dt>Start date</dt>
           <dd>{formatDay(account.start_date)}</dd>
         </dl>
-        <p className="text-xs text-muted-foreground">If any of these are wrong, ask an admin to change them.</p>
+        <p className="text-xs text-muted-foreground">If any of these are wrong, ask a manager to change them.</p>
         <NameForm name={account.full_name} />
       </section>
       <GitHubSection result={params.github} />

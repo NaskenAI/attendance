@@ -31,7 +31,7 @@ export default async function RequestReviewPage() {
       />
       {!usable ? (
         <p className="text-muted-foreground">
-          {isGitHubReady() ? "Your project has no GitHub repositories yet. An admin can add them." : "GitHub isn't connected. An admin has to set it up for this app first."}
+          {isGitHubReady() ? "Your project has no GitHub repositories yet. A manager can add them." : "GitHub isn't connected. A manager has to set it up for this app first."}
         </p>
       ) : !options.connected ? (
         <ConnectFirst why="Then your open pull requests are listed here." />

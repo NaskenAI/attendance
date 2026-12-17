@@ -58,7 +58,7 @@ export default async function PeoplePage({ params, searchParams }: PageProps<"/p
       </div>
       {leads && employees.length > 0 && (
         <p className="max-w-[75ch] text-muted-foreground">
-          A tech lead keeps their own pages and also sees this project. View is read only. Manage lets them change it, but
+          A tech lead keeps their own pages and also sees this project. View is read only. Edit lets them change it, but
           not their own attendance, report or record, who is archived, or who may join.
         </p>
       )}

@@ -78,7 +78,7 @@ test("write, submit, reopen and submit a weekly report again", async ({ page, co
   // Submitting asks first, and says what it means. Cancelling changes nothing.
   const confirm = page.getByRole("alertdialog", { name: "Submit report?" });
   await page.getByRole("button", { name: "Submit report" }).click();
-  await expect(confirm).toContainText("You can't change it unless an admin reopens it.");
+  await expect(confirm).toContainText("You can't change it unless a manager reopens it.");
   await confirm.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByLabel("What I did")).toBeEnabled();
   await page.getByRole("button", { name: "Submit report" }).click();

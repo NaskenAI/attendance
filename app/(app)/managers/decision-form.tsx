@@ -8,9 +8,9 @@ import { decideAccess } from "./actions";
 const decisions = {
   approve: {
     label: "Approve",
-    title: "Approve this admin?",
-    effect: "becomes an admin. They see no projects until you give them some under Project access.",
-    done: "Admin approved",
+    title: "Approve this manager?",
+    effect: "becomes a manager. They see no projects until you give them some under Project access.",
+    done: "Manager approved",
   },
   reject: {
     label: "Reject",
@@ -20,16 +20,16 @@ const decisions = {
   },
   revoke: {
     label: "Revoke",
-    title: "Revoke admin access?",
+    title: "Revoke manager access?",
     effect:
       "is locked out straight away and loses access to every project. They can't be added as an employee afterwards. If they should stay as an employee, cancel and choose Make employee instead.",
-    done: "Admin access revoked",
+    done: "Manager access revoked",
   },
   restore: {
     label: "Restore",
-    title: "Restore admin access?",
-    effect: "becomes an admin again. They see no projects until you give them some under Project access.",
-    done: "Admin access restored",
+    title: "Restore manager access?",
+    effect: "becomes a manager again. They see no projects until you give them some under Project access.",
+    done: "Manager access restored",
   },
 } as const;
 

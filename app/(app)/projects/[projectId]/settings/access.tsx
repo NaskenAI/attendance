@@ -1,4 +1,4 @@
-import { AccessSelect } from "@/app/(app)/admins/access-select";
+import { AccessSelect } from "@/app/(app)/managers/access-select";
 import { DataTable } from "@/components/data-table";
 import { Person } from "@/components/person";
 import { listAccess } from "@/lib/access-data";
@@ -12,7 +12,7 @@ export async function ProjectAccess({ projectId, name }: { projectId: string; na
       <p className="text-muted-foreground">
         {people.length === 0
           ? "Nobody else has access. You can always do everything."
-          : "View is read only. Manage lets someone change everything here except access and archiving. Choose tech leads under People. You can always do everything."}
+          : "View is read only. Edit lets someone change everything here except access and archiving. Choose tech leads under People. You can always do everything."}
       </p>
       {people.length > 0 && (
         <DataTable

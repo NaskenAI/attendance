@@ -44,7 +44,7 @@ export default async function MyReviewsPage({ searchParams }: PageProps<"/my/rev
       />
       {!usable && (
         <p className="text-muted-foreground">
-          {ready ? "Your project has no GitHub repositories yet. An admin can add them." : "GitHub isn't connected. An admin has to set it up for this app first."}
+          {ready ? "Your project has no GitHub repositories yet. A manager can add them." : "GitHub isn't connected. A manager has to set it up for this app first."}
         </p>
       )}
       {usable && !connected && <ConnectFirst why="Until then, your reviews can't be matched to you." />}

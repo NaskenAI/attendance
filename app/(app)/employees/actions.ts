@@ -194,7 +194,7 @@ export async function importEmployees(
     return { error: "An employee ID or email is already in use, perhaps in a project you cannot see. No employees were added." };
   }
   if (asksAdmin(error)) {
-    return { error: "Someone in the list asked to join, so an admin has to decide about them. No employees were added." };
+    return { error: "Someone in the list asked to join, so a manager has to decide about them. No employees were added." };
   }
   if (error) return { error: "No employees were added. Check your connection and try again." };
   redirect(`/projects/${project_id}/people?added=${parsed.data.length}`);

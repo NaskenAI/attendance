@@ -273,14 +273,14 @@ isOneToOne: false
                   ]
                 },"employees": {
                   Row: {
-                    "archived_at": string | null,"created_at": string,"email": string | null,"employee_id": string | null,"full_name": string,"id": string,"moved_on": string | null,"moved_to": string | null,"notes": string | null,"person_id": string,"phone": string | null,"profile_id": string | null,"project_id": string,"start_date": string,"status": Database["public"]['Enums']["employee_status"],"updated_at": string
+                    "archived_at": string | null,"created_at": string,"email": string | null,"employee_id": string | null,"erased_at": string | null,"full_name": string,"id": string,"left_on": string | null,"moved_on": string | null,"moved_to": string | null,"notes": string | null,"person_id": string,"phone": string | null,"profile_id": string | null,"project_id": string,"start_date": string,"status": Database["public"]['Enums']["employee_status"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"created_at"?: string,"email"?: string | null,"employee_id"?: string | null,"full_name": string,"id"?: string,"moved_on"?: string | null,"moved_to"?: string | null,"notes"?: string | null,"person_id"?: string,"phone"?: string | null,"profile_id"?: string | null,"project_id": string,"start_date": string,"status"?: Database["public"]['Enums']["employee_status"],"updated_at"?: string
+                    "archived_at"?: string | null,"created_at"?: string,"email"?: string | null,"employee_id"?: string | null,"erased_at"?: string | null,"full_name": string,"id"?: string,"left_on"?: string | null,"moved_on"?: string | null,"moved_to"?: string | null,"notes"?: string | null,"person_id"?: string,"phone"?: string | null,"profile_id"?: string | null,"project_id": string,"start_date": string,"status"?: Database["public"]['Enums']["employee_status"],"updated_at"?: string
                   }
                   Update: {
-                    "archived_at"?: string | null,"created_at"?: string,"email"?: string | null,"employee_id"?: string | null,"full_name"?: string,"id"?: string,"moved_on"?: string | null,"moved_to"?: string | null,"notes"?: string | null,"person_id"?: string,"phone"?: string | null,"profile_id"?: string | null,"project_id"?: string,"start_date"?: string,"status"?: Database["public"]['Enums']["employee_status"],"updated_at"?: string
+                    "archived_at"?: string | null,"created_at"?: string,"email"?: string | null,"employee_id"?: string | null,"erased_at"?: string | null,"full_name"?: string,"id"?: string,"left_on"?: string | null,"moved_on"?: string | null,"moved_to"?: string | null,"notes"?: string | null,"person_id"?: string,"phone"?: string | null,"profile_id"?: string | null,"project_id"?: string,"start_date"?: string,"status"?: Database["public"]['Enums']["employee_status"],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -349,6 +349,32 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"leaver_notes": {
+                  Row: {
+                    "created_at": string,"employee_id": string | null,"id": string,"note": string,"profile_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"employee_id"?: string | null,"id"?: string,"note": string,"profile_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"employee_id"?: string | null,"id"?: string,"note"?: string,"profile_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "leaver_notes_employee_id_fkey"
+      columns: ["employee_id"]
+isOneToOne: true
+      referencedRelation: "employees"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "leaver_notes_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"meetings": {
                   Row: {
                     "cancel_reason": string | null,"created_at": string,"created_by": string | null,"finished_at": string | null,"id": string,"meeting_date": string,"name": string,"notes": string | null,"notes_version": number,"project_id": string,"scheduled_for": string | null,"start_time": string,"status": Database["public"]['Enums']["meeting_status"]
@@ -397,14 +423,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"decided_at": string | null,"decided_by": string | null,"email": string,"full_name": string | null,"id": string,"organisation": string | null,"request_delivery": string | null,"request_notified_at": string | null,"request_reason": string | null,"role": Database["public"]['Enums']["user_role"]
+                    "created_at": string,"decided_at": string | null,"decided_by": string | null,"email": string,"full_name": string | null,"id": string,"left_on": string | null,"organisation": string | null,"request_delivery": string | null,"request_notified_at": string | null,"request_reason": string | null,"role": Database["public"]['Enums']["user_role"],"access_ended_on": string | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "access_ended_on"
                   Insert: {
-                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"email": string,"full_name"?: string | null,"id": string,"organisation"?: string | null,"request_delivery"?: string | null,"request_notified_at"?: string | null,"request_reason"?: string | null,"role"?: Database["public"]['Enums']["user_role"]
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"email": string,"full_name"?: string | null,"id": string,"left_on"?: string | null,"organisation"?: string | null,"request_delivery"?: string | null,"request_notified_at"?: string | null,"request_reason"?: string | null,"role"?: Database["public"]['Enums']["user_role"]
                   }
                   Update: {
-                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"email"?: string,"full_name"?: string | null,"id"?: string,"organisation"?: string | null,"request_delivery"?: string | null,"request_notified_at"?: string | null,"request_reason"?: string | null,"role"?: Database["public"]['Enums']["user_role"]
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"email"?: string,"full_name"?: string | null,"id"?: string,"left_on"?: string | null,"organisation"?: string | null,"request_delivery"?: string | null,"request_notified_at"?: string | null,"request_reason"?: string | null,"role"?: Database["public"]['Enums']["user_role"]
                   }
                   Relationships: [
                     {
@@ -587,16 +613,36 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
-                },"review_requests": {
+                },"retention_settings": {
                   Row: {
-                    "email_status": string,"id": string,"project_id": string,"pull_request_id": string,"requested_at": string,"requester_id": string,"resend_id": string | null,"reviewer_id": string
+                    "id": boolean,"updated_at": string,"updated_by": string | null,"years": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "email_status"?: string,"id"?: string,"project_id": string,"pull_request_id": string,"requested_at"?: string,"requester_id": string,"resend_id"?: string | null,"reviewer_id": string
+                    "id"?: boolean,"updated_at"?: string,"updated_by"?: string | null,"years"?: number | null
                   }
                   Update: {
-                    "email_status"?: string,"id"?: string,"project_id"?: string,"pull_request_id"?: string,"requested_at"?: string,"requester_id"?: string,"resend_id"?: string | null,"reviewer_id"?: string
+                    "id"?: boolean,"updated_at"?: string,"updated_by"?: string | null,"years"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "retention_settings_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"review_requests": {
+                  Row: {
+                    "cancelled_at": string | null,"email_status": string,"id": string,"project_id": string,"pull_request_id": string,"requested_at": string,"requester_id": string,"resend_id": string | null,"reviewer_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cancelled_at"?: string | null,"email_status"?: string,"id"?: string,"project_id": string,"pull_request_id": string,"requested_at"?: string,"requester_id": string,"resend_id"?: string | null,"reviewer_id": string
+                  }
+                  Update: {
+                    "cancelled_at"?: string | null,"email_status"?: string,"id"?: string,"project_id"?: string,"pull_request_id"?: string,"requested_at"?: string,"requester_id"?: string,"resend_id"?: string | null,"reviewer_id"?: string
                   }
                   Relationships: [
                     {
@@ -769,7 +815,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "answer_forgotten_clock":
+            "access_ended_on":
+{ Args: { "p": Omit<Database["public"]['Tables']["profiles"]['Row'], Database["public"]['Tables']["profiles"]['ComputedFields']> }; Returns: string
+                           },
+"answer_forgotten_clock":
 { Args: { "p_stopped": string }; Returns: undefined
                            },
 "app_emails":
@@ -801,6 +850,9 @@ isOneToOne: false
                            },
 "calendar_link":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"can_delete_employee":
+{ Args: { "p_employee_id": string }; Returns: boolean
                            },
 "claim_email":
 { Args: { "p_now"?: string,"p_report_id"?: string }; Returns: Json
@@ -846,8 +898,23 @@ isOneToOne: false
 "end_break":
 { Args: { "p_label_id"?: string,"p_project_id"?: string }; Returns: undefined
                            },
+"erase_former_employee":
+{ Args: { "p_confirm": string,"p_employee_id": string }; Returns: undefined
+                           },
+"finish_leavers":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"former_employees":
+{ Args: { "p_project_id"?: string }; Returns: Json
+                           },
+"former_managers":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "hold_email":
 { Args: { "p_recipient_id": string }; Returns: undefined
+                           },
+"leaver_summary":
+{ Args: { "p_employee_id": string }; Returns: Json
                            },
 "log_sent_email":
 { Args: { "p_answers": (string)[],"p_attachment_names": (string)[],"p_from": string,"p_message_id": string,"p_received_id": string,"p_subject": string,"p_to": (string)[] }; Returns: number
@@ -861,8 +928,14 @@ isOneToOne: false
 "manage_all_projects":
 { Args: { "p_profile_id": string }; Returns: undefined
                            },
+"mark_as_left":
+{ Args: { "p_employee_id": string,"p_last_day": string,"p_note"?: string }; Returns: undefined
+                           },
 "mark_everyone_attended":
 { Args: { "p_meeting_id": string }; Returns: number
+                           },
+"mark_manager_as_left":
+{ Args: { "p_last_day": string,"p_note"?: string,"p_profile_id": string }; Returns: undefined
                            },
 "meeting_checklist":
 { Args: { "p_meeting_id": string }; Returns: Json
@@ -983,6 +1056,12 @@ isOneToOne: false
 "repositories_to_sync":
 { Args: Record<PropertyKey, never>; Returns: string[]
                            },
+"restore_leaver":
+{ Args: { "p_employee_id": string }; Returns: undefined
+                           },
+"restore_manager":
+{ Args: { "p_profile_id": string }; Returns: undefined
+                           },
 "save_event":
 { Args: { "p_all_day": boolean,"p_as_busy"?: boolean,"p_end": string,"p_id"?: string,"p_location"?: string,"p_notes"?: string,"p_people"?: (string)[],"p_project_id"?: string,"p_sharing"?: Database["public"]['Enums']["sharing_level"],"p_start": string,"p_title": string }; Returns: string
                            },
@@ -1015,6 +1094,9 @@ isOneToOne: false
                            },
 "set_project_access":
 { Args: { "p_level"?: Database["public"]['Enums']["access_level"],"p_profile_id": string,"p_project_id": string }; Returns: undefined
+                           },
+"set_retention":
+{ Args: { "p_years": number }; Returns: undefined
                            },
 "share_time":
 { Args: { "p_entry_id": string,"p_people"?: (string)[],"p_sharing"?: Database["public"]['Enums']["sharing_level"] }; Returns: undefined

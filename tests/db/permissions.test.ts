@@ -51,7 +51,12 @@ const tables: Record<string, Partial<Record<"select" | "insert" | "update" | "de
     select: [viewers, "select 1 from employees where id = :other"],
     insert: [managers, "insert into employees (project_id, full_name) values (:project, 'New')"],
     update: [managers, "update employees set full_name = 'Changed' where id = :other"],
-    delete: [superOnly, "delete from employees where id = :other"],
+    // Only a record with no history can go, so this one is new, in the same undone transaction.
+    delete: [
+      superOnly,
+      "delete from employees where id = '00000000-0000-4000-8000-0000000000aa'",
+      "insert into public.employees (id, project_id, full_name) values ('00000000-0000-4000-8000-0000000000aa', :project, 'Mistake')",
+    ],
   },
   employee_requests: { select: [[...admins, "pending"], "select 1 from employee_requests where profile_id = :pending"] },
   meetings: {
@@ -126,6 +131,9 @@ const tables: Record<string, Partial<Record<"select" | "insert" | "update" | "de
     delete: [["employeeA"], "delete from events where id = :event"],
   },
   time_entries: { select: [onProject, "select 1 from time_entries where id = :entry"] },
+  // Why someone left: the owner and managers, never tech leads or the person.
+  leaver_notes: { select: [[...admins, "viewerA"], "select 1 from leaver_notes where employee_id = :leaver"] },
+  retention_settings: { select: [superOnly, "select 1 from retention_settings"] },
   profiles: { select: [["superAdmin", "pending"], "select 1 from profiles where id = :pending"] },
   audit_log: { select: [superOnly, "select 1 from audit_log where related_id = :project"] },
 };
@@ -167,6 +175,17 @@ const functions: Record<string, Check | Check[]> = {
     "update public.to_dos set sharing = 'everyone' where id = :toDo",
   ],
   timeline: [members, "select timeline(current_date, current_date) is not null as ok"],
+  access_ended_on: [everyone.filter((who) => who !== "signedOut"), "select 1 from profiles p where p.id = auth.uid() and access_ended_on(p) is null"],
+  mark_as_left: [managers.filter((who) => who !== "leadA"), "select mark_as_left(:other, current_date)"],
+  restore_leaver: [managers.filter((who) => who !== "leadA"), "select restore_leaver(:leaver)"],
+  mark_manager_as_left: [superOnly, "select mark_manager_as_left(:managerB, current_date)", "update public.profiles set created_at = '2026-01-01' where id = :managerB"],
+  restore_manager: [superOnly, "select restore_manager(:managerB)", "update public.profiles set left_on = current_date - 1 where id = :managerB"],
+  former_managers: [superOnly, "select jsonb_array_length(former_managers()) > 0 as ok", "update public.profiles set left_on = current_date - 1 where id = :managerB"],
+  can_delete_employee: [superOnly, "select can_delete_employee(:other) is not null as ok"],
+  leaver_summary: [[...admins, "viewerA"], "select leaver_summary(:leaver) is not null as ok"],
+  former_employees: [viewers, "select former_employees(:project) @> jsonb_build_array(jsonb_build_object('id', :leaver)) as ok"],
+  erase_former_employee: [superOnly, "select erase_former_employee(:leaver, 'Leaver A')"],
+  set_retention: [superOnly, "select set_retention(5)"],
   save_event: [members, "select save_event('New', false, '2026-12-20 10:00', '2026-12-20 11:00') is not null as ok"],
   calendar_link: [
     members,
@@ -308,6 +327,10 @@ beforeAll(async () => {
      values ($1, gen_random_uuid(), 'work', $2, now() - interval '10 days 1 hour', now() - interval '10 days')`,
     [ids.employeeA, ids.project],
   );
+  ids.leaver = await addEmployeeRow(ids.project, "Leaver A", { code: uniqueCode(), start: "2026-01-01" });
+  await sql("update public.employees set left_on = current_date - 1 where id = $1", [ids.leaver]);
+  await sql("update public.employees set status = 'archived' where id = $1", [ids.leaver]);
+  await sql("insert into public.leaver_notes (employee_id, note) values ($1, 'Moved away')", [ids.leaver]);
   ids.toDo = await one("insert into public.to_dos (profile_id, title) values ($1, 'Print maps')", [ids.employeeA]);
   ids.event = await one(
     "insert into public.events (profile_id, title, start_at, end_at) values ($1, 'Site visit', now() + interval '1 day', now() + interval '25 hours')",
@@ -392,7 +415,8 @@ describe("the lists above are complete", () => {
        select proname from pg_proc where pronamespace in ('public'::regnamespace, 'private'::regnamespace) and prosrc like '%is_admin()%'`,
     );
     expect(uses.map(({ name }) => name).toSorted()).toEqual([
-      "can_decide_requests", "is_member", "people manage their own email settings", "sees_projects", "unlock_time",
+      "can_decide_requests", "is_member", "leaver_summary", "managers read notes about people who left", "mark_as_left",
+      "people manage their own email settings", "restore_leaver", "sees_projects", "unlock_time",
     ]);
   });
 });

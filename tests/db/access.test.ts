@@ -200,15 +200,20 @@ describe("data rules", () => {
 });
 
 describe("audit log", () => {
-  it("permanent deletion removes the employee's marks and scrubs their details", async () => {
+  it("permanent deletion is refused once someone has marks, and keeps them", async () => {
+    const id = await addEmployee(projectId, "Keep Me", uniqueCode());
+    await apiClient(adminId).from("attendance").insert(mark(meetingId, id));
+    await apiClient(superAdminId).from("employees").delete().eq("id", id);
+    expect(await sql("select 1 from public.employees where id = $1", [id])).toHaveLength(1);
+    expect(await sql("select 1 from public.attendance where employee_id = $1", [id])).toHaveLength(1);
+  });
+
+  it("permanent deletion of a mistake scrubs their details from the log", async () => {
     const id = await addEmployee(projectId, "Scrub Me", uniqueCode());
-    await apiClient(adminId)
-      .from("attendance")
-      .insert(mark(meetingId, id));
+    await apiClient(adminId).from("employees").update({ phone: "+91 90000 00001" }).eq("id", id);
     const { error } = await apiClient(superAdminId).from("employees").delete().eq("id", id);
     expect(error).toBeNull();
-
-    expect(await sql("select 1 from public.attendance where employee_id = $1", [id])).toEqual([]);
+    expect(await sql("select 1 from public.employees where id = $1", [id])).toEqual([]);
     const log = await sql(
       "select action, actor_id, before, after from public.audit_log where entity_id = $1 order by id",
       [id],
@@ -216,7 +221,7 @@ describe("audit log", () => {
     const scrubbed = { before: null, after: null };
     expect(log).toEqual([
       { action: "employee.created", actor_id: adminId, ...scrubbed },
-      { action: "attendance.marked", actor_id: adminId, ...scrubbed },
+      { action: "employee.edited", actor_id: adminId, ...scrubbed },
       { action: "employee.deleted", actor_id: superAdminId, ...scrubbed },
     ]);
     expect(await sql("select 1 from public.audit_log where (before::text || after::text) like '%Scrub Me%'")).toEqual([]);

@@ -41,6 +41,15 @@ beforeEach(async () => {
   me = await addPerson();
 });
 
+/**
+ * A clock stops counting at 3 am, so a test that clocks in a few hours ago would find it
+ * forgotten in the early morning. This gives the person a timezone where it is past 6 am.
+ */
+const daytime = () => {
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "2-digit", hourCycle: "h23" }).format(new Date()));
+  return sql("insert into public.time_settings (profile_id, timezone) values ($1, $2)", [me.id, hour >= 6 ? zone : "America/New_York"]);
+};
+
 const ok = async (call: PromiseLike<{ error: unknown }>) => expect((await call).error).toBeNull();
 const refused = async (call: PromiseLike<{ error: { code: string } | null }>, code: string) => expect((await call).error?.code).toBe(code);
 /** Pretends that everything this person recorded happened earlier. */
@@ -77,6 +86,8 @@ async function addEntry(start: string, end: string | null, more: { label?: strin
 const audit = (id: string) => sql("select action, before, after from public.audit_log where actor_id = $1 and entity = 'time' order by id", [id]);
 
 describe("the clock", () => {
+  beforeEach(daytime);
+
   it("records work, a switch and a break, and never counts the break", async () => {
     const label = await addLabel();
     await ok(me.api.rpc("clock_in", { p_project_id: project }));
@@ -173,6 +184,7 @@ describe("a forgotten clock-out", () => {
   });
 
   it("counts nothing until its owner says when they stopped, and then only that", async () => {
+    await daytime();
     await ok(me.api.rpc("clock_in", { p_project_id: project }));
     await rewind(26 * 60);
     expect((await clock()).running?.forgotten).toBe(true);
@@ -192,6 +204,7 @@ describe("a forgotten clock-out", () => {
   });
 
   it("drops what came after they stopped", async () => {
+    await daytime();
     await ok(me.api.rpc("clock_in", { p_project_id: project }));
     await rewind(60);
     await ok(me.api.rpc("start_break"));

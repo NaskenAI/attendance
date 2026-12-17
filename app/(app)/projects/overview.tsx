@@ -48,7 +48,7 @@ export async function ProjectsOverview({ archived = false }: { archived?: boolea
           <Status tone="warn">
             {waiting} {waiting === 1 ? "person is" : "people are"} waiting for approval
           </Status>
-          <ButtonLink href={role === "super_admin" && employee_requests === 0 ? "/admins" : "/admins/requests"}>Review</ButtonLink>
+          <ButtonLink href={role === "super_admin" && employee_requests === 0 ? "/managers" : "/managers/requests"}>Review</ButtonLink>
         </div>
       )}
       {projects.length > 0 ? (

@@ -10,7 +10,10 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     // Temporary, so a browser never keeps the answer for good.
-    return [{ source: "/my/files", destination: "/my/project/files", permanent: false }];
+    return [
+      { source: "/my/files", destination: "/my/project/files", permanent: false },
+      { source: "/admins/:path*", destination: "/managers/:path*", permanent: false },
+    ];
   },
   async headers() {
     return [

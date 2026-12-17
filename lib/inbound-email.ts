@@ -282,5 +282,5 @@ async function logCopy(details: ReceivedDetails) {
     return dropped("the log address takes only proven company email");
   }
   const logged = await logSentEmail(details, addressesIn([email.to, email.cc]), answersIn(email));
-  if (logged === 0) dropped("already logged, not from an admin, or to nobody in their projects");
+  if (logged === 0) dropped("already logged, not from a manager, or to nobody in their projects");
 }

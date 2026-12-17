@@ -65,16 +65,16 @@ function menuFor({ role, waiting, manages, leads }: Pick<Props, "role" | "waitin
         { href: "/reports", label: "Reports", icon: BarChart3 },
         { href: "/employees", label: "People", icon: Users },
         ...(role === "super_admin"
-          ? [{ href: "/admins", label: "Admins", icon: ShieldCheck, waiting }]
+          ? [{ href: "/managers", label: "Managers", icon: ShieldCheck, waiting }]
           : manages
-            ? [{ href: "/admins/requests", label: "Requests", icon: UserCheck, waiting }]
+            ? [{ href: "/managers/requests", label: "Requests", icon: UserCheck, waiting }]
             : []),
       ],
     },
   ];
 }
 
-const roleNames: Partial<Record<Role, string>> = { super_admin: "Super admin", admin: "Admin", employee: "Employee" };
+const roleNames: Partial<Record<Role, string>> = { super_admin: "Owner", admin: "Manager", employee: "Employee" };
 
 type Props = {
   role: Role;

@@ -24,7 +24,7 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Meetings:</strong> date, time and name, who attended, who marked it and when. Anyone expected and not
-          marked counts as missed. Discussion notes and a reason for cancelling are stored if an admin writes them.
+          marked counts as missed. Discussion notes and a reason for cancelling are stored if a manager writes them.
         </li>
         <li>
           <strong>Weekly reports:</strong> what employees write about their week, and when they submit it.
@@ -52,11 +52,11 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>People who sign in:</strong> name and email from Google, plus the organisation and reason they enter
-          when asking for admin access. Employees asking to be added enter their name, project and, if they want, their
-          employee ID. If an admin rejects a request, the reason is kept with it.
+          when asking for manager access. Employees asking to be added enter their name, project and, if they want, their
+          employee ID. If a manager rejects a request, the reason is kept with it.
         </li>
         <li>
-          <strong>Activity log:</strong> who approved admins or employees, made an admin an employee or the reverse, moved
+          <strong>Activity log:</strong> who approved managers or employees, made a manager an employee or the reverse, moved
           someone to another project, or changed access, employees, meetings or attendance,
           and who submitted or reopened a weekly report. Report text is not copied there. It also records when a GitHub
           account is connected or disconnected, with its username, and the address of each file link added, changed or
@@ -73,24 +73,24 @@ export default function PrivacyPage() {
       <h2>Who can see it</h2>
       <ul>
         <li>
-          Approved admins can see only the projects the super admin gave them: their employees, meetings, notes, attendance and submitted weekly
+          Approved managers can see only the projects the owner gave them: their employees, meetings, notes, attendance and submitted weekly
           reports with their GitHub activity. They can see that a draft exists, but not what it says.
         </li>
         <li>
-          The super admin can make an employee the tech lead of their project. A tech lead sees that project as its
-          admins do, including teammates&apos; attendance, weekly reports, and notes about them. They cannot see requests to join.
+          The owner can make an employee the tech lead of their project. A tech lead sees that project as its
+          managers do, including teammates&apos; attendance, weekly reports, and notes about them. They cannot see requests to join.
         </li>
         <li>
-          When someone moves to another project, the old project&apos;s admins still see what was recorded there before the
-          move, and their GitHub username. The new project&apos;s admins see their details, phone and notes, but not
+          When someone moves to another project, the old project&apos;s managers still see what was recorded there before the
+          move, and their GitHub username. The new project&apos;s managers see their details, phone and notes, but not
           their attendance or reports from before.
         </li>
-        <li>Admins who manage a project can also see requests from people asking to join it.</li>
-        <li>The super admin can see every project, requests for admin access and the activity log.</li>
+        <li>Managers who can edit a project can also see requests from people asking to join it.</li>
+        <li>The owner can see every project, requests for manager access and the activity log.</li>
         <li>
           Employees can sign in and see only their own record: name, employee ID, email, start date, project name,
           description and schedule, the meetings they attended and missed, and their own weekly reports and GitHub activity, in every project they have been on. They can change their own name. They
-          cannot see other employees&apos; attendance, meeting notes, or notes an admin wrote about them.
+          cannot see other employees&apos; attendance, meeting notes, or notes a manager wrote about them.
         </li>
         <li>
           Employees can see the names of their active teammates when they ask for a review, and whether each has connected GitHub. In
@@ -98,11 +98,11 @@ export default function PrivacyPage() {
           requests they sent or were sent.
         </li>
         <li>
-          Admins of a project can see its pull requests: who opened, reviewed and merged each, who was asked to review
+          Managers of a project can see its pull requests: who opened, reviewed and merged each, who was asked to review
           it, how many pull requests and reviews each person had, who reviewed whom and who merged whose. It is sorted by name, and nobody is ranked.
         </li>
         <li>
-          If an admin turns on sharing for a project, its employees can also read each other&apos;s submitted weekly
+          If a manager turns on sharing for a project, its employees can also read each other&apos;s submitted weekly
           reports, including earlier ones, and see who was late or missing. They never see drafts or GitHub activity.
         </li>
         <li>
@@ -130,9 +130,9 @@ export default function PrivacyPage() {
         Resend handles the address and the text of each email. The emails have no tracking.
       </p>
       <ul>
-        <li>The super admin is told the name and email of anyone new who asks for access.</li>
+        <li>The owner is told the name and email of anyone new who asks for access.</li>
         <li>
-          Once a week, the super admin and the admins of a project get its weekly reports: who submitted on time, late or not at all, what
+          Once a week, the owner and the managers of a project get its weekly reports: who submitted on time, late or not at all, what
           each person wrote, and the AI summary of their GitHub activity if there is one. If the project shares reports
           with the team, its employees get the same email without the GitHub summary.
         </li>
@@ -141,19 +141,19 @@ export default function PrivacyPage() {
           An employee can ask up to three teammates to review a pull request. Each gets an email with the
           employee&apos;s name, the pull request&apos;s title and size, and the note. A reply goes to the employee&apos;s email address.
         </li>
-        <li>If an admin turns on reminders for a project, employees without a submitted report get one the day before.</li>
+        <li>If a manager turns on reminders for a project, employees without a submitted report get one the day before.</li>
       </ul>
       <p>
         The app keeps a list of report emails for a year: the kind, project, week, address, time and whether it was sent,
-        but not what it said. Admins can see it, and for review and access requests as well. Everyone can turn off the weekly email under Email settings.
+        but not what it said. Managers can see it, and for review and access requests as well. Everyone can turn off the weekly email under Email settings.
       </p>
       <p>
-        Admins can email a project&apos;s team from the site. Those emails, and the replies to them, are recorded: who
+        Managers can email a project&apos;s team from the site. Those emails, and the replies to them, are recorded: who
         wrote to whom, when, the subject, the names of attachments and whether it was delivered. A reply is forwarded in
-        full to the admin who started the conversation, or to the super admin if that person has left the project. The
-        admin&apos;s answer goes back through the site, and is recorded and sent on in the same way. An admin can also copy
+        full to the manager who started the conversation, or to the owner if that person has left the project. The
+        manager&apos;s answer goes back through the site, and is recorded and sent on in the same way. A manager can also copy
         the site on an email they start in Gmail, to record it. Message text and
-        attachments aren&apos;t kept on the site. Resend keeps its own copy for up to 30 days. Only admins who manage the
+        attachments aren&apos;t kept on the site. Resend keeps its own copy for up to 30 days. Only managers who can edit the
         project see the record, which is kept as long as the project.
       </p>
 
@@ -176,7 +176,7 @@ export default function PrivacyPage() {
       <p>
         Archived employees stay in past reports. When an employee is permanently deleted, their details, attendance,
         weekly reports and email records are removed from every project they were on, and their personal details are taken out of the activity log. If discussion notes
-        mention them, an admin has to edit those notes. Their sign-in account, with their name and email from Google,
+        mention them, a manager has to edit those notes. Their sign-in account, with their name and email from Google,
         stays until they ask for it to be removed.
       </p>
       <p>
@@ -186,7 +186,7 @@ export default function PrivacyPage() {
             {contact}
           </a>
         ) : (
-          "the administrator who runs your project"
+          "the owner of this site"
         )}
         .
       </p>

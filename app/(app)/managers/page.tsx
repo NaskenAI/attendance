@@ -13,11 +13,11 @@ import { AdminTabs } from "./admin-tabs";
 import { Decisions, type Decision } from "./decision-form";
 import { MakeEmployee } from "./make-employee";
 
-export const metadata: Metadata = { title: "Admins" };
+export const metadata: Metadata = { title: "Managers" };
 
 const tabs = {
   pending: { roles: ["pending"], empty: "No requests are waiting" },
-  current: { roles: ["super_admin", "admin"], empty: "No admins yet" },
+  current: { roles: ["super_admin", "admin"], empty: "No managers yet" },
   removed: { roles: ["rejected", "revoked"], empty: "Nobody has been rejected or revoked" },
 } satisfies Record<string, { roles: Role[]; empty: string }>;
 
@@ -31,15 +31,15 @@ const optionsFor: Record<Role, Decision[]> = {
 };
 
 const statuses: Record<Role, { label: string; tone: StatusTone }> = {
-  super_admin: { label: "Super admin, permanent", tone: "good" },
-  admin: { label: "Admin", tone: "good" },
+  super_admin: { label: "Owner, permanent", tone: "good" },
+  admin: { label: "Manager", tone: "good" },
   employee: { label: "Employee", tone: "neutral" },
   pending: { label: "Waiting", tone: "warn" },
   rejected: { label: "Rejected", tone: "neutral" },
   revoked: { label: "Revoked", tone: "neutral" },
 };
 
-export default async function AdminsPage({ searchParams }: PageProps<"/admins">) {
+export default async function AdminsPage({ searchParams }: PageProps<"/managers">) {
   await requireSuperAdmin();
   const { tab } = await searchParams;
   const selected = typeof tab === "string" && Object.hasOwn(tabs, tab) ? (tab as keyof typeof tabs) : "pending";
@@ -50,7 +50,7 @@ export default async function AdminsPage({ searchParams }: PageProps<"/admins">)
     .select("id, email, full_name, organisation, request_reason, role, created_at, decided_at, employee_requests(status)")
     .in("role", tabs[selected].roles)
     .order("created_at");
-  if (error) throw new Error("Could not load admins", { cause: error });
+  if (error) throw new Error("Could not load managers", { cause: error });
   // Someone asking to be added as an employee is not asking to be an admin.
   const people = data.filter(({ employee_requests }) => employee_requests?.status !== "open");
 
@@ -59,13 +59,13 @@ export default async function AdminsPage({ searchParams }: PageProps<"/admins">)
   const decided = selected !== "pending";
   return (
     <>
-      <PageHeader title="Admins" description="Admins see and manage only the projects you give them. Only you can approve them." />
+      <PageHeader title="Managers" description="Managers see and change only the projects you give them. Only you can approve them." />
       <AdminTabs current={selected} />
       {people.length === 0 ? (
         <EmptyState icon={ShieldCheck} text={tabs[selected].empty} />
       ) : (
         <DataTable
-          caption={selected === "pending" ? "Pending requests" : selected === "current" ? "Current admins" : "Rejected and revoked"}
+          caption={selected === "pending" ? "Pending requests" : selected === "current" ? "Current managers" : "Rejected and revoked"}
           columns={[
             { label: "Name", sort: "asc" },
             { label: "Status" },

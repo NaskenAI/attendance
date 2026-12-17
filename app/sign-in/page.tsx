@@ -21,7 +21,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
       )}
       <GoogleButton />
       <p className="text-xs text-muted-foreground">
-        If an admin has added your email, you go straight in. Other new accounts need approval.
+        If a manager has added your email, you go straight in. Other new accounts need approval.
       </p>
     </MessagePage>
   );

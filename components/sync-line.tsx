@@ -35,7 +35,7 @@ export function SyncLine({ state, projectId, readOnly }: Props) {
       {unreadable.length > 0 && (
         <p className="break-words">
           The GitHub app can&apos;t read {unreadable.join(", ")}.{" "}
-          {projectId && !readOnly ? "The project's settings say what to do." : "An admin can see why in the project's settings."}
+          {projectId && !readOnly ? "The project's settings say what to do." : "A manager can see why in the project's settings."}
         </p>
       )}
     </div>

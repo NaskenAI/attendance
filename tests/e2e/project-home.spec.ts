@@ -86,7 +86,7 @@ test("old addresses lead to the new pages", async ({ page, context }) => {
     await expect(page, from).toHaveURL(to);
   }
   // An address with something else in it stays on this site, and finds nothing.
-  for (const bad of ["//example.com", "../admins", "nothing"]) {
+  for (const bad of ["//example.com", "../managers", "nothing"]) {
     await page.goto(`/?project=${encodeURIComponent(bad)}`);
     await expect(page.getByRole("heading", { name: "Not found" })).toBeVisible();
     expect(new URL(page.url()).hostname).toBe("localhost");

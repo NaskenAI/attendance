@@ -7,7 +7,7 @@ import { connectMyGitHub } from "../github/actions";
 const results: Record<string, string> = {
   connected: "GitHub connected.",
   cancelled: "GitHub was not connected, because the request was not approved.",
-  taken: "That GitHub account is already connected to another employee. Ask an admin to disconnect it there first.",
+  taken: "That GitHub account is already connected to another employee. Ask a manager to disconnect it there first.",
   failed: "GitHub was not connected. Try again.",
 };
 
@@ -56,7 +56,7 @@ export async function GitHubSection({ result }: { result: string | string[] | un
           <SubmitButton pendingLabel="Opening GitHub…">Connect GitHub</SubmitButton>
         </form>
       ) : (
-        <p className="text-muted-foreground">GitHub isn&apos;t connected. An admin has to set it up for this app first.</p>
+        <p className="text-muted-foreground">GitHub isn&apos;t connected. A manager has to set it up for this app first.</p>
       )}
       {github.repositories.length > 0 && (
         <p className="text-xs text-muted-foreground break-words">Repositories read for your project: {github.repositories.join(", ")}</p>

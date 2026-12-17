@@ -8,6 +8,6 @@ export function NoProjects({ role }: { role: Role }) {
   return role === "super_admin" ? (
     <EmptyState icon={LayoutGrid} text="No projects yet" action={<ButtonLink href="/projects/new">New project</ButtonLink>} />
   ) : (
-    <EmptyState icon={LayoutGrid} text="You don't have access to any projects yet. Ask the super admin." />
+    <EmptyState icon={LayoutGrid} text="You don't have access to any projects yet. Ask the owner." />
   );
 }

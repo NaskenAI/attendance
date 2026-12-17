@@ -160,7 +160,7 @@ export function AttendanceChecklist({ meetingId, employees, finished, readOnly =
                   {full_name}
                   {employee_id && <span className="block text-xs text-muted-foreground">{employee_id}</span>}
                   {own.includes(id) && !readOnly && (
-                    <span className="block text-xs text-muted-foreground">This is you. Only an admin can mark you.</span>
+                    <span className="block text-xs text-muted-foreground">This is you. Only a manager can mark you.</span>
                   )}
                 </span>
                 <span aria-hidden="true" className="flex shrink-0 items-baseline gap-3">

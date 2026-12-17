@@ -27,8 +27,8 @@ export const metadata: Metadata = { title: "Employee" };
 const signInNotes: Record<string, string> = {
   linked: "Signed in with Google. The account is linked to this employee.",
   waiting: "Has not signed in yet. The account is linked the first time they sign in with Google.",
-  admin: "This email belongs to an admin. Admin access is kept, so the account is not linked to this employee.",
-  revoked: "This email belongs to someone whose admin access was revoked, so they cannot sign in as an employee.",
+  admin: "This email belongs to a manager. Manager access is kept, so the account is not linked to this employee.",
+  revoked: "This email belongs to someone whose manager access was revoked, so they cannot sign in as an employee.",
 };
 
 /** Where they moved to or from. A project the viewer cannot see is not named. */
@@ -117,7 +117,7 @@ export default async function EmployeePage({ params, searchParams }: PageProps<"
     return (
       <>
         {header}
-        {isOwn && <p className="text-muted-foreground">This is your own record. Only an admin can change it.</p>}
+        {isOwn && <p className="text-muted-foreground">This is your own record. Only a manager can change it.</p>}
         {moves}
         <EmployeeDetails employee={employee} github={login} />
       </>
@@ -183,10 +183,10 @@ export default async function EmployeePage({ params, searchParams }: PageProps<"
       )}
       {profile.role === "super_admin" && !archived && signIn.data !== "admin" && signIn.data !== "revoked" && (
         <section className="max-w-xl space-y-3 border-t pt-6">
-          <h2 className="text-base font-medium">Make admin</h2>
+          <h2 className="text-base font-medium">Make manager</h2>
           <p className="text-muted-foreground">
             {isLinked
-              ? "Moves them from employee to admin. Their record here is archived, with its attendance and reports."
+              ? "Moves them from employee to manager. Their record here is archived, with its attendance and reports."
               : "They have to sign in with Google as this employee first."}
           </p>
           {isLinked && <MakeAdmin id={employee.id} name={employee.full_name} project={employee.project.name} />}

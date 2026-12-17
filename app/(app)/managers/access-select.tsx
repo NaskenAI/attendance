@@ -46,11 +46,11 @@ export function ManageAll({ profileId, name }: { profileId: string; name: string
   return (
     <ConfirmDialog
       trigger={
-        <Button variant="outline" aria-label={`Manage all current projects: ${name}`}>
-          Manage all current projects
+        <Button variant="outline" aria-label={`Edit all current projects: ${name}`}>
+          Edit all current projects
         </Button>
       }
-      title="Manage all current projects?"
+      title="Edit all current projects?"
       description={`${name} can change every active project. Projects you create later still need access.`}
       confirmLabel="Give access"
       pendingLabel="Saving…"

@@ -12,7 +12,7 @@ export function NameForm({ name }: { name: string }) {
       <Field
         name="full_name"
         label="Your name"
-        hint="Admins see this name in lists and reports."
+        hint="Managers see this name in lists and reports."
         required
         maxLength={120}
         autoComplete="name"

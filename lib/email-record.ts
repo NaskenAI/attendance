@@ -18,10 +18,10 @@ export const deliveryLabels: Record<DeliveryStatus, { label: string; tone: Statu
 export type AnswerProblem = "loop" | "sender" | "unproven" | "automatic" | "access" | "person";
 export const answerProblems: Record<AnswerProblem, string> = {
   loop: "it came from this site",
-  sender: "it isn't from the admin this address belongs to",
+  sender: "it isn't from the manager this address belongs to",
   unproven: "the sender couldn't be verified",
   automatic: "it's an automatic reply",
-  access: "the admin no longer manages this project",
+  access: "the manager can no longer edit this project",
   person: "this person can't be emailed any more",
 };
 

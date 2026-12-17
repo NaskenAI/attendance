@@ -107,7 +107,7 @@ test("a manager approves people into their own project only", async ({ page, con
   expect(await roleOf(forThem.id)).toBe("pending");
 });
 
-test("the super admin gives access, and it counts at once", async ({ page, context }) => {
+test("the owner gives access, and it counts at once", async ({ page, context }) => {
   // Earlier tests leave hundreds of projects, and the table has a column for each active one.
   await sql("update public.projects set archived = true where not archived");
   const name = `Given ${Date.now()}`;
@@ -125,12 +125,12 @@ test("the super admin gives access, and it counts at once", async ({ page, conte
   const levels = async () => (await sql("select level::text from public.project_access where profile_id = $1 and project_id = $2", [admin, projectId])).map(({ level }) => level);
 
   await signInAs(context, admin);
-  await page.goto("/admins/access");
+  await page.goto("/managers/access");
   await expect(page).toHaveURL("/");
-  await expect(page.getByText("You don't have access to any projects yet. Ask the super admin.")).toBeVisible();
+  await expect(page.getByText("You don't have access to any projects yet. Ask the owner.")).toBeVisible();
 
   await signInAs(context, await ensureSuperAdmin());
-  await page.goto("/admins");
+  await page.goto("/managers");
   await page.getByRole("link", { name: "Project access" }).click();
   // Other admins from these tests can have the same name, so the row comes from its email.
   const row = page.getByRole("row").filter({ hasText: email });
@@ -145,7 +145,7 @@ test("the super admin gives access, and it counts at once", async ({ page, conte
   const here = page.getByRole("table", { name: "Access to this project" }).getByRole("row").filter({ hasText: email });
   await expect(here.getByLabel(label)).toHaveText("View");
   await here.getByLabel(label).click();
-  await page.getByRole("option", { name: "Manage" }).click();
+  await page.getByRole("option", { name: "Edit" }).click();
   await expect(page.getByText("Access saved")).toBeVisible();
   expect(await levels()).toEqual(["manage"]);
   await expectNoSidewaysScroll(page);
@@ -156,19 +156,19 @@ test("the super admin gives access, and it counts at once", async ({ page, conte
   for (const heading of ["Access", "Archive this project"]) {
     await expect(page.getByRole("heading", { name: heading, exact: true })).toHaveCount(0);
   }
-  await expect((await openMenu(page)).getByRole("link", { name: "Admins" })).toHaveCount(0);
+  await expect((await openMenu(page)).getByRole("link", { name: "Managers" })).toHaveCount(0);
 
   await signInAs(context, await ensureSuperAdmin());
-  await page.goto("/admins/access");
+  await page.goto("/managers/access");
   await row.getByLabel(label).click();
   await page.getByRole("option", { name: "None" }).click();
   await expect(page.getByText("Access saved")).toBeVisible();
   expect(await levels()).toEqual([]);
-  await row.getByRole("button", { name: /Manage all current projects/ }).click();
+  await row.getByRole("button", { name: /Edit all current projects/ }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Give access" }).click();
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
   expect(await levels()).toEqual(["manage"]);
-  await page.goto("/admins/audit?action=access.changed");
-  await expect(page.getByRole("table", { name: "Audit log" }).getByRole("rowheader").first()).toContainText("View changed to Manage");
+  await page.goto("/managers/audit?action=access.changed");
+  await expect(page.getByRole("table", { name: "Audit log" }).getByRole("rowheader").first()).toContainText("View changed to Edit");
   await sql("delete from public.projects where name like 'Old %'");
 });

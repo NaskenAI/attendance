@@ -143,7 +143,7 @@ export function reminderEmail(email: WaitingEmail, { appUrl }: Options) {
       { text: `Your report for ${formatWeek(email.week_start)} has not been submitted yet.` },
       { text: `It is due by the end of ${formatDay(email.due_on)}.` },
       { link: "Write the report", url: `${appUrl}/my/reports/${email.week_start}` },
-      { text: `An admin turned on reminders for everyone in ${project}. Only an admin can turn them off.` },
+      { text: `A manager turned on reminders for everyone in ${project}. Only a manager can turn them off.` },
     ],
     settingsLink(appUrl),
   );

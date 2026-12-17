@@ -52,7 +52,7 @@ export default async function WeeklyReportPage({ params }: PageProps<"/reports/w
       {!reopened &&
         manages &&
         (isOwn ? (
-          <p className="text-muted-foreground">This is your own report. Only an admin can reopen it.</p>
+          <p className="text-muted-foreground">This is your own report. Only a manager can reopen it.</p>
         ) : (
           <ReopenForm id={report.id} />
         ))}

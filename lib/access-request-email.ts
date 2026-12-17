@@ -24,7 +24,7 @@ export async function notifyOfAccessRequest(supabase: SupabaseClient<Database>, 
       // Plain text only: the name is whatever the person chose.
       text: [
         `${name} (${request.requester_email}) has asked for access to Attendance.`,
-        `Approve or reject the request: ${appUrl}/admins`,
+        `Approve or reject the request: ${appUrl}/managers`,
       ].join("\n\n"),
       tags: [{ name: "recipient", value: userId }],
     });

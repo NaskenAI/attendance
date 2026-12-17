@@ -162,7 +162,7 @@ export function ReportEditor({ draftKey, week, initial, reopened }: Props) {
         open={asking}
         onOpenChange={setAsking}
         title="Submit report?"
-        description="You can't change it unless an admin reopens it."
+        description="You can't change it unless a manager reopens it."
         confirmLabel="Submit report"
         pendingLabel="Submitting…"
         action={submit}

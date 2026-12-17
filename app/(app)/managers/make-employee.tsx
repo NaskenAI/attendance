@@ -14,7 +14,7 @@ type Props = {
   name: string | null;
   email: string;
   projects: { id: string; name: string }[];
-  /** What they lose, such as "Manage on Demo". */
+  /** What they lose, such as "Edit on Demo". */
   access: string[];
   /** Projects where they have an employee record from before. */
   before: string[];
@@ -34,7 +34,7 @@ export function MakeEmployee(props: Props) {
       }
       title={`Make ${props.name ?? email} an employee?`}
       description={[
-        `${email} stops being an admin straight away.`,
+        `${email} stops being a manager straight away.`,
         access.length > 0 ? `They lose ${list.format(access)}.` : "They have no project access to lose.",
         "They keep signing in with Google, and see only their own attendance, reports and reviews.",
         before.length > 0 &&
@@ -76,7 +76,7 @@ function MakeEmployeeForm({ id, name, email, projects, onDone }: Props & { onDon
         id={`${id}-level`}
         name="level"
         label="Tech lead"
-        hint="View or Manage also lets them see or change this project."
+        hint="View or Edit also lets them see or change this project."
         options={Object.entries(accessLevels).map(([value, label]) => ({ value, label }))}
         defaultValue={values?.level ?? "none"}
       />

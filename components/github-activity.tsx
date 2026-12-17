@@ -108,7 +108,7 @@ function ActivityList({ activity, timeZone }: { activity: Activity; timeZone: st
       ))}
       {unreadable.length > 0 && (
         <p className="text-xs text-muted-foreground break-words">
-          Could not be read: {unreadable.map(({ name }) => name).join(", ")}. An admin can see why on the project page.
+          Could not be read: {unreadable.map(({ name }) => name).join(", ")}. A manager can see why on the project page.
         </p>
       )}
       {activity.cut.length > 0 && (

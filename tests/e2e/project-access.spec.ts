@@ -108,6 +108,8 @@ test("a manager approves people into their own project only", async ({ page, con
 });
 
 test("the super admin gives access, and it counts at once", async ({ page, context }) => {
+  // Earlier tests leave hundreds of projects, and the table has a column for each active one.
+  await sql("update public.projects set archived = true where not archived");
   const name = `Given ${Date.now()}`;
   const projectId = await addProjectRow(name);
   const admin = await createUserWithRole("admin");

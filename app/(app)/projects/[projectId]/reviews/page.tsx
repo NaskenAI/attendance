@@ -1,5 +1,6 @@
 import { GitPullRequest } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { PeriodPicker } from "@/app/(app)/reports/period-picker";
 import { ButtonLink } from "@/components/button-link";
@@ -10,67 +11,129 @@ import { Person } from "@/components/person";
 import { PullLink } from "@/components/pull-link";
 import { ReviewGrid } from "@/components/review-grid";
 import { SyncLine } from "@/components/sync-line";
-import { requireManager } from "@/lib/access";
+import { canManage } from "@/lib/access";
+import { requireAdmin } from "@/lib/auth";
+import { zoneName } from "@/lib/dates";
 import { isGitHubReady } from "@/lib/github";
 import { getProject } from "@/lib/projects";
-import { getProjectReviews, getSyncState, listRepositories } from "@/lib/review-data";
+import { getProjectPulls, getProjectReviews, getSyncState, listRepositories } from "@/lib/review-data";
 import {
   formatLength,
   formatWait,
+  parsePullFilter,
   parseReviewPeriod,
+  pullReport,
+  pullStates,
   reviewPeriods,
   reviewReport,
   reviewSentence,
   type Reviewer,
   type ReviewerRow,
+  type ReviewReport,
 } from "@/lib/reviews";
 import { startSync } from "@/lib/sync-reviews";
+import { PullFilters } from "./pull-filters";
+import { PullTable } from "./pull-table";
 
 export const metadata: Metadata = { title: "Reviews" };
 
+/** More than this makes a long page, so the rest waits for a click. */
+const SHOWN = 50;
+
 export default async function ProjectReviewsPage({ params, searchParams }: PageProps<"/projects/[projectId]/reviews">) {
+  await requireAdmin();
+  // Someone who can view the project sees its pull requests and who merged them. The numbers for each person are for managers.
   const project = await getProject((await params).projectId);
-  await requireManager(project.id);
-  const choice = parseReviewPeriod(await searchParams);
+  const manager = await canManage(project.id);
+  const query = await searchParams;
+  const choice = parseReviewPeriod(query);
+  const filter = parsePullFilter(query);
   const repositories = await listRepositories(project.id);
   if (repositories.length === 0) {
     return (
       <EmptyState
         icon={GitPullRequest}
         text="This project has no GitHub repositories yet"
-        action={<ButtonLink href={`/projects/${project.id}/settings`}>Add a repository</ButtonLink>}
+        action={manager && <ButtonLink href={`/projects/${project.id}/settings`}>Add a repository</ButtonLink>}
       />
     );
   }
   // Starts before the state is read, so the page can say that it is updating.
   await startSync(repositories);
-  const [state, data] = await Promise.all([getSyncState(repositories), getProjectReviews(project.id, choice)]);
-  const { rows, grid, mergers, stale } = reviewReport(data);
+  const [state, pullData, data] = await Promise.all([
+    getSyncState(repositories),
+    getProjectPulls(project.id, choice),
+    manager ? getProjectReviews(project.id, choice) : null,
+  ]);
+  const { pulls, people, merges } = pullReport(pullData, filter);
+  const report = data && reviewReport(data);
   const path = `/projects/${project.id}/reviews`;
   const exported = { project: project.id, ...choice };
+  const defined = (values: Record<string, string | undefined>) =>
+    Object.fromEntries(Object.entries(values).filter((entry): entry is [string, string] => entry[1] !== undefined));
+  const shown = query.all === "1" ? pulls : pulls.slice(0, SHOWN);
 
   return (
     <>
       <div className="space-y-3">
-        <PeriodPicker key={choice.period} choice={choice} options={reviewPeriods} path={path} />
+        <PeriodPicker key={choice.period} choice={choice} options={reviewPeriods} path={path} keep={defined(filter)} />
         {isGitHubReady() ? (
-          <SyncLine state={state} projectId={project.id} />
+          <SyncLine state={state} projectId={project.id} readOnly={!manager} />
         ) : (
           <p className="text-muted-foreground">GitHub isn&apos;t connected, so nothing new is read.</p>
         )}
       </div>
       {state.updatedAt && (
         <>
-          <p className="max-w-[75ch] text-base">{reviewSentence(choice, data)}</p>
-          <Section title="Each person" actions={<ExportLinks name="reviews" report="reviews" params={exported} />}>
-            <PeopleTable rows={rows} />
+          {data && report && (
+            <>
+              <p className="max-w-[75ch] text-base">{reviewSentence(choice, data)}</p>
+              <Section title="Each person" actions={<ExportLinks name="reviews" report="reviews" params={exported} />}>
+                <PeopleTable rows={report.rows} />
+              </Section>
+              <Section
+                title="Who reviewed whom"
+                actions={report.grid.authors.length > 0 && <ExportLinks name="who reviewed whom" report="review-pairs" params={exported} />}
+              >
+                {report.grid.authors.length > 0 ? <ReviewGrid grid={report.grid} /> : <Nothing>No reviews in this period.</Nothing>}
+              </Section>
+            </>
+          )}
+          <Section title="Who merged whose PRs">
+            {merges.authors.length > 0 ? <ReviewGrid grid={merges} kind="merges" /> : <Nothing>Nothing was merged in this period.</Nothing>}
           </Section>
-          <Section
-            title="Who reviewed whom"
-            actions={grid.authors.length > 0 && <ExportLinks name="who reviewed whom" report="review-pairs" params={exported} />}
-          >
-            {grid.authors.length > 0 ? <ReviewGrid grid={grid} /> : <Nothing>No reviews in this period.</Nothing>}
+          {report && <MergedAndWaiting report={report} />}
+          <Section title="Pull requests">
+            <PullFilters
+              path={path}
+              keep={defined(choice)}
+              {...filter}
+              people={people.map(({ key, name, outside }) => ({ value: key, label: outside ? `${name} (not on this project)` : name }))}
+              states={Object.entries(pullStates).map(([value, label]) => ({ value, label }))}
+            />
+            {shown.length > 0 ? (
+              <>
+                <p className="text-xs text-muted-foreground">Newest activity first. Times are in {zoneName(pullData.timezone)}.</p>
+                <PullTable pulls={shown} timeZone={pullData.timezone} />
+              </>
+            ) : (
+              <Nothing>No pull requests match. Choose another period, person or state.</Nothing>
+            )}
+            {shown.length < pulls.length && (
+              <Link href={`${path}?${new URLSearchParams({ ...defined(choice), ...defined(filter), all: "1" })}`} scroll={false} className="link">
+                Show all {pulls.length} pull requests
+              </Link>
+            )}
           </Section>
+        </>
+      )}
+    </>
+  );
+}
+
+function MergedAndWaiting({ report: { mergers, stale } }: { report: ReviewReport }) {
+  return (
+    <>
           <Section title="Merged by">
             {mergers.length > 0 ? (
               <div className="max-w-xl">
@@ -111,8 +174,6 @@ export default async function ProjectReviewsPage({ params, searchParams }: PageP
               <Nothing>No open pull request has waited that long.</Nothing>
             )}
           </Section>
-        </>
-      )}
     </>
   );
 }

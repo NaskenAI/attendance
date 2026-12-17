@@ -10,7 +10,7 @@ import { getEmailsLeft } from "@/lib/email-data";
 import { isGitHubReady } from "@/lib/github";
 import { getReviewOptions, getSyncState } from "@/lib/review-data";
 import { isReviewEmailReady } from "@/lib/review-requests";
-import { startSync } from "@/lib/sync-reviews";
+import { syncForRequest } from "@/lib/sync-reviews";
 import { RequestForm } from "./request-form";
 
 export const metadata: Metadata = { title: "Request a review" };
@@ -19,7 +19,8 @@ export default async function RequestReviewPage() {
   await requireEmployee();
   const repositories = (await getMyGitHub())?.repositories ?? [];
   const usable = isGitHubReady() && repositories.length > 0;
-  await startSync(repositories);
+  // A pull request opened a minute ago has to be in the list.
+  await syncForRequest(repositories);
   const [state, options, emailsLeft] = await Promise.all([getSyncState(repositories), getReviewOptions(), getEmailsLeft()]);
   return (
     <div className="max-w-xl space-y-6">

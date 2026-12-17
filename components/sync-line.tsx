@@ -1,11 +1,19 @@
 import { Collecting } from "@/components/collect-activity";
-import { RetrySync } from "@/components/retry-sync";
+import { RefreshSync, RetrySync } from "@/components/retry-sync";
 import { Status } from "@/components/status";
 import type { SyncState } from "@/lib/review-data";
 import { formatWait } from "@/lib/reviews";
 
+type Props = {
+  state: SyncState;
+  /** Left out on the employee's own pages. */
+  projectId?: string;
+  /** Someone who can only view the project cannot start a sync. */
+  readOnly?: boolean;
+};
+
 /** How fresh the numbers are, and what to do when GitHub could not be read. */
-export function SyncLine({ state, projectId }: { state: SyncState; /** Left out on the employee's own pages. */ projectId?: string }) {
+export function SyncLine({ state, projectId, readOnly }: Props) {
   const { syncing, failed, unreadable, updatedAt } = state;
   const updated = updatedAt && `Updated ${formatWait(updatedAt)} ago`;
   return (
@@ -16,15 +24,18 @@ export function SyncLine({ state, projectId }: { state: SyncState; /** Left out 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Status tone="danger">Couldn&apos;t reach GitHub</Status>
           {updated && <span>{updated}</span>}
-          <RetrySync projectId={projectId} />
+          {!readOnly && <RetrySync projectId={projectId} />}
         </div>
       ) : (
-        updated && <p>{updated}</p>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {updated && <p>{updated}</p>}
+          {projectId && !readOnly && <RefreshSync projectId={projectId} minutes={state.refreshIn} />}
+        </div>
       )}
       {unreadable.length > 0 && (
         <p className="break-words">
           The GitHub app can&apos;t read {unreadable.join(", ")}.{" "}
-          {projectId ? "The project's settings say what to do." : "An admin can see why in the project's settings."}
+          {projectId && !readOnly ? "The project's settings say what to do." : "An admin can see why in the project's settings."}
         </p>
       )}
     </div>

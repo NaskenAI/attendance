@@ -1,7 +1,7 @@
 import "server-only";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import type { Conversation, RecordedEmail } from "@/lib/email-record";
+import type { AppEmail, Conversation, RecordedEmail } from "@/lib/email-record";
 import { createClient } from "@/lib/supabase/server";
 
 export async function listConversations(projectId: string) {
@@ -9,6 +9,14 @@ export async function listConversations(projectId: string) {
   const { data, error } = await supabase.rpc("project_conversations", { p_project_id: projectId });
   if (error) throw new Error("Could not load emails", { cause: error });
   return data as unknown as Conversation[];
+}
+
+/** What the app sent by itself for a project. */
+export async function listAppEmails(projectId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("app_emails", { p_project_id: projectId });
+  if (error) throw new Error("Could not load the app's emails", { cause: error });
+  return data as unknown as AppEmail[];
 }
 
 export async function getConversation(projectId: string, conversationId: unknown) {

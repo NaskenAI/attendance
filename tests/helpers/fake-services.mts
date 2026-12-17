@@ -5,6 +5,8 @@ const PERSON = { id: 4242, node_id: "U_4242", login: "octo-example" };
 const now = new Date().toISOString();
 const oid = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
 let failNext = false;
+/** What Resend holds about received emails, set by a test. */
+const receivedEmails = new Map<string, unknown>();
 
 const page = (nodes: unknown[]) => ({ pageInfo: { hasNextPage: false, endCursor: null }, nodes });
 const repository = {
@@ -59,6 +61,19 @@ createServer(async (request, response) => {
     failNext = true;
     return send(200, {});
   }
+  if (path === "/reset-pulls") {
+    pullRequests.nodes = pullRequests.nodes.slice(-2);
+    return send(200, {});
+  }
+  if (path === "/open-pull") {
+    // Someone just opened one on GitHub.
+    pullRequests.nodes.unshift(synced(9, "Fix the date in the header", { createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }));
+    return send(200, {});
+  }
+  if (path.startsWith("/store-email/")) {
+    receivedEmails.set(path.slice("/store-email/".length), JSON.parse(Buffer.concat(chunks).toString()));
+    return send(200, {});
+  }
   if (path === "/login/oauth/authorize") {
     const back = new URL(url.searchParams.get("redirect_uri")!);
     back.searchParams.set("code", "one-time-code");
@@ -97,7 +112,7 @@ createServer(async (request, response) => {
     const emails = JSON.parse(Buffer.concat(chunks).toString()) as unknown[];
     return send(200, { data: emails.map((_, index) => ({ id: `sent-${index}` })) });
   }
-  if (path.startsWith("/emails/receiving/")) return send(200, { from: "someone@example.com", text: "A reply" });
+  if (path.startsWith("/emails/receiving/")) return send(200, receivedEmails.get(path.slice("/emails/receiving/".length)) ?? { from: "someone@example.com", text: "A reply" });
   if (path === "/emails") return send(200, { id: "sent" });
   send(404, {});
 }).listen(Number(process.argv[2]), "localhost");

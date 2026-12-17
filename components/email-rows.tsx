@@ -2,7 +2,7 @@ import Link from "next/link";
 import { DataTable } from "@/components/data-table";
 import { Status } from "@/components/status";
 import { formatDateTime } from "@/lib/dates";
-import { deliveryLabels, type DeliveryStatus, type RecordedEmail } from "@/lib/email-record";
+import { answerProblems, deliveryLabels, type DeliveryStatus, type RecordedEmail } from "@/lib/email-record";
 
 type Props = {
   caption: string;
@@ -30,7 +30,7 @@ export function EmailRows({ caption, emails, timeZone, conversations }: Props) {
         cells: [
           <span key="from">
             <span className="font-medium">{email.from}</span>
-            <span className="block text-xs text-muted-foreground">{email.direction === "received" ? "Received, then forwarded" : "Sent"}</span>
+            <span className="block text-xs text-muted-foreground">{email.direction === "received" ? "Received" : email.problem ? "Answer from Gmail" : "Sent"}</span>
           </span>,
           <People key="to" recipients={email.recipients} />,
           ...(conversations
@@ -42,7 +42,13 @@ export function EmailRows({ caption, emails, timeZone, conversations }: Props) {
             : []),
           formatDateTime(email.happened_at, timeZone),
           email.attachment_names.length > 0 ? `${email.attachment_names.length}: ${email.attachment_names.join(", ")}` : "",
-          <Delivery key="delivery" recipients={email.recipients} />,
+          email.problem ? (
+            <Status key="delivery" tone="danger">
+              Not delivered: {answerProblems[email.problem]}
+            </Status>
+          ) : (
+            <Delivery key="delivery" recipients={email.recipients} />
+          ),
         ],
       }))}
     />

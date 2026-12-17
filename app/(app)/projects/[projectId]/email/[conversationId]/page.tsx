@@ -27,7 +27,7 @@ export default async function ConversationPage({
             All emails
           </Link>
           <h2 className="text-base font-medium break-words">{conversation.subject}</h2>
-          <p className="text-muted-foreground">The text isn&apos;t kept here. Your Gmail has the replies, and the emails you wrote there.</p>
+          <p className="text-muted-foreground">The text isn&apos;t kept here. Your Gmail has the replies and your answers. Answer from there, and both sides stay on this list.</p>
         </div>
         <ButtonLink href={gmailSearch(conversation.subject)} target="_blank" rel="noreferrer">
           Find in Gmail

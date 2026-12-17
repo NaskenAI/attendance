@@ -7,6 +7,10 @@ export const reviewPeriods = {
   "this-week": "This week",
   "last-week": "Last week",
   "30-days": "Last 30 days",
+  "this-month": "This month",
+  "last-month": "Last month",
+  "project-start": "Since project start",
+  all: "All time",
   custom: "Custom dates",
 } as const;
 type ReviewPeriod = keyof typeof reviewPeriods;
@@ -93,6 +97,33 @@ export type ProjectReviews = {
   stale: (PullLink & { author_id: number | null; author_login: string; since: string })[];
 };
 
+/** What project_pull_requests returns, newest activity first. */
+export type ProjectPulls = {
+  from: string | null;
+  to: string | null;
+  timezone: string;
+  people: { id: string; name: string; archived: boolean; github_id: number | null }[];
+  pulls: (PullLink & {
+    id: string;
+    author_id: number | null;
+    author_login: string;
+    state: PullState;
+    draft: boolean;
+    created_at: string;
+    merged_at: string | null;
+    merged_by_id: number | null;
+    merged_by_login: string | null;
+    merged_in_period: boolean;
+    activity_at: string;
+    /** Each reviewer's latest decision, or their latest comment when there is none. */
+    reviews: { github_id: number | null; login: string; state: ReviewState; submitted_at: string }[];
+    /** The latest request to each person, sent from this site. */
+    requests: { employee_id: string; requested_at: string; email_status: DeliveryStatus }[];
+  })[];
+};
+export type PullState = "open" | "merged" | "closed";
+export const pullStates: Record<PullState, string> = { open: "Open", merged: "Merged", closed: "Closed" };
+
 const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 
 export const pullSize = ({ files_changed, additions, deletions }: { files_changed: number; additions: number; deletions: number }) =>
@@ -129,23 +160,41 @@ export type ReviewerRow = Reviewer & {
   waiting: number | null;
   response_seconds: number | null;
 };
+/** Authors in rows, by reviewers or mergers in columns. */
 export type ReviewGrid = { authors: Reviewer[]; reviewers: Reviewer[]; counts: Map<string, number> };
 
 const byName = (a: Reviewer, b: Reviewer) => Number(a.outside) - Number(b.outside) || a.name.localeCompare(b.name, "en") || a.key.localeCompare(b.key);
 export const pairKey = (author: Reviewer, reviewer: Reviewer) => `${author.key} ${reviewer.key}`;
 
-/** Puts names to the numbers. Everything is sorted by name: nobody is ranked. */
-export function reviewReport({ people, activity, pairs, merged_by, stale }: ProjectReviews) {
+type Person = ProjectPulls["people"][number];
+const employee = ({ id, name, archived }: Person): Reviewer => ({ key: id, name: archived ? `${name} (archived)` : name, outside: false });
+
+/** Finds whose GitHub account something came from. An account that is nobody's here goes by its username. */
+function matchAccounts(people: Person[]) {
   const byAccount = new Map(people.flatMap((person) => (person.github_id === null ? [] : [[person.github_id, person] as const])));
-  const employee = ({ id, name, archived }: ProjectReviews["people"][number]): Reviewer => ({
-    key: id,
-    name: archived ? `${name} (archived)` : name,
-    outside: false,
-  });
-  const find = (githubId: number | null, login: string): Reviewer => {
+  return (githubId: number | null, login: string): Reviewer => {
     const person = githubId === null ? undefined : byAccount.get(githubId);
     return person ? employee(person) : { key: `github-${githubId ?? login}`, name: login, outside: true };
   };
+}
+
+function makeGrid(pairs: { author: Reviewer; reviewer: Reviewer; total: number }[]): ReviewGrid {
+  const authors = new Map<string, Reviewer>();
+  const reviewers = new Map<string, Reviewer>();
+  const counts = new Map<string, number>();
+  for (const { author, reviewer, total } of pairs) {
+    // Someone who changed their username keeps the first one found.
+    if (!authors.has(author.key)) authors.set(author.key, author);
+    if (!reviewers.has(reviewer.key)) reviewers.set(reviewer.key, reviewer);
+    const key = pairKey(author, reviewer);
+    counts.set(key, (counts.get(key) ?? 0) + total);
+  }
+  return { authors: [...authors.values()].sort(byName), reviewers: [...reviewers.values()].sort(byName), counts };
+}
+
+/** Puts names to the numbers. Everything is sorted by name: nobody is ranked. */
+export function reviewReport({ people, activity, pairs, merged_by, stale }: ProjectReviews) {
+  const find = matchAccounts(people);
   const rows = new Map<string, ReviewerRow>();
   const rowOf = (who: Reviewer) => {
     let row = rows.get(who.key);
@@ -166,18 +215,12 @@ export function reviewReport({ people, activity, pairs, merged_by, stale }: Proj
     row[kind] += total;
     if (kind !== "opened" && kind !== "merged") row.given += total;
   }
-  const grid: ReviewGrid = { authors: [], reviewers: [], counts: new Map() };
-  const add = (list: Reviewer[], who: Reviewer) => void (list.some(({ key }) => key === who.key) || list.push(who));
-  for (const pair of pairs) {
-    const author = find(pair.author_id, pair.author_login);
-    const reviewer = find(pair.reviewer_id, pair.reviewer_login);
-    rowOf(author).received += pair.total;
-    add(grid.authors, author);
-    add(grid.reviewers, reviewer);
-    grid.counts.set(pairKey(author, reviewer), (grid.counts.get(pairKey(author, reviewer)) ?? 0) + pair.total);
-  }
-  grid.authors.sort(byName);
-  grid.reviewers.sort(byName);
+  const named = pairs.map((pair) => ({
+    author: find(pair.author_id, pair.author_login),
+    reviewer: find(pair.reviewer_id, pair.reviewer_login),
+    total: pair.total,
+  }));
+  for (const { author, total } of named) rowOf(author).received += total;
 
   const mergers = new Map<string, Reviewer & { total: number; unapproved: number }>();
   for (const { github_id, login, total, unapproved } of merged_by) {
@@ -187,12 +230,45 @@ export function reviewReport({ people, activity, pairs, merged_by, stale }: Proj
   }
   return {
     rows: [...rows.values()].sort(byName),
-    grid,
+    grid: makeGrid(named),
     mergers: [...mergers.values()].sort(byName),
     stale: stale.map((pull) => ({ ...pull, author: find(pull.author_id, pull.author_login) })),
   };
 }
 export type ReviewReport = ReturnType<typeof reviewReport>;
+
+const pullFilterSchema = z.object({
+  person: z.string().max(100).optional().catch(undefined),
+  state: z.enum(Object.keys(pullStates) as [PullState, ...PullState[]]).optional().catch(undefined),
+});
+export type PullFilter = z.infer<typeof pullFilterSchema>;
+export const parsePullFilter = (params: Record<string, string | string[] | undefined>): PullFilter => pullFilterSchema.parse(params);
+
+/** The pull requests with people's names, those that match the filter, and who merged whose in the period. */
+export function pullReport({ people, pulls }: ProjectPulls, { person, state }: PullFilter = {}) {
+  const find = matchAccounts(people);
+  const byId = new Map(people.map((one) => [one.id, employee(one)]));
+  const all = pulls.map((pull) => ({
+    ...pull,
+    author: find(pull.author_id, pull.author_login),
+    merger: pull.merged_at ? find(pull.merged_by_id, pull.merged_by_login ?? "ghost") : null,
+    reviews: pull.reviews.map((review) => ({ ...review, who: find(review.github_id, review.login) })),
+    requests: pull.requests.flatMap((request) => {
+      const who = byId.get(request.employee_id);
+      return who ? [{ ...request, who }] : [];
+    }),
+  }));
+  // Everyone to choose from: the project's people, and any other account in the list.
+  const everyone = new Map(people.filter(({ archived }) => !archived).map((one) => [one.id, employee(one)]));
+  const involved = (pull: (typeof all)[number]) => [pull.author, ...(pull.merger ? [pull.merger] : []), ...pull.reviews.map(({ who }) => who)];
+  for (const pull of all) for (const who of involved(pull)) everyone.set(who.key, who);
+  return {
+    pulls: all.filter((pull) => (!state || pull.state === state) && (!person || involved(pull).some(({ key }) => key === person))),
+    people: [...everyone.values()].sort(byName),
+    merges: makeGrid(all.flatMap(({ merged_in_period, author, merger }) => (merged_in_period && merger ? [{ author, reviewer: merger, total: 1 }] : []))),
+  };
+}
+export type ListedPull = ReturnType<typeof pullReport>["pulls"][number];
 
 export function reviewDates({ period }: ReviewPeriodChoice, { from, to }: Pick<ProjectReviews, "from" | "to">) {
   if (period === "30-days") return "In the last 30 days";

@@ -14,17 +14,37 @@ const strengths = [
   { from: 1, fill: "bg-primary/30" },
 ];
 
-/** Authors by reviewers, in the register's language. Names stay in view while the rest scrolls. */
-export function ReviewGrid({ grid: { authors, reviewers, counts } }: { grid: Grid }) {
-  const caption = "Who reviewed whom";
+const kinds = {
+  reviews: {
+    caption: "Who reviewed whom",
+    columns: "reviewers",
+    unit: "reviews",
+    say: (author: Reviewer, reviewer: Reviewer, count: number) =>
+      `${reviewer.name} gave ${author.name} ${count} ${count === 1 ? "review" : "reviews"}`,
+  },
+  merges: {
+    caption: "Who merged whose pull requests",
+    columns: "the people who merged",
+    unit: "pull requests",
+    say: (author: Reviewer, merger: Reviewer, count: number) =>
+      author.key === merger.key
+        ? `${merger.name} merged ${count} of their own`
+        : `${merger.name} merged ${count} ${count === 1 ? "pull request" : "pull requests"} by ${author.name}`,
+  },
+};
+type Kind = keyof typeof kinds;
+
+/** Authors by reviewers or mergers, in the register's language. Names stay in view while the rest scrolls. */
+export function ReviewGrid({ grid: { authors, reviewers, counts }, kind = "reviews" }: { grid: Grid; kind?: Kind }) {
+  const { caption, columns, unit } = kinds[kind];
   return (
     <div className="w-fit max-w-full space-y-2">
       <p className="text-xs text-muted-foreground">
-        Rows are authors, columns are reviewers. Faint: 1 or 2 reviews. Medium: 3 to 5. Solid: 6 or more.
+        Rows are authors, columns are {columns}. Faint: 1 or 2 {unit}. Medium: 3 to 5. Solid: 6 or more.
       </p>
       <div role="region" aria-label={caption} tabIndex={0} className={cn(tablePanelClass, "relative max-w-full overflow-x-auto")}>
         <Table className="border-separate border-spacing-0 [&_tbody_tr:not(:last-child)>*]:border-b [&_tbody_tr>*]:border-row-line">
-          <caption className="sr-only">{caption}: authors in rows, reviewers in columns</caption>
+          <caption className="sr-only">{caption}: authors in rows, {columns} in columns</caption>
           <TableHeader>
             <TableRow>
               <TableHead className="sticky left-0 z-1 bg-muted px-3 align-bottom md:px-4">Author</TableHead>
@@ -49,7 +69,7 @@ export function ReviewGrid({ grid: { authors, reviewers, counts } }: { grid: Gri
                 </th>
                 {reviewers.map((reviewer) => (
                   <td key={reviewer.key} className="px-1 text-center">
-                    <GridMark author={author} reviewer={reviewer} count={counts.get(pairKey(author, reviewer)) ?? 0} />
+                    <GridMark kind={kind} author={author} reviewer={reviewer} count={counts.get(pairKey(author, reviewer)) ?? 0} />
                   </td>
                 ))}
               </TableRow>
@@ -61,10 +81,10 @@ export function ReviewGrid({ grid: { authors, reviewers, counts } }: { grid: Gri
   );
 }
 
-function GridMark({ author, reviewer, count }: { author: Reviewer; reviewer: Reviewer; count: number }) {
+function GridMark({ kind, author, reviewer, count }: { kind: Kind; author: Reviewer; reviewer: Reviewer; count: number }) {
   const [open, setOpen] = useState(false);
   if (count === 0) return <span className="sr-only">None</span>;
-  const text = `${reviewer.name} gave ${author.name} ${count} ${count === 1 ? "review" : "reviews"}`;
+  const text = kinds[kind].say(author, reviewer, count);
   return (
     <TooltipProvider delayDuration={100}>
       <Tooltip open={open} onOpenChange={setOpen}>

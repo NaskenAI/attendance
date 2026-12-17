@@ -121,19 +121,40 @@ How sending works:
 Admins who manage a project can email its team from the **Email** tab. Each person gets their own email, so nobody sees the other addresses.
 
 - **Only details are kept:** who, when, subject, attachment names and delivery. The message text is sent and then forgotten, and there is no column it could be stored in.
-- **Replies** come to an address made for that person and that email. The app forwards the whole reply to the admin who started the conversation. Answering it goes straight to the person. If that admin has lost the project, the super admin gets it instead.
-- **Emails written in Gmail** are recorded when an admin puts `log@team.nasken.ai` in Bcc. The app accepts one only when DMARC passes for `nasken.ai`, meaning SPF or DKIM passed for that domain itself, and the sender is an admin. It is listed under each project they manage that has one of the people in it. If there is none, it is dropped.
-- **The daily limit** is shared by everything the app sends and receives. Resend's free plan allows 100 a day, counting each recipient and each email received. A reply costs two: receiving it and forwarding it. The app stops at 90 and keeps ten for replies and access requests.
+- **The daily limit** is shared by everything the app sends and receives. Resend's free plan allows 100 a day, counting each recipient and each email received. New emails stop at 90, which keeps ten for replies, answers and access requests.
+
+**How a conversation flows**
+
+1. You email the team from the **Email** tab. Each person's copy has its own reply address.
+2. Someone replies. The app records it and forwards the whole reply to you. If you have lost the project, the super admin gets it instead.
+3. You press **Reply** in Gmail as usual. Your answer goes to an address that belongs to you, for that person in that conversation. The app records it and sends it on from `team@updates.nasken.ai` under your name.
+4. Their next reply comes back the same way. Both of you see one thread.
+
+An exchange of one reply and one answer uses four of the day's 100: two received and two sent on.
+
+Your answer is sent on only if all of these hold. If not, nothing is sent, and the Email tab shows **Not delivered** with the reason.
+
+- It comes from you, and you still have Manage on the project.
+- Its sender is proven. Either DMARC passes, or the domain's DMARC policy is `none` and DKIM passes for the From domain. SPF alone is not enough under a `none` policy, because Resend doesn't say whether it passed for the From domain.
+- It is not an automatic reply, such as an out-of-office note, and it did not come from the app's own domains.
+- The person is still active in the project and has an email address.
+
+When all 100 are used, an email in a conversation shows **Held: daily limit**. The daily job sends it the next day, after checking access again. Resend keeps received emails for up to 30 days, and the app reads the text from there.
+
+**When to use Bcc:** only for an email you start in Gmail. Put `log@team.nasken.ai` in Bcc and it is recorded under each project you manage that has one of the people in it. Replies to such an email go straight to your Gmail, so add the Bcc again when you answer. Don't add it when you answer an email the app forwarded, because that is recorded already. The sender has to be an admin at `nasken.ai`, proven in the same way. Anything else is dropped.
+
+**Sent by the app** in the same tab lists what the app sent by itself for the project: weekly digests, reminders, review requests and access requests. An access request appears once the person asks to join that project. Requests for admin access belong to no project, so they are not listed.
 
 ### Code reviews
 
-Projects with [GitHub](#github-activity-optional) set up get a **Reviews** tab for admins who manage them, and employees get a **Reviews** page.
+Projects with [GitHub](#github-activity-optional) set up get a **Reviews** tab for their admins, and employees get a **Reviews** page.
 
 - **The copy:** the app copies details of each repository's pull requests and reviews: titles, sizes, people and times, never code or comments. The first sync covers 90 days, and later ones read only what changed.
-- **When it syncs:** in the daily job, right after a review request is sent, and when someone opens a Reviews page and the last try is over 15 minutes old.
+- **When it syncs:** in the daily job, right after a review request is sent, and when someone opens a Reviews page and the last try is over 15 minutes old. Opening **Request a review** reads GitHub again after 30 seconds, so a pull request opened a minute ago can be chosen. Admins with Manage can press **Refresh from GitHub**, once in 10 minutes for each repository.
 - **Asking for a review:** employees pick one of their own open pull requests and up to three teammates, who get an email with a link. Nothing changes on GitHub. An employee can send ten requests a day, and can ask the same person about the same pull request once in 24 hours.
+- **Pull requests:** the tab lists every pull request with activity in the chosen period, newest activity first, with its reviewers, the requests sent from this site and who merged it. **Who merged whose PRs** counts merges in the same period.
 - **Counting:** an author's own "reviews" never count, because GitHub makes one each time they answer a comment. Dismissed reviews count as given but not as an approval.
-- **Who sees what:** employees see their project's pull requests, but only reviews they gave or received and requests they sent or got. The numbers for each person are for managers only.
+- **Who sees what:** employees see their project's pull requests, but only reviews they gave or received and requests they sent or got. Admins who can view a project see its pull requests and who merged them. The numbers for each person and who reviewed whom are for managers only.
 
 It needs no GitHub permission beyond the ones below. Emails need a `RESEND_API_KEY` that can send from `updates.nasken.ai`.
 
@@ -323,7 +344,7 @@ The addresses are in `lib/team-email.ts`: emails leave from `team@updates.nasken
 3. Under **Webhooks**, add `https://<your-production-domain>/api/webhooks/resend` with these events: `email.received`, `email.sent`, `email.delivered`, `email.bounced`, `email.complained`, `email.failed` and `email.suppressed`. Copy its signing secret.
 4. Create an API key with **full access**. A sending key cannot read replies.
 5. In Vercel, for **Production** only and marked as sensitive, set `RESEND_API_KEY` to that key and `RESEND_WEBHOOK_SECRET` to the signing secret. Redeploy.
-6. Check it with a test project: send yourself an email, reply to it with an attachment, and write one in Gmail with the log address in Bcc. All three should appear in the Email tab.
+6. Check it with a test project: email a teammate, have them reply with an attachment, answer from Gmail, and have them reply again. Then write one in Gmail with the log address in Bcc. All five should appear in the Email tab, and each of you should see one thread.
 
 ### GitHub activity (optional)
 

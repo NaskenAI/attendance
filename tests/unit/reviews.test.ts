@@ -11,7 +11,7 @@ it("writes lengths of time in plain units", () => {
 });
 
 it("ignores a period it does not know", () => {
-  expect(parseReviewPeriod({ period: "all", from: "2026-12-01" })).toEqual({ period: "30-days" });
+  expect(parseReviewPeriod({ period: "forever", from: "2026-12-01" })).toEqual({ period: "30-days" });
   expect(parseReviewPeriod({ period: "custom", from: "2026-12-01", to: "x" })).toEqual({ period: "custom", from: "2026-12-01", to: undefined });
 });
 

@@ -46,6 +46,7 @@ it("finds addresses with or without names", () => {
 it("keeps a name from adding another sender", () => {
   expect(sentBy("Asha Rao")).toBe('"Asha Rao via Attendance" <team@updates.nasken.ai>');
   expect(sentBy('Eve" <eve@example.com>,\r\nBcc: x')).toBe('"Eve eve@example.com Bcc x via Attendance" <team@updates.nasken.ai>');
+  expect(sentBy("Asha Rao", { via: false })).toBe('"Asha Rao" <team@updates.nasken.ai>');
   expect(sentBy("<>")).toBe('"Someone via Attendance" <team@updates.nasken.ai>');
 });
 

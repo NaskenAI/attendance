@@ -72,7 +72,7 @@ const tables: Record<string, Partial<Record<"select" | "insert" | "update" | "de
     select: [[...viewers, "employeeA"], "select 1 from weekly_reports where id = :report"],
   },
   report_activity: { select: [[...viewers, "employeeA"], "select 1 from report_activity where report_id = :report"] },
-  repository_syncs: { select: [[...managers, "employeeA"], "select 1 from repository_syncs where repo = 'example/demo'"] },
+  repository_syncs: { select: [[...viewers, "employeeA"], "select 1 from repository_syncs where repo = 'example/demo'"] },
   pull_requests: { select: [[...managers, "employeeA"], "select 1 from pull_requests where id = :pull"] },
   pr_reviews: { select: [managers, "select 1 from pr_reviews where pull_request_id = :pull"] },
   review_requests: { select: [managers, "select 1 from review_requests where pull_request_id = :pull"] },
@@ -90,6 +90,7 @@ const tables: Record<string, Partial<Record<"select" | "insert" | "update" | "de
 };
 
 const functions: Record<string, Check | Check[]> = {
+  app_emails: [managers, "select jsonb_array_length(app_emails(:project)) > 0 as ok"],
   approve_employee_request: [managers, "select approve_employee_request(:pending, 'Joiner', :project)"],
   attendance_report: [viewers, "select attendance_report(:project) is not null as ok"],
   claim_request_notification: [pending, "select * from claim_request_notification()"],
@@ -112,6 +113,7 @@ const functions: Record<string, Check | Check[]> = {
   project_conversations: [managers, "select jsonb_array_length(project_conversations(:project)) > 0 as ok"],
   project_file_list: [[...viewers, "employeeA"], "select 1 from project_file_list(:project)"],
   project_meetings: [viewers, "select jsonb_array_length(project_meetings(:project)) > 0 as ok"],
+  project_pull_requests: [viewers, "select jsonb_array_length(project_pull_requests(:project, '30-days') -> 'pulls') > 0 as ok"],
   project_register: [viewers, "select project_register(:project) is not null as ok"],
   project_reviews: [managers, "select project_reviews(:project, '30-days') is not null as ok"],
   projects_overview: [viewers, "select jsonb_array_length(projects_overview(false, :project) -> 'projects') > 0 as ok"],

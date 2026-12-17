@@ -25,7 +25,7 @@ afterEach(() => {
 });
 afterAll(() => db.end());
 
-const notify = (userId: string) => notifyOfAccessRequest(apiClient(userId), "https://attendance.example.com");
+const notify = (userId: string) => notifyOfAccessRequest(apiClient(userId), userId, "https://attendance.example.com");
 
 it("emails the super admin once for each pending user", async () => {
   const id = await createUserWithRole("pending");

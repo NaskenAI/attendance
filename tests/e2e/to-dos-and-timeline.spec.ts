@@ -137,7 +137,9 @@ test("the timeline shows lanes, opens items and filters them", async ({ page, co
   await expect(page.getByText(/Times are in Kolkata time/)).toBeVisible();
   await page.getByRole("link", { name: "The day before" }).click();
   const lanes = page.getByRole("region", { name: "Day" });
-  await expect(lanes.getByRole("heading")).toHaveText(["Me", /Nikhil Example/]);
+  // Other tests share this database, and some of their people share time with everyone, so only these two lanes are certain.
+  await expect(lanes.getByRole("heading").first()).toHaveText("Me");
+  await expect(lanes.getByRole("heading").filter({ hasText: "Nikhil Example" })).toHaveCount(1);
   await expect(lanes.getByRole("region", { name: "Me" }).getByRole("button", { name: `${name} meeting` })).toBeVisible();
   await expectNoSidewaysScroll(page);
 

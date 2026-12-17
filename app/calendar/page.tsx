@@ -1,0 +1,61 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import type { Metadata } from "next";
+import { ButtonLink } from "@/components/button-link";
+import { Tabs } from "@/components/tabs";
+import { withParams } from "@/lib/addresses";
+import { requireMember } from "@/lib/auth";
+import { calendarRange, calendarViews, describeCalendar, onCalendar, parseCalendar, stepCalendar, type CalendarView } from "@/lib/calendar";
+import { zoneName } from "@/lib/dates";
+import { getPeopleToShareWith, getSharing } from "@/lib/sharing-data";
+import { getClock } from "@/lib/time-data";
+import { getCalendarLink, getTimeline } from "@/lib/timeline-data";
+import { CalendarBoard } from "./calendar-board";
+import { CalendarHeader } from "./calendar-header";
+
+export const metadata: Metadata = { title: "Calendar" };
+
+export default async function CalendarPage({ searchParams }: PageProps<"/calendar">) {
+  const profile = await requireMember();
+  const { timezone, now, projects } = await getClock();
+  const today = now.slice(0, 10);
+  const choice = parseCalendar(await searchParams, today);
+  const [items, usual, people, linkMade] = await Promise.all([getTimeline(calendarRange(choice)), getSharing("event"), getPeopleToShareWith(), getCalendarLink()]);
+  const address = (change: Partial<typeof choice>) => withParams("/calendar", { ...choice, ...change });
+  const hasTeam = profile.role === "employee";
+  const form = { projects, sharing: { people, hasTeam, canBeBusy: true, follows: usual.sharing, followsBusy: usual.asBusy } };
+
+  return (
+    <>
+      <CalendarHeader
+        // A new event starts on the day being looked at, or today.
+        date={choice.view === "day" ? choice.date : today}
+        now={now}
+        form={form}
+        usual={usual}
+        linkMade={linkMade}
+        timezone={timezone}
+        zone={zoneName(timezone)}
+      />
+      <div className="flex flex-wrap items-center gap-3">
+        <Tabs
+          label="View"
+          look="switch"
+          tabs={Object.entries(calendarViews).map(([key, label]) => ({ href: address({ view: key as CalendarView }), label, current: key === choice.view }))}
+        />
+        <div className="flex items-center gap-1">
+          <ButtonLink variant="ghost" size="icon" href={address({ date: stepCalendar(choice, -1) })} aria-label={`The ${choice.view} before`}>
+            <ChevronLeft aria-hidden="true" />
+          </ButtonLink>
+          <ButtonLink variant="outline" href={address({ date: today })}>
+            Today
+          </ButtonLink>
+          <ButtonLink variant="ghost" size="icon" href={address({ date: stepCalendar(choice, 1) })} aria-label={`The ${choice.view} after`}>
+            <ChevronRight aria-hidden="true" />
+          </ButtonLink>
+        </div>
+        <h2 className="text-base font-medium">{describeCalendar(choice)}</h2>
+      </div>
+      <CalendarBoard key={`${choice.view} ${choice.date}`} choice={choice} now={now} items={onCalendar(items)} form={form} />
+    </>
+  );
+}

@@ -59,6 +59,11 @@ export default function PrivacyPage() {
           <strong>To-dos:</strong> the title, notes, due date, project and sharing of each one, and when it was done. Deleting one removes it for good.
         </li>
         <li>
+          <strong>Calendar:</strong> the title, start and end, project, location or link, notes and sharing of each event. If you make a
+          subscribe link, a scrambled form of it (a hash) and when it was made, which can&apos;t be turned back into the link. The app does not
+          connect to Google Calendar or any other calendar.
+        </li>
+        <li>
           <strong>People who sign in:</strong> name and email from Google, plus the organisation and reason they enter
           when asking for manager access. Employees asking to be added enter their name, project and, if they want, their
           employee ID. If a manager rejects a request, the reason is kept with it.
@@ -124,11 +129,12 @@ export default function PrivacyPage() {
         </li>
       </ul>
 
-      <h2>Who can see time and to-dos</h2>
+      <h2>Who can see time, to-dos and events</h2>
       <p>
         The owner, and a project&apos;s managers and tech lead, always see the time tracked on that project, with its notes. Time on a personal
-        label, and every to-do, is seen by nobody else, the owner included, unless the person shares it. Putting a to-do on a project
-        doesn&apos;t share it. Everyone has one setting for time and one for to-dos, and can give a single item a setting of its own:
+        label, and every to-do and calendar event, is seen by nobody else, the owner included, unless the person shares it. Putting a
+        to-do or event on a project doesn&apos;t share it. Everyone has one setting for each of time, to-dos and events, and can give a
+        single item a setting of its own:
       </p>
       <ul>
         <li>
@@ -146,13 +152,19 @@ export default function PrivacyPage() {
         </li>
       </ul>
       <p>
-        Changing a setting takes effect at once, also for earlier items. People you share with see the times or due date, the title of a to-do, the project and your notes, and can&apos;t
-        change anything. Breaks and the names of your labels are never shown to anyone else. To choose people, everyone with an account sees the
+        Changing a setting takes effect at once, also for earlier items. People you share with see the times or due date, the title of a
+        to-do or event, the project, the location and your notes, and can&apos;t change anything. Events can instead be shared{" "}
+        <strong>as busy</strong>: those people see a block marked Busy at that time, and nothing else about it, not even its project. Breaks and the names of your labels are never shown to anyone else. To choose people, everyone with an account sees the
         names of the others, and an email address where two people have the same name.
       </p>
       <p>
         The timeline shows each person their own items, what others share with them, and the meetings and report due dates of their
         projects. It follows the same rules, so it never shows more than the other pages do.
+      </p>
+      <p>
+        Your calendar&apos;s subscribe link holds your own events, the due dates of your open to-dos and your projects&apos; meetings,
+        and nothing others share with you. Anyone who has the link can read all of that without signing in, so keep it private. Making a
+        new link or turning it off stops the old one at once, and it stops working when your access ends.
       </p>
       <p>
         These rules are enforced by the database and not only by the pages. Whoever runs the database can still technically read
@@ -221,7 +233,7 @@ export default function PrivacyPage() {
         Archived employees stay in past reports. When an employee is permanently deleted, their details, attendance,
         weekly reports and email records are removed from every project they were on, and their personal details are taken out of the activity log. If discussion notes
         mention them, a manager has to edit those notes. Their sign-in account, with their name and email from Google
-        and the time and to-dos they added, stays until they ask for it to be removed.
+        and the time, to-dos and calendar events they added, stays until they ask for it to be removed.
       </p>
       <p>
         To see, correct or delete your data, contact{" "}

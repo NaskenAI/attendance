@@ -2,8 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseEnv } from "./env";
 
-// The daily job and the email service have no session. Each proves who it is in its own way.
-const publicPaths = ["/sign-in", "/privacy", "/auth", "/api/cron", "/api/webhooks"];
+// The daily job, the email service and calendar programs have no session. Each proves who it is in its own way.
+const publicPaths = ["/sign-in", "/privacy", "/auth", "/api/cron", "/api/webhooks", "/api/calendar"];
 
 /**
  * Refreshes the session cookie and sends signed-out visitors to sign-in.

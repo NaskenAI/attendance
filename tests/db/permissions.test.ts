@@ -120,6 +120,11 @@ const tables: Record<string, Partial<Record<"select" | "insert" | "update" | "de
     update: [["employeeA"], "update to_dos set done = true where id = :toDo"],
     delete: [["employeeA"], "delete from to_dos where id = :toDo"],
   },
+  // A private event: the owner of the site included, nobody else reads it. Changes go through save_event.
+  events: {
+    select: [["employeeA"], "select 1 from events where id = :event"],
+    delete: [["employeeA"], "delete from events where id = :event"],
+  },
   time_entries: { select: [onProject, "select 1 from time_entries where id = :entry"] },
   profiles: { select: [["superAdmin", "pending"], "select 1 from profiles where id = :pending"] },
   audit_log: { select: [superOnly, "select 1 from audit_log where related_id = :project"] },
@@ -162,6 +167,14 @@ const functions: Record<string, Check | Check[]> = {
     "update public.to_dos set sharing = 'everyone' where id = :toDo",
   ],
   timeline: [members, "select timeline(current_date, current_date) is not null as ok"],
+  save_event: [members, "select save_event('New', false, '2026-12-20 10:00', '2026-12-20 11:00') is not null as ok"],
+  calendar_link: [
+    members,
+    "select calendar_link() is not null as ok",
+    `insert into public.calendar_links (profile_id, token_hash) select id, sha256(convert_to(id::text, 'UTF8')) from public.profiles where id in (${signedIn}, :pending)`,
+  ],
+  new_calendar_link: [members, "select new_calendar_link() is not null as ok"],
+  stop_calendar_link: [members, "select stop_calendar_link()"],
   switch_work: [onProject, "select switch_work(:project)", running("work")],
   unlock_time: [managers, "select unlock_time(:entry)"],
   app_emails: [managers, "select jsonb_array_length(app_emails(:project)) > 0 as ok"],
@@ -296,6 +309,10 @@ beforeAll(async () => {
     [ids.employeeA, ids.project],
   );
   ids.toDo = await one("insert into public.to_dos (profile_id, title) values ($1, 'Print maps')", [ids.employeeA]);
+  ids.event = await one(
+    "insert into public.events (profile_id, title, start_at, end_at) values ($1, 'Site visit', now() + interval '1 day', now() + interval '25 hours')",
+    [ids.employeeA],
+  );
   const asked = await apiClient(ids.pending).rpc("submit_employee_request", { p_full_name: "Joiner", p_project_id: ids.project });
   if (asked.error) throw asked.error;
   await sql("update public.profiles set request_notified_at = null where id = $1", [ids.pending]);

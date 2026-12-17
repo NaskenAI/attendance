@@ -91,7 +91,24 @@ const kinds = {
   },
 };
 
-describe.each(Object.entries(kinds))("who sees a shared %s", (kind, { add, read }) => {
+const eventKind = {
+  async add(sharing: string | null, people: string[]) {
+    const [{ id }] = await sql<{ id: string }>(
+      `insert into public.events (profile_id, title, notes, start_at, end_at, sharing, shared_with)
+       values ($1, 'Site visit', 'Bring boots', $2::timestamp at time zone $3, $2::timestamp at time zone $3 + interval '1 hour', $4, $5) returning id`,
+      [ids.self, `${day} 15:00`, zone, sharing, people],
+    );
+    return id;
+  },
+  // Shared in full: the row itself, and the event with its title on the timeline.
+  read: async (who: Viewer, id: string) => [
+    ((await api(who).from("events").select("id").eq("id", id)).data ?? []).length > 0,
+    (await timeline(who)).some((item) => item.id === id),
+    (await timeline(who)).some((item) => item.id === id && item.title === "Site visit"),
+  ],
+};
+
+describe.each(Object.entries({ ...kinds, event: eventKind }))("who sees a shared %s", (kind, { add, read }) => {
   it.each(Object.keys(allowed))("%s, as its own setting and as the usual one", async (sharing) => {
     const people = sharing === "people" ? [ids.outsider] : [];
     const usual = (level: string, chosen: string[]) =>

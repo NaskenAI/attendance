@@ -5,6 +5,7 @@ import type { Database, Json } from "@/lib/database.types";
 import type { DigestPerson, WaitingEmail } from "@/lib/email-content";
 import type { AnswerProblem, DeliveryStatus } from "@/lib/email-record";
 import type { SyncedPull } from "@/lib/github";
+import type { FeedItem } from "@/lib/ical";
 import type { RequestProblem, ReviewRequest } from "@/lib/reviews";
 import { supabaseEnv } from "@/lib/supabase/env";
 
@@ -229,6 +230,13 @@ export async function logSentEmail(email: ReceivedDetails, to: string[], answers
   });
   if (error) throw new Error("Could not log an email", { cause: error });
   return data;
+}
+
+/** What a calendar link shows. Null when the link was replaced or turned off, or its owner has no access now. */
+export async function readCalendarFeed(token: string) {
+  const { data, error } = await secretClient().rpc("calendar_feed", { p_token: token });
+  if (error) throw new Error("Could not read a calendar", { cause: error });
+  return data as unknown as FeedItem[] | null;
 }
 
 /** Every repository of an active project. */

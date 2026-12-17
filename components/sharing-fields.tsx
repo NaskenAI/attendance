@@ -12,15 +12,19 @@ export type SharingProps = {
   hasTeam: boolean;
   /** For one entry: the setting it follows when it has none of its own. */
   follows?: Sharing;
-  initial: { sharing: Sharing | ""; people: string[] };
+  /** Events can also be shared as busy blocks, with nothing else about them. */
+  canBeBusy?: boolean;
+  followsBusy?: boolean;
+  initial: { sharing: Sharing | ""; people: string[]; asBusy?: boolean };
   error?: string;
 };
 
 /** Who can see something: one choice, and a list to tick when it is "Chosen people". */
-export function SharingFields({ people, hasTeam, follows, initial, error }: SharingProps) {
+export function SharingFields({ people, hasTeam, follows, canBeBusy, followsBusy, initial, error }: SharingProps) {
   const [sharing, setSharing] = useState<string>(initial.sharing);
   const [chosen, setChosen] = useState(() => new Set(initial.people));
   const [search, setSearch] = useState("");
+  const [busy, setBusy] = useState(Boolean(initial.asBusy));
   const levels = Object.entries(sharingLevels).filter(([level]) => level !== "team" || hasTeam || initial.sharing === "team");
   const toggle = (id: string) => {
     const next = new Set(chosen);
@@ -37,10 +41,24 @@ export function SharingFields({ people, hasTeam, follows, initial, error }: Shar
         value={sharing}
         onValueChange={setSharing}
         options={[
-          ...(follows ? [{ value: "", label: `My usual setting: ${sharingLevels[follows].toLowerCase()}` }] : []),
+          ...(follows
+            ? [{ value: "", label: `My usual setting: ${sharingLevels[follows].toLowerCase()}${canBeBusy && followsBusy && follows !== "private" ? ", as busy" : ""}` }]
+            : []),
           ...levels.map(([value, label]) => ({ value, label })),
         ]}
       />
+      {canBeBusy && sharing !== "" && sharing !== "private" && (
+        <div>
+          {busy && <input type="hidden" name="as_busy" value="on" />}
+          <label className="flex min-h-9 w-fit cursor-pointer items-center gap-2 pointer-coarse:min-h-11">
+            <Checkbox checked={busy} onClick={() => setBusy(!busy)} aria-describedby="as-busy-hint" />
+            Only show that I&apos;m busy
+          </label>
+          <p id="as-busy-hint" className="pl-8 text-xs text-muted-foreground">
+            They see a busy block, without its title, project, place or notes.
+          </p>
+        </div>
+      )}
       {sharing === "people" && (
         <fieldset className="space-y-2">
           <legend className="mb-1 font-medium">People</legend>

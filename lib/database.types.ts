@@ -51,6 +51,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"calendar_links": {
+                  Row: {
+                    "created_at": string,"profile_id": string,"token_hash": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"profile_id": string,"token_hash": string
+                  }
+                  Update: {
+                    "created_at"?: string,"profile_id"?: string,"token_hash"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "calendar_links_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"email_conversations": {
                   Row: {
                     "created_at": string,"id": string,"last_activity_at": string,"project_id": string,"started_by": string | null,"subject": string
@@ -277,6 +297,32 @@ isOneToOne: true
       referencedColumns: ["id"]
     },{
       foreignKeyName: "employees_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"events": {
+                  Row: {
+                    "as_busy": boolean,"created_at": string,"end_at": string | null,"ends_on": string | null,"id": string,"location": string | null,"notes": string | null,"profile_id": string,"project_id": string | null,"shared_with": (string)[],"sharing": Database["public"]['Enums']["sharing_level"] | null,"start_at": string | null,"starts_on": string | null,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "as_busy"?: boolean,"created_at"?: string,"end_at"?: string | null,"ends_on"?: string | null,"id"?: string,"location"?: string | null,"notes"?: string | null,"profile_id"?: string,"project_id"?: string | null,"shared_with"?: (string)[],"sharing"?: Database["public"]['Enums']["sharing_level"] | null,"start_at"?: string | null,"starts_on"?: string | null,"title": string
+                  }
+                  Update: {
+                    "as_busy"?: boolean,"created_at"?: string,"end_at"?: string | null,"ends_on"?: string | null,"id"?: string,"location"?: string | null,"notes"?: string | null,"profile_id"?: string,"project_id"?: string | null,"shared_with"?: (string)[],"sharing"?: Database["public"]['Enums']["sharing_level"] | null,"start_at"?: string | null,"starts_on"?: string | null,"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "events_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "events_project_id_fkey"
       columns: ["project_id"]
 isOneToOne: false
       referencedRelation: "projects"
@@ -581,14 +627,14 @@ isOneToOne: false
                   ]
                 },"sharing_settings": {
                   Row: {
-                    "kind": string,"profile_id": string,"shared_with": (string)[],"sharing": Database["public"]['Enums']["sharing_level"]
+                    "as_busy": boolean,"kind": string,"profile_id": string,"shared_with": (string)[],"sharing": Database["public"]['Enums']["sharing_level"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "kind": string,"profile_id"?: string,"shared_with"?: (string)[],"sharing"?: Database["public"]['Enums']["sharing_level"]
+                    "as_busy"?: boolean,"kind": string,"profile_id"?: string,"shared_with"?: (string)[],"sharing"?: Database["public"]['Enums']["sharing_level"]
                   }
                   Update: {
-                    "kind"?: string,"profile_id"?: string,"shared_with"?: (string)[],"sharing"?: Database["public"]['Enums']["sharing_level"]
+                    "as_busy"?: boolean,"kind"?: string,"profile_id"?: string,"shared_with"?: (string)[],"sharing"?: Database["public"]['Enums']["sharing_level"]
                   }
                   Relationships: [
                     {
@@ -750,6 +796,12 @@ isOneToOne: false
 "begin_team_email":
 { Args: { "p_employee_ids": (string)[],"p_project_id": string,"p_sender_id": string,"p_subject": string }; Returns: Json
                            },
+"calendar_feed":
+{ Args: { "p_token": string }; Returns: Json
+                           },
+"calendar_link":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "claim_email":
 { Args: { "p_now"?: string,"p_report_id"?: string }; Returns: Json
                            },
@@ -856,6 +908,9 @@ isOneToOne: false
 "my_to_dos":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"new_calendar_link":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "people_to_share_with":
 { Args: Record<PropertyKey, never>; Returns: {
               "id": string,"name": string
@@ -928,6 +983,9 @@ isOneToOne: false
 "repositories_to_sync":
 { Args: Record<PropertyKey, never>; Returns: string[]
                            },
+"save_event":
+{ Args: { "p_all_day": boolean,"p_as_busy"?: boolean,"p_end": string,"p_id"?: string,"p_location"?: string,"p_notes"?: string,"p_people"?: (string)[],"p_project_id"?: string,"p_sharing"?: Database["public"]['Enums']["sharing_level"],"p_start": string,"p_title": string }; Returns: string
+                           },
 "save_meeting_notes":
 { Args: { "p_meeting_id": string,"p_notes": string,"p_version": number }; Returns: number
                            },
@@ -968,6 +1026,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "start_break":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"stop_calendar_link":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "stop_pull_sync":

@@ -22,9 +22,14 @@ export function AppShell({ menu, children }: { menu: ReactNode; children: ReactN
       </header>
       <main className="mx-auto max-w-5xl space-y-5 px-4 py-6">{children}</main>
       <footer className="mx-auto flex max-w-5xl items-center justify-between px-4 pb-6 text-sm">
-        <Link className="text-accent underline" href="/privacy">
-          Privacy
-        </Link>
+        <div className="flex gap-4">
+          <Link className="text-accent underline" href="/privacy">
+            Privacy
+          </Link>
+          <Link className="text-accent underline" href="/email-settings">
+            Email settings
+          </Link>
+        </div>
         <div className="sm:hidden">
           <SignOutButton />
         </div>

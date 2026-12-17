@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { emailConfig } from "@/lib/email";
 
 export const metadata: Metadata = { title: "Privacy" };
 
@@ -62,7 +63,11 @@ export default function PrivacyPage() {
         <li>
           Employees can sign in and see only their own record: name, employee ID, email, start date, project name, and
           the meetings they attended and missed, and their own weekly reports and GitHub activity. They can change their own name. They
-          cannot see other employees, meeting notes, or notes an admin wrote about them.
+          cannot see other employees&apos; attendance, meeting notes, or notes an admin wrote about them.
+        </li>
+        <li>
+          If an admin turns on sharing for a project, its employees can also read each other&apos;s submitted weekly
+          reports, including earlier ones, and see who was late or missing. They never see drafts or GitHub activity.
         </li>
         <li>
           Employees also see their own project&apos;s file links, with the name of whoever added each one. They can change
@@ -79,8 +84,28 @@ export default function PrivacyPage() {
         The database and sign-in service run on Supabase, the app runs on Vercel, and Google confirms who you are when
         you sign in. The app asks Google only for your name, email and profile picture address. The only cookies are the
         ones that keep you signed in.
-        {process.env.RESEND_API_KEY &&
-          " When someone new asks for access, their name and email are sent to the super admin by email through Resend."}
+      </p>
+
+      <h2>Emails</h2>
+      <p>
+        {emailConfig()
+          ? "The app sends emails through Resend, a company outside this organisation. "
+          : "Emails are turned off now. If they are turned on, the app sends them through Resend, a company outside this organisation. "}
+        Resend handles the address and the text of each email. The emails have no tracking.
+      </p>
+      <ul>
+        <li>The super admin is told the name and email of anyone new who asks for access.</li>
+        <li>
+          Once a week, admins get each project&apos;s weekly reports: who submitted on time, late or not at all, what
+          each person wrote, and the AI summary of their GitHub activity if there is one. If the project shares reports
+          with the team, its employees get the same email without the GitHub summary.
+        </li>
+        <li>Admins can ask for an email each time someone submits a report. It has the person&apos;s name, not the text.</li>
+        <li>If an admin turns on reminders for a project, employees without a submitted report get one the day before.</li>
+      </ul>
+      <p>
+        The app keeps a list of report emails for a year: the kind, project, week, address, time and whether it was sent,
+        but not what it said. Admins can see it. Everyone can turn off the weekly email under Email settings.
       </p>
 
       <h2>AI summaries of GitHub activity</h2>

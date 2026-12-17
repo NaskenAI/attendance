@@ -10,7 +10,7 @@ export async function getProject(id: unknown) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("projects")
-    .select("id, name, description, timezone, start_date, low_attendance_threshold, archived, weekly_reports, report_due_weekday")
+    .select("id, name, description, timezone, start_date, low_attendance_threshold, archived, weekly_reports, report_due_weekday, share_reports, remind_day_before")
     .eq("id", parsed.data)
     .maybeSingle();
   if (error) throw new Error("Could not load the project", { cause: error });

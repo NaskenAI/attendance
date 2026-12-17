@@ -42,13 +42,15 @@ const projectSchema = z
     .string()
     .regex(/^[1-7]$/, "Choose a day")
     .transform(Number),
+  share_reports: z.string().transform((value) => value === "on"),
+  remind_day_before: z.string().transform((value) => value === "on"),
 })
   .refine(({ weekdays, start_time }) => weekdays.length === 0 || start_time, {
     path: ["start_time"],
     error: "Enter the usual start time, or untick every day",
   });
 
-const fields = ["name", "description", "timezone", "start_date", "low_attendance_threshold", "weekdays", "start_time", "weekly_reports", "report_due_weekday"] as const;
+const fields = ["name", "description", "timezone", "start_date", "low_attendance_threshold", "weekdays", "start_time", "weekly_reports", "report_due_weekday", "share_reports", "remind_day_before"] as const;
 export type ProjectFormState = FormState<(typeof fields)[number]>;
 
 const notSaved = "The project was not saved. Check your connection and try again.";
@@ -65,7 +67,7 @@ export async function saveProject(
   const parsed = projectSchema.safeParse(values);
   if (!parsed.success) return { values, errors: z.flattenError(parsed.error).fieldErrors };
 
-  const { low_attendance_threshold, weekdays, start_time, weekly_reports, report_due_weekday, ...project } = parsed.data;
+  const { low_attendance_threshold, weekdays, start_time, weekly_reports, report_due_weekday, share_reports, remind_day_before, ...project } = parsed.data;
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("save_project", {
     p_id: id ?? undefined,
@@ -78,6 +80,8 @@ export async function saveProject(
     p_start_time: start_time,
     p_weekly_reports: weekly_reports,
     p_report_due_weekday: report_due_weekday,
+    p_share_reports: share_reports,
+    p_remind_day_before: remind_day_before,
   });
   if (error || !data) return { values, message: notSaved };
   revalidatePath("/projects");

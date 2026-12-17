@@ -15,6 +15,9 @@ function testSettings(): Record<string, string> {
   const key = generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey;
   return {
     SUPABASE_SECRET_KEY: JSON.parse(status).SECRET_KEY,
+    CRON_SECRET: "test-cron-secret",
+    // Left out on purpose: nothing may be emailed from a test.
+    RESEND_API_KEY: "",
     GITHUB_TEST_URL: `http://localhost:${servicesPort}`,
     GITHUB_APP_ID: "1",
     GITHUB_APP_INSTALLATION_ID: "1",

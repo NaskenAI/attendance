@@ -10,9 +10,9 @@ import { saveProject, type ProjectFormState } from "./actions";
 const noSubscription = () => () => {};
 const browserTimeZone = () => currentTimeZoneName(Intl.DateTimeFormat().resolvedOptions().timeZone);
 
-type Props = { projectId: string | null; timeZones: string[]; initial?: ProjectFormState["values"] };
+type Props = { projectId: string | null; timeZones: string[]; emailReady: boolean; initial?: ProjectFormState["values"] };
 
-export function ProjectForm({ projectId, timeZones, initial }: Props) {
+export function ProjectForm({ projectId, timeZones, emailReady, initial }: Props) {
   const [state, action] = useActionState<ProjectFormState, FormData>(saveProject.bind(null, projectId), { values: initial });
   const detected = useSyncExternalStore(noSubscription, browserTimeZone, () => "");
   const [chosen, setChosen] = useState(initial?.timezone);
@@ -161,6 +161,30 @@ export function ProjectForm({ projectId, timeZones, initial }: Props) {
             ))}
           </select>
         </div>
+        <label className="flex min-h-11 cursor-pointer items-center gap-2">
+          <input
+            type="checkbox"
+            name="share_reports"
+            aria-describedby="share-hint"
+            className="size-5 accent-accent"
+            defaultChecked={values?.share_reports === "on"}
+          />
+          Share reports with the team
+        </label>
+        <p id="share-hint" className="text-sm text-muted">
+          Employees in this project can read each other&apos;s submitted reports, including earlier ones, and get the
+          weekly digest. Drafts and GitHub activity stay private.
+        </p>
+        <label className="flex min-h-11 cursor-pointer items-center gap-2">
+          <input
+            type="checkbox"
+            name="remind_day_before"
+            className="size-5 accent-accent"
+            defaultChecked={values?.remind_day_before === "on"}
+          />
+          Remind employees the day before the due date
+        </label>
+        {!emailReady && <p className="text-sm text-muted">Email isn&apos;t set up, so no digests or reminders are sent.</p>}
       </fieldset>
       <SubmitButton pendingLabel="Saving…">{projectId ? "Save project" : "Create project"}</SubmitButton>
       <FormMessage saved={state.saved} message={state.message} />

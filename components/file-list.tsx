@@ -8,10 +8,12 @@ import { controlClass, Field, FormMessage } from "@/components/field";
 import { formatDateTime } from "@/lib/dates";
 import { domainOf, fileKinds, filterFiles, safeUrl, type ProjectFile } from "@/lib/files";
 
-export function FileList({ projectId, files }: { projectId: string; files: ProjectFile[] }) {
+export function FileList({ projectId, files, timeZone }: { projectId: string; files: ProjectFile[]; timeZone: string }) {
   const [search, setSearch] = useState("");
   const [kind, setKind] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
+  // What was saved last: a file's id, or "new". One at a time, so an older message never stays on.
+  const [saved, setSaved] = useState<{ id: string; message: string } | null>(null);
   const shown = filterFiles(files, search, kind);
 
   return (
@@ -58,9 +60,27 @@ export function FileList({ projectId, files }: { projectId: string; files: Proje
           {shown.map((file) => (
             <li key={file.id} className="space-y-1 px-4 py-3 break-words">
               {editing === file.id ? (
-                <FileForm projectId={projectId} file={file} onClose={() => setEditing(null)} />
+                <FileForm
+                  projectId={projectId}
+                  file={file}
+                  onSaved={(message) => {
+                    setSaved({ id: file.id, message });
+                    setEditing(null);
+                  }}
+                  onCancel={() => setEditing(null)}
+                />
               ) : (
-                <FileDetails file={file} onEdit={() => setEditing(file.id)} />
+                <>
+                  <FileDetails
+                    file={file}
+                    timeZone={timeZone}
+                    onEdit={() => {
+                      setSaved(null);
+                      setEditing(file.id);
+                    }}
+                  />
+                  <FormMessage saved={saved?.id === file.id ? saved.message : undefined} />
+                </>
               )}
             </li>
           ))}
@@ -69,7 +89,8 @@ export function FileList({ projectId, files }: { projectId: string; files: Proje
       <details className="rounded-lg border border-line bg-surface px-4">
         <summary className="min-h-11 cursor-pointer py-2.5 font-medium">Add a link</summary>
         <div className="pb-4">
-          <FileForm projectId={projectId} />
+          <FileForm projectId={projectId} onSaved={(message) => setSaved({ id: "new", message })} />
+          <FormMessage saved={saved?.id === "new" ? saved.message : undefined} />
         </div>
       </details>
     </div>
@@ -84,7 +105,7 @@ function KindOptions() {
   ));
 }
 
-function FileDetails({ file, onEdit }: { file: ProjectFile; onEdit: () => void }) {
+function FileDetails({ file, timeZone, onEdit }: { file: ProjectFile; timeZone: string; onEdit: () => void }) {
   const [state, remove] = useActionState(() => deleteFile(file.id), {});
   const url = safeUrl(file.url);
   return (
@@ -103,7 +124,8 @@ function FileDetails({ file, onEdit }: { file: ProjectFile; onEdit: () => void }
       </p>
       <p className="whitespace-pre-line">{file.purpose}</p>
       <p className="text-sm text-muted">
-        {fileKinds[file.kind]} · Added by {file.added_by_name || "someone who left"}, {formatDateTime(file.created_at)}
+        {fileKinds[file.kind]} · Added by {file.added_by_name || "someone who left"},{" "}
+        {formatDateTime(file.created_at, timeZone)}
       </p>
       {file.can_edit && (
         <div className="flex flex-wrap gap-3 pt-1">
@@ -127,10 +149,17 @@ function FileDetails({ file, onEdit }: { file: ProjectFile; onEdit: () => void }
   );
 }
 
-function FileForm({ projectId, file, onClose }: { projectId: string; file?: ProjectFile; onClose?: () => void }) {
+type FileFormProps = {
+  projectId: string;
+  file?: ProjectFile;
+  onSaved: (message: string) => void;
+  onCancel?: () => void;
+};
+
+function FileForm({ projectId, file, onSaved, onCancel }: FileFormProps) {
   const save = async (previous: FileFormState, formData: FormData) => {
     const next = await saveFile(projectId, file?.id ?? null, previous, formData);
-    if (next.saved) onClose?.();
+    if (next.saved) onSaved(next.saved);
     return next;
   };
   const [state, action] = useActionState<FileFormState, FormData>(save, { values: file });
@@ -186,13 +215,13 @@ function FileForm({ projectId, file, onClose }: { projectId: string; file?: Proj
       />
       <div className="flex flex-wrap gap-3">
         <SubmitButton pendingLabel="Saving…">{file ? "Save link" : "Add link"}</SubmitButton>
-        {onClose && (
-          <button type="button" onClick={onClose} className={buttonClass("secondary")}>
+        {onCancel && (
+          <button type="button" onClick={onCancel} className={buttonClass("secondary")}>
             Cancel
           </button>
         )}
       </div>
-      <FormMessage saved={state.saved} message={state.message} />
+      <FormMessage message={state.message} />
     </form>
   );
 }

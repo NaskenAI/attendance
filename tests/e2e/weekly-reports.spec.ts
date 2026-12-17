@@ -78,6 +78,11 @@ test("write, submit, reopen and submit a weekly report again", async ({ page, co
   await page.getByRole("button", { name: "Submit report" }).click();
   await expect(page.getByText("It is locked.")).toBeVisible();
   await expect(page.getByRole("textbox")).toHaveCount(0);
+  await expect(page.getByText(/Submitted .* Kolkata time\./)).toBeVisible();
+  await sql("update public.projects set timezone = 'Asia/Tokyo' where id = $1", [projectId]);
+  await page.reload();
+  await expect(page.getByText(/Submitted .* Tokyo time\./)).toBeVisible();
+  await sql("update public.projects set timezone = 'Asia/Kolkata' where id = $1", [projectId]);
   await expect(page.getByText("<b>Line two</b>")).toBeVisible();
   await expectNoSidewaysScroll(page);
 

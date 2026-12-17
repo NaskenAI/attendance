@@ -1,13 +1,20 @@
 import { expect, it } from "vitest";
-import { addDays, formatDate, formatMonth, formatWeek, meetingName, nowIn, todayIn } from "@/lib/dates";
+import { addDays, formatDate, formatDateTime, formatMonth, formatWeek, meetingName, nowIn, todayIn, zoneName } from "@/lib/dates";
 import { describeSchedule } from "@/lib/schedule";
 
 it("formats dates the Indian way in the given timezone", () => {
-  expect(formatDate("2026-12-16T10:00:00Z")).toBe("16 Dec 2026");
-  expect(formatDate("2026-09-05T10:00:00Z")).toBe("5 Sep 2026");
+  expect(formatDate("2026-12-16T10:00:00Z", "Asia/Kolkata")).toBe("16 Dec 2026");
+  expect(formatDate("2026-09-05T10:00:00Z", "Asia/Kolkata")).toBe("5 Sep 2026");
   // 19:00 UTC is already the next day in India.
-  expect(formatDate("2026-12-31T19:00:00Z")).toBe("1 Jan 2027");
+  expect(formatDate("2026-12-31T19:00:00Z", "Asia/Kolkata")).toBe("1 Jan 2027");
   expect(formatDate("2026-12-31T19:00:00Z", "UTC")).toBe("31 Dec 2026");
+});
+
+it("names the timezone with every time", () => {
+  expect(formatDateTime("2026-12-31T19:00:00Z", "Asia/Kolkata")).toBe("1 Jan 2027, 00:30 Kolkata time");
+  expect(formatDateTime("2026-12-31T19:00:00Z", "America/New_York")).toBe("31 Dec 2026, 14:00 New York time");
+  expect(zoneName("America/Argentina/Buenos_Aires")).toBe("Buenos Aires time");
+  expect(zoneName("UTC")).toBe("UTC");
 });
 
 it("finds today's date in the project timezone", () => {
@@ -38,8 +45,8 @@ it("finds the current date and time in the project timezone", () => {
 });
 
 it("describes schedules", () => {
-  expect(describeSchedule([1, 2, 3, 4, 5], "09:30:00")).toBe("Mon–Fri, 9:30 am");
-  expect(describeSchedule([5, 1, 3], "16:00")).toBe("Mon/Wed/Fri, 4:00 pm");
-  expect(describeSchedule([6, 7], "16:00")).toBe("Sat/Sun, 4:00 pm");
-  expect(describeSchedule([], "16:00")).toBe("No regular meetings");
+  expect(describeSchedule([1, 2, 3, 4, 5], "09:30:00", "Asia/Kolkata")).toBe("Mon–Fri, 9:30 am Kolkata time");
+  expect(describeSchedule([5, 1, 3], "16:00", "Europe/London")).toBe("Mon/Wed/Fri, 4:00 pm London time");
+  expect(describeSchedule([6, 7], "16:00", "UTC")).toBe("Sat/Sun, 4:00 pm UTC");
+  expect(describeSchedule([], "16:00", "UTC")).toBe("No regular meetings");
 });

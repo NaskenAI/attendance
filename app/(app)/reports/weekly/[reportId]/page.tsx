@@ -38,14 +38,13 @@ export default async function WeeklyReportPage({ params }: PageProps<"/reports/w
         <WeekChip status={reopened ? "reopened" : report.late ? "late" : "submitted"} />
         {report.submitted_at && (
           <p className="text-muted">
-            {reopened ? "Last submitted" : "Submitted"} {formatDateTime(report.submitted_at, project.timezone)} (
-            {project.timezone})
+            {reopened ? "Last submitted" : "Submitted"} {formatDateTime(report.submitted_at, project.timezone)}
           </p>
         )}
       </div>
       {reopened && <p>The employee is changing this report. What is below may not be finished.</p>}
       <ReportTextView report={report} />
-      {!reopened && <GitHubActivity reportId={report.id} employeeId={report.employee_id} viewer="admin" />}
+      {!reopened && <GitHubActivity reportId={report.id} employeeId={report.employee_id} viewer="admin" timeZone={project.timezone} />}
       {!reopened && <ReopenForm id={report.id} />}
     </div>
   );

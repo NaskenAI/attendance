@@ -6,6 +6,7 @@ import { ReportTextView } from "@/components/report-text";
 import { WeekChip } from "@/components/week-chip";
 import { requireEmployee } from "@/lib/auth";
 import { formatDateTime, formatDay, formatWeek } from "@/lib/dates";
+import { getMyAccount } from "@/lib/my-account";
 import { getMyWeeks, getWeeklyReport } from "@/lib/weekly-report-data";
 import { isWritable } from "@/lib/weekly-reports";
 import { ReportEditor } from "./report-editor";
@@ -15,7 +16,8 @@ export const metadata: Metadata = { title: "Weekly report" };
 export default async function MyReportPage({ params }: PageProps<"/my/reports/[week]">) {
   const profile = await requireEmployee();
   const { week: start } = await params;
-  const week = (await getMyWeeks()).find(({ week_start }) => week_start === start) ?? notFound();
+  const [account, weeks] = await Promise.all([getMyAccount(), getMyWeeks()]);
+  const week = weeks.find(({ week_start }) => week_start === start) ?? notFound();
   const report = week.report_id ? await getWeeklyReport(week.report_id) : null;
 
   return (
@@ -52,11 +54,16 @@ export default async function MyReportPage({ params }: PageProps<"/my/reports/[w
         report && (
           <>
             <p className="text-muted">
-              Submitted {report.submitted_at && formatDateTime(report.submitted_at)} (India time). It is locked. If
-              something is wrong, ask an admin to reopen it.
+              Submitted {report.submitted_at && formatDateTime(report.submitted_at, account.timezone)}. It is locked.
+              If something is wrong, ask an admin to reopen it.
             </p>
             <ReportTextView report={report} />
-            <GitHubActivity reportId={report.id} employeeId={report.employee_id} viewer="employee" />
+            <GitHubActivity
+              reportId={report.id}
+              employeeId={report.employee_id}
+              viewer="employee"
+              timeZone={account.timezone}
+            />
           </>
         )
       )}

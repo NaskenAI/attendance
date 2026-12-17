@@ -35,7 +35,7 @@ test("start today's meeting with one tap and take attendance for 30 people", asy
 
   await page.goto("/");
   const item = page.getByRole("listitem").filter({ hasText: name });
-  await expect(item).toContainText("9:30 am");
+  await expect(item).toContainText("9:30 am Kolkata time");
   await expect(item).toContainText("Not started");
   await expectNoSidewaysScroll(page);
   // The menu must leave most of a phone screen for the work.

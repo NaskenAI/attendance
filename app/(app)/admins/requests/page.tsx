@@ -13,7 +13,7 @@ export default async function EmployeeRequestsPage() {
   const profile = await requireAdmin();
   const supabase = await createClient();
   const [requests, projects, employees] = await Promise.all([
-    supabase.from("employee_requests").select("*").eq("status", "open").order("created_at"),
+    supabase.from("employee_requests").select("*, project:projects!inner(timezone)").eq("status", "open").order("created_at"),
     supabase.from("projects").select("id, name").eq("archived", false).order("name"),
     listEmployees(),
   ]);
@@ -44,7 +44,7 @@ export default async function EmployeeRequestsPage() {
               <div>
                 <h2 className="font-semibold break-words">{request.full_name}</h2>
                 <p className="break-words text-muted">{request.email}</p>
-                <p className="text-sm text-muted">Asked on {formatDate(request.created_at)}</p>
+                <p className="text-sm text-muted">Asked on {formatDate(request.created_at, request.project.timezone)}</p>
               </div>
               {alreadyListed(request).map((employee) => (
                 <p key={employee.id} className="text-sm font-medium break-words">

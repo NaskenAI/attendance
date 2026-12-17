@@ -46,6 +46,8 @@ Open **Employees > Add many** and paste one employee per line, or choose a CSV f
 
 Each project can have a schedule: the weekdays it meets and a usual start time, in the project's timezone. Set it under **Projects > Edit**. Changes apply from today, so past dates keep the schedule they had.
 
+Every time in the app is shown in the project's timezone, named by its place, such as "9:30 am Kolkata time". The audit log covers all projects, so it uses Kolkata time.
+
 - **Today** lists every meeting due today across all projects. **Start** creates it and opens the attendance list. Starting it twice opens the same meeting.
 - A past scheduled date without a meeting shows as **Not recorded**. Record it late, or mark it as cancelled with a reason. If any unscheduled meeting was held that day, the date counts as held.
 - You can also start an unscheduled meeting at any date and time. The same project, date and time always opens the same meeting.

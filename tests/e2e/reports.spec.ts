@@ -88,5 +88,5 @@ test("a report on all projects names each one", async ({ page, context }) => {
   await expect(page.getByRole("row").filter({ hasText: name })).toContainText("01001");
   await expectNoSidewaysScroll(page);
   await page.getByRole("link", { name: "Register" }).click();
-  await expect(page.getByRole("columnheader", { name: `1 Jul 2026, 9:00 am, ${name}` })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: `1 Jul 2026, 9:00 am Kolkata time, ${name}` })).toBeVisible();
 });

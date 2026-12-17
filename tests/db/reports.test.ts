@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AttendanceReport } from "@/lib/report";
-import { addEmployeeRow, addMeetingRow, addProjectRow, tick } from "../helpers/project-data";
+import { addEmployeeRow, addMeetingRow, addProjectRow, addScheduleRow, tick } from "../helpers/project-data";
 import { apiClient, createUserWithRole, db, sql } from "../helpers/supabase";
 
 type Api = ReturnType<typeof apiClient>;
@@ -204,4 +204,18 @@ it.each(["pending", "rejected", "revoked", "signed out"] as const)("gives nothin
     const { data } = await outsider.rpc("attendance_report", params);
     expect(data).toBeNull();
   }
+});
+
+it("says which timezone each time is in", async () => {
+  const projectId = await addProjectRow("London", { timezone: "Europe/London" });
+  await addScheduleRow(projectId, "2026-07-01", [1, 2, 3, 4, 5, 6, 7], "09:00");
+  await addMeetingRow(projectId, "2026-07-01");
+  const { data } = await api.rpc("attendance_report", {
+    p_project_id: projectId, p_period: "custom", p_from: "2026-07-01", p_to: "2026-07-02",
+  });
+  expect(data).toMatchObject({
+    project: { timezone: "Europe/London" },
+    meetings: [{ timezone: "Europe/London" }],
+    gaps: [{ meeting_date: "2026-07-02", timezone: "Europe/London" }],
+  });
 });

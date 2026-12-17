@@ -1,4 +1,4 @@
-import { formatDay, formatMonth, formatTime, formatWeek, meetingName } from "@/lib/dates";
+import { formatDay, formatMonth, formatTime, formatWeek, meetingName, zoneName } from "@/lib/dates";
 import { byName } from "@/lib/employee-sort";
 import type { AttendanceReport, MeetingInfo, MyAttendance, ReportEmployee, ReportGroup } from "@/lib/report";
 
@@ -13,6 +13,14 @@ export type Table = {
   /** Ids matching `rows`, for links to each employee or meeting. */
   ids?: string[];
 };
+
+/**
+ * Names the timezone once, in the heading, when every meeting shares it.
+ * Otherwise each time carries its own.
+ */
+const timeColumn = (project: AttendanceReport["project"]) => (project ? `Time (${zoneName(project.timezone)})` : "Time");
+const timeCell = (project: AttendanceReport["project"], { start_time, timezone }: MeetingInfo) =>
+  project ? formatTime(start_time) : `${formatTime(start_time)} ${zoneName(timezone)}`;
 
 /** Adds a Project column only when a report covers more than one. */
 const projectColumn = (report: AttendanceReport) => (report.project ? [] : ["Project"]);
@@ -67,7 +75,7 @@ export function meetingsTable(report: AttendanceReport, withNotes = true): Table
     columns: [
       "Meeting",
       "Date",
-      "Time",
+      timeColumn(report.project),
       ...projectColumn(report),
       "Status",
       "Attended",
@@ -78,7 +86,7 @@ export function meetingsTable(report: AttendanceReport, withNotes = true): Table
     rows: rows.map((meeting) => [
       meeting.name,
       formatDay(meeting.meeting_date),
-      formatTime(meeting.start_time),
+      timeCell(report.project, meeting),
       ...projectCell(report, meeting.project_name),
       meeting.status,
       meeting.attended,
@@ -125,10 +133,11 @@ export const monthlyTable = (report: AttendanceReport) =>
 export const projectsTable = (report: AttendanceReport) =>
   groupTable("Project", report.projects, (group) => group.project_name ?? "");
 
-/** The meeting's name, with its date unless the name already is the date. */
+/** The meeting's name, with its date unless the name already is the date, and the timezone. */
 function meetingHeading(meeting: MeetingInfo) {
   const usual = meetingName(meeting.meeting_date, meeting.start_time);
-  return meeting.name === usual ? usual : `${meeting.name} (${usual})`;
+  const when = `${usual} ${zoneName(meeting.timezone)}`;
+  return meeting.name === usual ? when : `${meeting.name} (${when})`;
 }
 
 export function registerTable(report: AttendanceReport): Table {
@@ -150,7 +159,7 @@ export function registerTable(report: AttendanceReport): Table {
 }
 
 /** One employee's own meetings, newest first. */
-export function historyTable(report: Pick<MyAttendance, "employees" | "meetings">): Table {
+export function historyTable(report: Pick<MyAttendance, "project" | "employees" | "meetings">): Table {
   const [employee] = report.employees;
   const attended = new Set(employee.attended_at);
   const positions = [...employee.attended_at, ...employee.missed_at].sort((a, b) => b - a);
@@ -159,11 +168,11 @@ export function historyTable(report: Pick<MyAttendance, "employees" | "meetings"
     return meeting ? [{ meeting, position }] : [];
   });
   return {
-    columns: ["Meeting", "Date", "Time", "Attendance"],
+    columns: ["Meeting", "Date", timeColumn(report.project), "Attendance"],
     rows: meetings.map(({ meeting, position }) => [
       meeting.name,
       formatDay(meeting.meeting_date),
-      formatTime(meeting.start_time),
+      timeCell(report.project, meeting),
       attended.has(position) ? "Attended" : "Missed",
     ]),
     ids: meetings.map(({ meeting }) => meeting.id),
@@ -183,7 +192,10 @@ export const reportTables = {
 
 export type ReportKind = keyof typeof reportTables;
 
-export function describePeriod(period: string, { project, from, to }: Pick<AttendanceReport, "project" | "from" | "to">) {
+export function describePeriod(
+  period: string,
+  { project, from, to }: Pick<AttendanceReport, "from" | "to"> & { project: object | null },
+) {
   if (period === "project-start" && !project) return "Since each project started";
   if (from && to) return from === to ? formatDay(from) : `${formatDay(from)} to ${formatDay(to)}`;
   if (from) return `From ${formatDay(from)}`;

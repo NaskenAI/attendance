@@ -1,5 +1,13 @@
+/** For the few things that belong to no project, such as the audit log. Everything else uses its project's. */
+export const APP_TIME_ZONE = "Asia/Kolkata";
+
+/** Names a timezone by its place, such as "Kolkata time". Initials such as "IST" mean several zones. */
+export function zoneName(timeZone: string) {
+  return timeZone === "UTC" ? "UTC" : `${timeZone.split("/").at(-1)!.replaceAll("_", " ")} time`;
+}
+
 /** Formats an instant as "16 Dec 2026" in the given timezone. */
-export function formatDate(instant: string | Date, timeZone = "Asia/Kolkata") {
+export function formatDate(instant: string | Date, timeZone: string) {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone,
     day: "numeric",
@@ -10,10 +18,10 @@ export function formatDate(instant: string | Date, timeZone = "Asia/Kolkata") {
   return `${part("day")} ${part("month")} ${part("year")}`;
 }
 
-/** Formats an instant as "16 Dec 2026, 14:05" in the given timezone. */
-export function formatDateTime(instant: string | Date, timeZone = "Asia/Kolkata") {
+/** Formats an instant as "16 Dec 2026, 14:05 Kolkata time". */
+export function formatDateTime(instant: string | Date, timeZone: string) {
   const time = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit" });
-  return `${formatDate(instant, timeZone)}, ${time.format(new Date(instant))}`;
+  return `${formatDate(instant, timeZone)}, ${time.format(new Date(instant))} ${zoneName(timeZone)}`;
 }
 
 /** Formats a calendar date such as "2026-12-16", which has no timezone. */

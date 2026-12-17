@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ButtonLink } from "@/components/button-link";
 import { ProjectPicker } from "@/components/project-picker";
 import { requireAdmin } from "@/lib/auth";
-import { formatTime, meetingName } from "@/lib/dates";
+import { formatTime, meetingName, zoneName } from "@/lib/dates";
 import { chooseProject, getSchedule, type ProjectDetails } from "@/lib/projects";
 import type { ListedMeeting, TodayMeeting } from "@/lib/report";
 import { describeSchedule } from "@/lib/schedule";
@@ -79,7 +79,9 @@ function Today({ meetings }: { meetings: TodayMeeting[] }) {
             <li key={meeting.project_id} className="space-y-2 px-4 py-3">
               <div className="break-words">
                 <p className="font-semibold">
-                  {meeting.project_name} <span className="font-normal">· {formatTime(meeting.start_time)}</span>
+                  {meeting.project_name} <span className="font-normal">
+                    · {formatTime(meeting.start_time)} {zoneName(meeting.timezone)}
+                  </span>
                 </p>
                 <p className={meeting.status === "done" ? "text-good" : "text-muted"}>
                   {todayStatus[meeting.status](meeting)}
@@ -138,7 +140,7 @@ async function ProjectMeetings({ project, all }: { project: ProjectDetails; all:
       ) : (
         <>
           <p>
-            {describeSchedule(schedule.weekdays, schedule.start_time)}{" "}
+            {describeSchedule(schedule.weekdays, schedule.start_time, project.timezone)}{" "}
             <Link
               href={`/projects/${project.id}`}
               aria-label="Change the meeting schedule"
@@ -163,6 +165,7 @@ async function ProjectMeetings({ project, all }: { project: ProjectDetails; all:
           </details>
         </>
       )}
+      {meetings.length > 0 && <p className="text-sm text-muted">Times are in {zoneName(project.timezone)}.</p>}
       {meetings.length > 0 && (
         <ul
           aria-label={`Meetings for ${project.name}`}

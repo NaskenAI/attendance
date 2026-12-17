@@ -41,7 +41,7 @@ async function Problems() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("email_log")
-    .select("id, recipient, week_start, status, attempts, started_at, error, project:projects!inner(name)")
+    .select("id, recipient, week_start, status, attempts, started_at, error, project:projects!inner(name, timezone)")
     .in("status", ["failed", "sending"])
     .not("error", "is", null)
     .order("started_at", { ascending: false })
@@ -58,7 +58,7 @@ async function Problems() {
               {email.recipient} · {email.project.name}, week of {formatDay(email.week_start)}
             </p>
             <p className="text-sm text-muted">
-              {email.started_at && `${formatDate(email.started_at)}: `}
+              {email.started_at && `${formatDate(email.started_at, email.project.timezone)}: `}
               {email.error}.{" "}
               {email.status === "sending"
                 ? "It may have arrived, so it is not sent again."

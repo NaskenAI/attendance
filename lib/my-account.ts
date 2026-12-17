@@ -12,6 +12,7 @@ export type MyAccount = {
   start_date: string;
   project_id: string;
   project_name: string;
+  timezone: string;
   share_reports: boolean;
 };
 

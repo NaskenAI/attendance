@@ -30,12 +30,12 @@ export type EmailContent = { subject: string; text: string; html: string };
 
 /** The light colours in app/globals.css. Email programs cannot read those, and a test compares them. */
 export const emailColours = {
-  page: "#f8fafc",
-  surface: "#ffffff",
-  text: "#0f172a",
-  muted: "#475569",
-  line: "#cbd5e1",
-  accent: "#1d4ed8",
+  page: "#F7F8FA",
+  surface: "#FFFFFF",
+  text: "#14181F",
+  muted: "#5B6472",
+  line: "#E3E6EB",
+  accent: "#0F5E6E",
 } as const;
 
 const entities: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };

@@ -37,7 +37,7 @@ export function EmployeeRequestForm({ projects, initial }: Props) {
         error={errors?.project_id?.[0]}
       />
       <SubmitButton pendingLabel="Sending…">Send request</SubmitButton>
-      <FormMessage message={state.message} />
+      <FormMessage state={state} />
     </form>
   );
 }

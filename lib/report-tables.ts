@@ -12,6 +12,8 @@ export type Table = {
   footer?: Cell[][];
   /** Ids matching `rows`, for links to each employee or meeting. */
   ids?: string[];
+  /** When each row's meeting, week or month was, in a form that sorts. The page uses it, downloads do not. */
+  when?: string[];
 };
 
 /**
@@ -54,6 +56,8 @@ export function employeesTable(report: AttendanceReport): Table {
   };
 }
 
+const when = (meeting: MeetingInfo) => `${meeting.meeting_date} ${meeting.start_time}`;
+
 /** Meetings held, with cancelled and unrecorded dates in their place. */
 export function meetingsTable(report: AttendanceReport, withNotes = true): Table {
   const { figures } = report;
@@ -68,7 +72,6 @@ export function meetingsTable(report: AttendanceReport, withNotes = true): Table
     percent: null,
     notes: null,
   }));
-  const when = (meeting: MeetingInfo) => `${meeting.meeting_date} ${meeting.start_time}`;
   const rows = [...held, ...gaps].sort((a, b) => (when(a) < when(b) ? -1 : when(a) > when(b) ? 1 : 0));
   const blanks = [null, null, ...projectCell(report, null), null];
   return {
@@ -99,6 +102,7 @@ export function meetingsTable(report: AttendanceReport, withNotes = true): Table
       ["Average per meeting", ...blanks, figures.average_attended, null, null],
     ],
     ids: rows.map(({ id }) => id),
+    when: rows.map(when),
   };
 }
 
@@ -124,6 +128,7 @@ function groupTable(name: string, groups: ReportGroup[], title: (group: ReportGr
       group.average_attended,
       group.percent,
     ]),
+    when: groups.map(({ key }) => key),
   };
 }
 
@@ -176,6 +181,22 @@ export function historyTable(report: Pick<MyAttendance, "project" | "employees" 
       attended.has(position) ? "Attended" : "Missed",
     ]),
     ids: meetings.map(({ meeting }) => meeting.id),
+    when: meetings.map(({ meeting }) => when(meeting)),
+  };
+}
+
+/** For the page: a meeting without a name of its own is named by its date and time, so one column says it all. */
+export function withoutRepeats(table: Table): Table {
+  const [name, date, time] = table.columns;
+  if (name !== "Meeting" || date !== "Date" || !time.startsWith("Time")) return table;
+  const whole = (row: Cell[]) => `${row[1]}, ${row[2]}`;
+  if (!table.rows.every((row) => whole(row).startsWith(String(row[0])))) return table;
+  const merge = (rows: Cell[][] | undefined) => rows?.map((row) => [row[0], ...row.slice(3)]);
+  return {
+    ...table,
+    columns: [time.replace("Time", "Meeting"), ...table.columns.slice(3)],
+    rows: table.rows.map((row) => [whole(row), ...row.slice(3)]),
+    footer: merge(table.footer),
   };
 }
 

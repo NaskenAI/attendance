@@ -35,14 +35,14 @@ export default async function ProjectLayout({ params, children }: LayoutProps<"/
 function MeetingAction({ project: { id, name, day, today } }: { project: ProjectOverview }) {
   if (today?.meeting_id) {
     return (
-      <ButtonLink href={`/meetings/${today.meeting_id}`} variant="primary">
+      <ButtonLink href={`/meetings/${today.meeting_id}`} variant="default">
         Open today&apos;s meeting
       </ButtonLink>
     );
   }
-  if (today) return <StartScheduled projectId={id} date={day} label="Start meeting" about={name} variant="primary" />;
+  if (today) return <StartScheduled projectId={id} date={day} label="Start meeting" about={name} variant="default" />;
   return (
-    <ButtonLink href={`/projects/${id}/meetings?start=meeting`} variant="primary">
+    <ButtonLink href={`/projects/${id}/meetings?start=meeting`} variant="default">
       Start meeting
     </ButtonLink>
   );

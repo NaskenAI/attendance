@@ -1,177 +1,116 @@
 "use client";
 
+import { FolderOpen, Pencil, Trash2 } from "lucide-react";
 import { useActionState, useState } from "react";
 import { deleteFile, saveFile, type FileFormState } from "@/app/files/actions";
 import { SubmitButton } from "@/components/button";
-import { buttonClass } from "@/components/button-styles";
-import { controlClass, Field, FormMessage } from "@/components/field";
-import { formatDateTime } from "@/lib/dates";
-import { domainOf, fileKinds, filterFiles, safeUrl, type ProjectFile } from "@/lib/files";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { DataTable } from "@/components/data-table";
+import { EmptyState } from "@/components/empty-state";
+import { Field, FieldFrame, FormMessage, SelectField } from "@/components/field";
+import { fileCells, fileColumns, fileValues } from "@/components/file-rows";
+import { FormDialog, thenDone, useDialogParam } from "@/components/form-dialog";
+import { IconButton } from "@/components/icon-button";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { fileKinds, filterFiles, type ProjectFile } from "@/lib/files";
 
-type Props = { projectId: string; files: ProjectFile[]; timeZone: string; adding?: boolean };
+type Props = { projectId: string; files: ProjectFile[]; timeZone: string };
 
-export function FileList({ projectId, files, timeZone, adding }: Props) {
+const kindOptions = Object.entries(fileKinds).map(([value, label]) => ({ value, label }));
+
+/** A project's file links. "?add=link" opens the form for a new one. */
+export function FileList({ projectId, files, timeZone }: Props) {
   const [search, setSearch] = useState("");
   const [kind, setKind] = useState("");
-  const [editing, setEditing] = useState<string | null>(null);
-  // What was saved last: a file's id, or "new". One at a time, so an older message never stays on.
-  const [saved, setSaved] = useState<{ id: string; message: string } | null>(null);
+  const adding = useDialogParam("add", "link");
   const shown = filterFiles(files, search, kind);
+  const add = <Button onClick={() => adding.onOpenChange(true)}>Add a link</Button>;
 
   return (
     <div className="space-y-4">
-      <p className="rounded-lg border border-line bg-surface p-3">
-        Links don&apos;t give access. Share the file or folder in Google Drive with the people who need it.
-      </p>
-      <details open={adding} className="rounded-lg border border-line bg-surface px-4">
-        <summary className="min-h-11 cursor-pointer py-2.5 font-medium">Add a link</summary>
-        <div className="pb-4">
-          <FileForm projectId={projectId} onSaved={(message) => setSaved({ id: "new", message })} />
-          <FormMessage saved={saved?.id === "new" ? saved.message : undefined} />
-        </div>
-      </details>
-      {files.length > 0 && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <label htmlFor="file-search" className="font-medium">
-              Search files
-            </label>
-            <input
-              id="file-search"
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              className={`mt-1 ${controlClass}`}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <p className="max-w-[75ch] text-muted-foreground">
+          Links don&apos;t give access. Share the file or folder in Google Drive with the people who need it.
+        </p>
+        {files.length > 0 && add}
+      </div>
+      <FormDialog {...adding} title="Add a link">
+        {(close) => <FileForm projectId={projectId} onDone={close} />}
+      </FormDialog>
+      {files.length === 0 ? (
+        <EmptyState icon={FolderOpen} text="No files have been added yet" action={add} />
+      ) : (
+        <>
+          <div className="grid max-w-xl gap-3 sm:grid-cols-2">
+            <FieldFrame id="file-search" label="Search files">
+              <Input id="file-search" type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
+            </FieldFrame>
+            <SelectField
+              id="file-filter"
+              label="Show"
+              value={kind}
+              onValueChange={setKind}
+              options={[{ value: "", label: "Every type" }, ...kindOptions]}
             />
           </div>
-          <div>
-            <label htmlFor="file-filter" className="font-medium">
-              Show
-            </label>
-            <select
-              id="file-filter"
-              value={kind}
-              onChange={(event) => setKind(event.target.value)}
-              className={`mt-1 ${controlClass}`}
-            >
-              <option value="">Every type</option>
-              <KindOptions />
-            </select>
-          </div>
-        </div>
-      )}
-      {shown.length === 0 ? (
-        <p role="status" className="text-muted">
-          {files.length === 0 ? "No files have been added yet." : "No files match."}
-        </p>
-      ) : (
-        <ul aria-label="Files" className="divide-y divide-line rounded-lg border border-line bg-surface">
-          {shown.map((file) => (
-            <li key={file.id} className="space-y-1 px-4 py-3 break-words">
-              {editing === file.id ? (
-                <FileForm
-                  projectId={projectId}
-                  file={file}
-                  onSaved={(message) => {
-                    setSaved({ id: file.id, message });
-                    setEditing(null);
-                  }}
-                  onCancel={() => setEditing(null)}
-                />
-              ) : (
-                <>
-                  <FileDetails
-                    file={file}
-                    timeZone={timeZone}
-                    onEdit={() => {
-                      setSaved(null);
-                      setEditing(file.id);
-                    }}
-                  />
-                  <FormMessage saved={saved?.id === file.id ? saved.message : undefined} />
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
+          {shown.length === 0 ? (
+            <p role="status" className="text-muted-foreground">
+              No files match.
+            </p>
+          ) : (
+            <DataTable
+              caption="Files"
+              sorted={3}
+              columns={[...fileColumns, { label: "Change", hideLabel: true, numeric: true }]}
+              rows={shown.map((file) => ({
+                key: file.id,
+                values: fileValues(file),
+                cells: [
+                  ...fileCells(file, timeZone),
+                  file.can_edit ? <FileActions key="actions" projectId={projectId} file={file} /> : null,
+                ],
+              }))}
+            />
+          )}
+        </>
       )}
     </div>
   );
 }
 
-function KindOptions() {
-  return Object.entries(fileKinds).map(([value, label]) => (
-    <option key={value} value={value}>
-      {label}
-    </option>
-  ));
-}
-
-function FileDetails({ file, timeZone, onEdit }: { file: ProjectFile; timeZone: string; onEdit: () => void }) {
-  const [state, remove] = useActionState(() => deleteFile(file.id), {});
-  const url = safeUrl(file.url);
+function FileActions({ projectId, file }: { projectId: string; file: ProjectFile }) {
   return (
-    <>
-      <p>
-        {url ? (
-          <>
-            <a href={url} target="_blank" rel="noopener noreferrer" className="font-semibold text-accent underline">
-              {file.title}
-            </a>{" "}
-            <span className="text-sm text-muted">({domainOf(url)})</span>
-          </>
-        ) : (
-          <span className="font-semibold">{file.title}</span>
-        )}
-      </p>
-      <p className="whitespace-pre-line">{file.purpose}</p>
-      <p className="text-sm text-muted">
-        {fileKinds[file.kind]} · Added by {file.added_by_name || "someone who left"},{" "}
-        {formatDateTime(file.created_at, timeZone)}
-      </p>
-      {file.can_edit && (
-        <div className="flex flex-wrap gap-3 pt-1">
-          <button type="button" onClick={onEdit} aria-label={`Edit ${file.title}`} className={buttonClass("secondary")}>
-            Edit
-          </button>
-          <form
-            action={remove}
-            onSubmit={(event) => {
-              if (!window.confirm(`Delete the link "${file.title}"? The file itself is not touched.`)) event.preventDefault();
-            }}
-          >
-            <SubmitButton variant="secondary" aria-label={`Delete ${file.title}`} pendingLabel="Deleting…">
-              Delete
-            </SubmitButton>
-          </form>
-        </div>
-      )}
-      {state.message && <FormMessage message={state.message} />}
-    </>
+    <div className="flex md:justify-end">
+      <FormDialog trigger={<IconButton icon={Pencil} label={`Edit ${file.title}`} />} title="Edit link">
+        {(close) => <FileForm projectId={projectId} file={file} onDone={close} />}
+      </FormDialog>
+      <ConfirmDialog
+        trigger={<IconButton icon={Trash2} label={`Delete ${file.title}`} />}
+        title="Delete link?"
+        description={`“${file.title}” is removed from this list. The file itself is not touched.`}
+        confirmLabel="Delete link"
+        pendingLabel="Deleting…"
+        destructive
+        done="Link deleted"
+        action={() => deleteFile(file.id)}
+      />
+    </div>
   );
 }
 
-type FileFormProps = {
-  projectId: string;
-  file?: ProjectFile;
-  onSaved: (message: string) => void;
-  onCancel?: () => void;
-};
+type FileFormProps = { projectId: string; file?: ProjectFile; onDone: () => void };
 
-function FileForm({ projectId, file, onSaved, onCancel }: FileFormProps) {
-  const save = async (previous: FileFormState, formData: FormData) => {
-    const next = await saveFile(projectId, file?.id ?? null, previous, formData);
-    if (next.saved) onSaved(next.saved);
-    return next;
-  };
-  const [state, action] = useActionState<FileFormState, FormData>(save, { values: file });
+function FileForm({ projectId, file, onDone }: FileFormProps) {
+  const [state, action] = useActionState<FileFormState, FormData>(
+    thenDone(saveFile.bind(null, projectId, file?.id ?? null), onDone),
+    { values: file },
+  );
   const { values, errors } = state;
-  const id = (name: string) => `${file?.id ?? "new"}-${name}`;
   return (
-    <form action={action} className="max-w-xl space-y-4" noValidate>
+    <form action={action} className="space-y-4" noValidate>
       <Field
         name="title"
-        id={id("title")}
         label="Title"
         required
         maxLength={150}
@@ -181,7 +120,6 @@ function FileForm({ projectId, file, onSaved, onCancel }: FileFormProps) {
       />
       <Field
         name="purpose"
-        id={id("purpose")}
         label="What it's for"
         required
         multiline
@@ -189,24 +127,9 @@ function FileForm({ projectId, file, onSaved, onCancel }: FileFormProps) {
         defaultValue={values?.purpose}
         error={errors?.purpose?.[0]}
       />
-      <div>
-        <label htmlFor={id("kind")} className="font-medium">
-          Type
-        </label>
-        <select
-          // React resets a form after its action runs. A new key keeps the choice.
-          key={JSON.stringify(values)}
-          id={id("kind")}
-          name="kind"
-          defaultValue={values?.kind ?? "other"}
-          className={`mt-1 ${controlClass}`}
-        >
-          <KindOptions />
-        </select>
-      </div>
+      <SelectField id="kind" name="kind" label="Type" options={kindOptions} defaultValue={values?.kind ?? "other"} />
       <Field
         name="url"
-        id={id("url")}
         label="Link"
         hint="Starts with https://"
         type="url"
@@ -215,15 +138,10 @@ function FileForm({ projectId, file, onSaved, onCancel }: FileFormProps) {
         defaultValue={values?.url}
         error={errors?.url?.[0]}
       />
-      <div className="flex flex-wrap gap-3">
+      <FormMessage state={{ message: state.message }} />
+      <div className="flex justify-end">
         <SubmitButton pendingLabel="Saving…">{file ? "Save link" : "Add link"}</SubmitButton>
-        {onCancel && (
-          <button type="button" onClick={onCancel} className={buttonClass("secondary")}>
-            Cancel
-          </button>
-        )}
       </div>
-      <FormMessage message={state.message} />
     </form>
   );
 }

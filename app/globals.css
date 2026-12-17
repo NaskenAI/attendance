@@ -1,45 +1,177 @@
 @import "tailwindcss";
 
-:root {
+/* The theme cookie sets data-theme. light-dark() and the browser's own controls follow color-scheme. */
+[data-theme="light"] {
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+[data-theme="system"] {
   color-scheme: light dark;
-  --page: light-dark(#f8fafc, #0b1120);
-  --surface: light-dark(#ffffff, #151e31);
-  --text: light-dark(#0f172a, #f1f5f9);
-  --muted: light-dark(#475569, #a3b1c6);
-  --line: light-dark(#cbd5e1, #33425c);
-  --accent: light-dark(#1d4ed8, #93b4fd);
-  --on-accent: light-dark(#ffffff, #0b1120);
-  --danger: light-dark(#b42318, #fda29b);
-  --good: light-dark(#067647, #75e0a7);
-  --warn: light-dark(#854d0e, #fcd34d);
-  /* Chart colours, checked for colour-blind readers and contrast in both modes. */
-  --attended: light-dark(#1d4ed8, #5b8def);
-  --missed: light-dark(#c2410c, #d9703a);
 }
 
+:root {
+  --page: light-dark(#F7F8FA, #111418);
+  --surface: light-dark(#FFFFFF, #171B21);
+  --text: light-dark(#14181F, #E6E9EE);
+  --text-muted: light-dark(#5B6472, #9AA3AF);
+  --line: light-dark(#E3E6EB, #2A313B);
+  --row-line: light-dark(#EDF0F3, #21272F);
+  --field: light-dark(#8A94A3, #5F6977);
+  --brand: light-dark(#0F5E6E, #7CC4D3);
+  --on-brand: light-dark(#FFFFFF, #0D2A31);
+  --danger: light-dark(#C2362F, #EF5F61);
+  --warn: light-dark(#9A5B0B, #D9A441);
+  --status-neutral: light-dark(#8A94A3, #66707D);
+
+  /* shadcn/ui's names for them. Its "muted" and "accent" are backgrounds, not text. */
+  --background: var(--page);
+  --foreground: var(--text);
+  --card: var(--surface);
+  --card-foreground: var(--text);
+  --popover: var(--surface);
+  --popover-foreground: var(--text);
+  --primary: var(--brand);
+  --primary-foreground: var(--on-brand);
+  --muted: var(--page);
+  --muted-foreground: var(--text-muted);
+  --accent: var(--page);
+  --accent-foreground: var(--text);
+  --destructive: var(--danger);
+  --border: var(--line);
+  --input: var(--field);
+  --ring: var(--brand);
+
+  /* Google's own colours for its sign-in button. */
+  --google: light-dark(#FFFFFF, #131314);
+  --google-text: light-dark(#1F1F1F, #E3E3E3);
+  --google-line: light-dark(#747775, #8E918F);
+}
+
+/* Clearing a group first means that only the sizes and colours listed here exist. Text sizes keep
+   Tailwind's names, because the cn() helper takes a name it does not know for a colour and drops it. */
 @theme inline {
-  --color-page: var(--page);
-  --color-surface: var(--surface);
-  --color-text: var(--text);
+  --color-*: initial;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
   --color-muted: var(--muted);
-  --color-line: var(--line);
+  --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
-  --color-on-accent: var(--on-accent);
-  --color-danger: var(--danger);
-  --color-good: var(--good);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-row-line: var(--row-line);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
   --color-warn: var(--warn);
-  --color-attended: var(--attended);
-  --color-missed: var(--missed);
+  --color-status-neutral: var(--status-neutral);
+  --color-google: var(--google);
+  --color-google-text: var(--google-text);
+  --color-google-line: var(--google-line);
+  --color-overlay: rgb(0 0 0 / 0.4);
+
+  --font-sans: var(--font-plex), system-ui, sans-serif;
+  --font-weight-*: initial;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+
+  --text-*: initial;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-base: 15px;
+  --text-base--line-height: 24px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-2xs: 11px;
+  --text-2xs--line-height: 12px;
+
+  --radius-*: initial;
+  --radius-mark: 2px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  /* For menus, dialogs and toasts only. */
+  --shadow-*: initial;
+  --shadow-float: 0 4px 16px rgb(0 0 0 / 0.12);
+
+  --animate-*: initial;
+  --animate-appear: appear 150ms ease-out;
+  --animate-vanish: appear 150ms ease-out reverse;
+  --animate-slide-in: slide-in 150ms ease-out;
+  --animate-slide-out: slide-in 150ms ease-out reverse;
+  --animate-pulse: pulse 2s ease-in-out infinite;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes slide-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@utility link {
+  color: var(--primary);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 3px;
+  &:hover {
+    text-decoration-color: currentColor;
+  }
 }
 
 @layer base {
+  * {
+    border-color: var(--border);
+  }
+
   body {
-    background: var(--page);
-    color: var(--text);
+    background: var(--background);
+    color: var(--foreground);
+    font-size: 14px;
+    line-height: 20px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  b,
+  strong {
+    font-weight: 500;
   }
 
   :focus-visible {
-    outline: 3px solid var(--accent);
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 1ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 1ms !important;
+    }
+  }
+}
+
+/* Sonner's own timing is slower than the rest of the app. */
+[data-sonner-toaster] [data-sonner-toast] {
+  transition-duration: 150ms !important;
+  transition-timing-function: ease-out !important;
 }

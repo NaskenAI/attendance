@@ -18,10 +18,10 @@ export function formatDate(instant: string | Date, timeZone: string) {
   return `${part("day")} ${part("month")} ${part("year")}`;
 }
 
-/** Formats an instant as "16 Dec 2026, 14:05 Kolkata time". */
+/** Formats an instant as "16 Dec 2026, 2:05 pm Kolkata time". */
 export function formatDateTime(instant: string | Date, timeZone: string) {
   const time = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit" });
-  return `${formatDate(instant, timeZone)}, ${time.format(new Date(instant))} ${zoneName(timeZone)}`;
+  return `${formatDate(instant, timeZone)}, ${formatTime(time.format(new Date(instant)))} ${zoneName(timeZone)}`;
 }
 
 /** Formats a calendar date such as "2026-12-16", which has no timezone. */

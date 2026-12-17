@@ -1,8 +1,11 @@
 "use client";
 
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { SubmitButton } from "@/components/button";
-import { controlClass } from "@/components/field";
+import { FieldFrame } from "@/components/field";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { checkEmployees, MAX_IMPORT_ROWS, parseEmployees, type ExistingEmployee } from "@/lib/employee-import";
 import { importEmployees } from "../actions";
 
@@ -59,18 +62,22 @@ export function ImportForm({ projectId, existing }: { projectId: string; existin
     replaceText(content);
   }
 
+  // Someone quick, or on a slow connection, can choose a file before this page is ready to hear about it.
+  const fileInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (fileInput.current?.files?.length) void chooseFile(fileInput.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only once, for a file chosen before this ran
+  }, []);
+
   return (
-    <form action={action} className="space-y-5">
+    <form action={action} className="space-y-6">
       <div className="max-w-xl space-y-4">
-        <div>
-          <label htmlFor="list" className="font-medium">
-            Paste employees, one per line
-          </label>
-          <p id="list-hint" className="text-sm text-muted">
-            Use “name” or “employee ID, name”. An email at the end of a line is optional. You can also paste these columns
-            from a spreadsheet.
-          </p>
-          <textarea
+        <FieldFrame
+          id="list"
+          label="Paste employees, one per line"
+          hint="Use “name” or “employee ID, name”. An email at the end of a line is optional. You can also paste these columns from a spreadsheet."
+        >
+          <Textarea
             id="list"
             aria-describedby="list-hint"
             rows={8}
@@ -79,33 +86,29 @@ export function ImportForm({ projectId, existing }: { projectId: string; existin
             placeholder={"101, Asha Rao\n102, Vikram Shetty"}
             autoComplete="off"
             spellCheck={false}
-            className={`mt-1 ${controlClass}`}
           />
-        </div>
-        <div>
-          <label htmlFor="file" className="font-medium">
-            Or choose a CSV file
-          </label>
-          <p id="file-hint" className="text-sm text-muted">
-            If the first row has headings, “Name”, “Employee ID” and “Email” are used and other columns are ignored.
-          </p>
-          <input
+        </FieldFrame>
+        <FieldFrame
+          id="file"
+          label="Or choose a CSV file"
+          hint="If the first row has headings, “Name”, “Employee ID” and “Email” are used and other columns are ignored."
+          error={fileError}
+        >
+          <Input
+            ref={fileInput}
             id="file"
             type="file"
             accept=".csv,.txt,text/csv,text/plain"
             aria-describedby="file-hint"
             onChange={(event) => chooseFile(event.currentTarget)}
-            className={`mt-1 ${controlClass}`}
+            className="py-1"
           />
-          <p aria-live="polite" className="mt-1 text-sm text-danger">
-            {fileError}
-          </p>
-        </div>
+        </FieldFrame>
       </div>
 
       {rows.length > 0 && (
         <section aria-labelledby="preview" className="space-y-3">
-          <h2 id="preview" className="text-lg font-semibold">
+          <h2 id="preview" className="text-base font-medium">
             Preview
           </h2>
           <p aria-live="polite">
@@ -114,16 +117,14 @@ export function ImportForm({ projectId, existing }: { projectId: string; existin
             {errors > 0 && `, ${errors} with errors`}.
             {warnings > 0 && " Possible duplicates are left out unless you tick them."}
           </p>
-          <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+          <ul className="divide-y divide-row-line rounded-lg border bg-card">
             {rows.map((row) => (
               <li key={row.line}>
                 <label className="flex min-h-12 items-start gap-3 px-4 py-3">
-                  <input
-                    type="checkbox"
-                    className="mt-0.5 size-5 shrink-0 accent-accent"
+                  <Checkbox
                     checked={isChosen(row)}
                     disabled={Boolean(row.error)}
-                    onChange={() =>
+                    onCheckedChange={() =>
                       setChanged((lines) => {
                         const next = new Set(lines);
                         if (!next.delete(row.line)) next.add(row.line);
@@ -133,26 +134,26 @@ export function ImportForm({ projectId, existing }: { projectId: string; existin
                   />
                   <span className="min-w-0 flex-1 break-words">
                     {row.full_name || "(no name)"}
-                    {row.employee_id && <span className="text-muted"> · {row.employee_id}</span>}
-                    {row.email && <span className="text-muted"> · {row.email}</span>}
+                    {row.employee_id && <span className="text-muted-foreground"> ({row.employee_id})</span>}
+                    {row.email && <span className="block text-xs text-muted-foreground">{row.email}</span>}
                     {row.error && (
-                      <span className="block text-sm text-danger">
+                      <span className="block text-destructive">
                         Error on line {row.line}: {row.error}
                       </span>
                     )}
-                    {row.warning && <span className="block text-sm font-medium">Possible duplicate: {row.warning}</span>}
+                    {row.warning && <span className="block text-warn">Possible duplicate: {row.warning}</span>}
                   </span>
                 </label>
               </li>
             ))}
           </ul>
-          {tooMany && <p className="text-danger">Add up to {MAX_IMPORT_ROWS} employees at a time.</p>}
+          {tooMany && <p className="text-destructive">Add up to {MAX_IMPORT_ROWS} employees at a time.</p>}
           <SubmitButton pendingLabel="Adding…" disabled={chosen.length === 0 || tooMany}>
             Add {chosen.length} {chosen.length === 1 ? "employee" : "employees"}
           </SubmitButton>
         </section>
       )}
-      <p aria-live="polite" className="font-medium text-danger">
+      <p aria-live="polite" className="font-medium text-destructive">
         {state?.error}
       </p>
     </form>

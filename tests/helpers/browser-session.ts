@@ -28,3 +28,25 @@ export async function expectNoSidewaysScroll(page: Page) {
   );
   expect(overflow).toBe(0);
 }
+
+/** Opens the menu, which on a phone is behind a button. */
+export async function openMenu(page: Page) {
+  await page.getByRole("button", { name: "Open menu" }).click();
+  return page.getByRole("navigation", { name: "Main" });
+}
+
+export async function openFromMenu(page: Page, name: string) {
+  await (await openMenu(page)).getByRole("link", { name }).click();
+}
+
+export async function openFromAccountMenu(page: Page, name: string) {
+  await openMenu(page);
+  await page.getByRole("button", { name: /Account menu/ }).click();
+  await page.getByRole("menuitem", { name }).click();
+}
+
+/** Chooses from one of the app's own drop-down lists. */
+export async function choose(page: Page, field: string, option: string) {
+  await page.getByLabel(field, { exact: true }).click();
+  await page.getByRole("option", { name: option, exact: true }).click();
+}

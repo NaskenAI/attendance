@@ -125,7 +125,7 @@ export async function editMeeting(
   }
   if (error || data.length === 0) return { message: "The meeting was not saved. Check your connection and try again." };
   revalidatePath("/", "layout");
-  return { saved: "Meeting saved." };
+  return { saved: "Meeting saved" };
 }
 
 export async function deleteMeeting(meetingId: string): Promise<{ error?: string }> {

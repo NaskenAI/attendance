@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { ButtonLink } from "@/components/button-link";
+import { PageHeader } from "@/components/page-header";
+import { peopleCrumbs } from "@/lib/addresses";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { updateEmployee } from "../actions";
@@ -44,31 +45,12 @@ export default async function EmployeePage({ params }: PageProps<"/employees/[em
 
   return (
     <>
-      <Link
-        href={`/projects/${employee.project.id}/people`}
-        className="inline-flex min-h-11 items-center break-words text-accent underline"
-      >
-        Back to {employee.project.name}
-      </Link>
-      <h1 className="text-2xl font-bold break-words">
-        {employee.full_name}
-        {archived && " (archived)"}
-      </h1>
-      <ButtonLink href={`/reports/employees/${employee.id}`}>Attendance history</ButtonLink>
-      {signIn.data in signInNotes && (
-        <p className="max-w-xl text-muted">
-          <span className="font-medium text-text">Sign-in:</span> {signInNotes[signIn.data]}
-        </p>
-      )}
-      <div className="max-w-xl space-y-2">
-        <p className="text-muted">
-          <span className="font-medium text-text">GitHub:</span>{" "}
-          {employee.github
-            ? `connected as ${employee.github.login}.`
-            : "not connected. Only the employee can connect it, on their own page."}
-        </p>
-        {employee.github && <DisconnectGitHub employeeId={employee.id} />}
-      </div>
+      <PageHeader
+        title={archived ? `${employee.full_name} (archived)` : employee.full_name}
+        crumbs={peopleCrumbs(employee.project)}
+        description={signInNotes[signIn.data ?? ""]}
+        actions={<ButtonLink href={`/reports/employees/${employee.id}`}>Attendance history</ButtonLink>}
+      />
       <EmployeeForm
         save={updateEmployee.bind(null, employee.id)}
         submitLabel="Save employee"
@@ -81,9 +63,18 @@ export default async function EmployeePage({ params }: PageProps<"/employees/[em
           notes: employee.notes ?? "",
         }}
       />
-      <section className="max-w-xl space-y-3 border-t border-line pt-5">
-        <h2 className="text-lg font-semibold">{archived ? "Restore employee" : "Archive employee"}</h2>
-        <p className="text-muted">
+      <section className="max-w-xl space-y-3 border-t pt-6">
+        <h2 className="text-base font-medium">GitHub</h2>
+        <p className="text-muted-foreground">
+          {employee.github
+            ? `Connected as ${employee.github.login}.`
+            : "Not connected. Only the employee can connect it, on their own page."}
+        </p>
+        {employee.github && <DisconnectGitHub employeeId={employee.id} />}
+      </section>
+      <section className="max-w-xl space-y-3 border-t pt-6">
+        <h2 className="text-base font-medium">{archived ? "Restore employee" : "Archive employee"}</h2>
+        <p className="text-muted-foreground">
           {archived
             ? "Puts the employee back on the active list."
             : "Takes the employee off the active list. Past attendance is kept, and you can restore them. If they sign in, their access ends straight away."}
@@ -91,9 +82,9 @@ export default async function EmployeePage({ params }: PageProps<"/employees/[em
         <StatusForm id={employee.id} archived={archived} />
       </section>
       {profile.role === "super_admin" && (
-        <section className="max-w-xl space-y-3 border-t border-line pt-5">
-          <h2 className="text-lg font-semibold">Delete permanently</h2>
-          <p className="text-muted">
+        <section className="max-w-xl space-y-3 border-t pt-6">
+          <h2 className="text-base font-medium">Delete permanently</h2>
+          <p className="text-muted-foreground">
             Deletes the employee and {marks === 1 ? "1 attendance mark" : `${marks} attendance marks`}, and removes
             their details from the audit log. This cannot be undone.
           </p>

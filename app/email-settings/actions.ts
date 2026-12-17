@@ -17,5 +17,5 @@ export async function saveEmailSettings(_previous: EmailSettingsState, formData:
   });
   if (error) return { message: "Not saved. Check your connection and try again." };
   revalidatePath("/email-settings");
-  return { saved: "Email settings saved." };
+  return { saved: "Email settings saved" };
 }

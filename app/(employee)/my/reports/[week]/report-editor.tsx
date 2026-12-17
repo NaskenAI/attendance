@@ -1,8 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { buttonClass } from "@/components/button-styles";
-import { controlClass } from "@/components/field";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { FieldFrame } from "@/components/field";
+import { Button } from "@/components/ui/button";
+import { notify } from "@/components/ui/sonner";
+import { Textarea } from "@/components/ui/textarea";
 import { MAX_REPORT_TEXT, reportBoxes, type ReportText } from "@/lib/weekly-reports";
 import { saveReport } from "../actions";
 
@@ -32,6 +35,7 @@ export function ReportEditor({ draftKey, week, initial, reopened }: Props) {
   const [text, setText] = useState(() => unconfirmed.get(draftKey) ?? initial);
   const [status, setStatus] = useState<{ message: string; failed?: boolean }>({ message: "" });
   const [submitting, setSubmitting] = useState(false);
+  const [asking, setAsking] = useState(false);
   const [needsDone, setNeedsDone] = useState(false);
   const work = useRef({ latest: text, saved: initial, submitting: false });
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -47,12 +51,12 @@ export function ReportEditor({ draftKey, week, initial, reopened }: Props) {
       error: "Not saved. Check your connection and try again.",
     }));
     if (current.submitting) return;
-    if (error) return setStatus({ message: `! ${error}`, failed: true });
+    if (error) return setStatus({ message: error, failed: true });
     current.saved = sending;
     setTimeout(() => {
       if (unconfirmed.get(draftKey) === sending) unconfirmed.delete(draftKey);
     }, CONFIRMED_AFTER_MS);
-    if (same(current.latest, sending)) setStatus({ message: "✓ Draft saved" });
+    if (same(current.latest, sending)) setStatus({ message: "Draft saved" });
   }, [draftKey, week]);
 
   useEffect(() => {
@@ -81,17 +85,17 @@ export function ReportEditor({ draftKey, week, initial, reopened }: Props) {
     if (key === "done") setNeedsDone(false);
     setStatus({ message: "Saving…" });
     clearTimeout(timer.current);
-    if (same(next, work.current.saved)) return setStatus({ message: "✓ Draft saved" });
+    if (same(next, work.current.saved)) return setStatus({ message: "Draft saved" });
     timer.current = setTimeout(saveDraft, PAUSE_MS);
   }
 
+  function ask() {
+    if (work.current.latest.done.trim()) return setAsking(true);
+    setNeedsDone(true);
+    document.getElementById("done")?.focus();
+  }
+
   async function submit() {
-    if (!work.current.latest.done.trim()) {
-      setNeedsDone(true);
-      document.getElementById("done")?.focus();
-      return;
-    }
-    if (!window.confirm("Submit this report? You cannot change it afterwards unless an admin reopens it.")) return;
     clearTimeout(timer.current);
     work.current.submitting = true;
     setSubmitting(true);
@@ -103,11 +107,13 @@ export function ReportEditor({ draftKey, week, initial, reopened }: Props) {
     if (!error) {
       unconfirmed.delete(draftKey);
       work.current.saved = sending; // The page now shows the locked report.
+      notify("Report submitted");
       return;
     }
     work.current.submitting = false;
     setSubmitting(false);
-    setStatus({ message: `! ${error}`, failed: true });
+    setStatus({ message: error, failed: true });
+    return { error };
   }
 
   return (
@@ -117,11 +123,14 @@ export function ReportEditor({ draftKey, week, initial, reopened }: Props) {
         const invalid = key === "done" && needsDone;
         const left = MAX_REPORT_TEXT - text[key].length;
         return (
-          <div key={key}>
-            <label htmlFor={key} className="font-medium">
-              {required ? label : `${label} (optional)`}
-            </label>
-            <textarea
+          <FieldFrame
+            key={key}
+            id={key}
+            label={required ? label : `${label} (optional)`}
+            hint={text[key].length > NEARLY_FULL && `${left} characters left`}
+            error={invalid ? "Write what you did before submitting" : undefined}
+          >
+            <Textarea
               id={key}
               rows={required ? 8 : 4}
               maxLength={MAX_REPORT_TEXT}
@@ -132,30 +141,32 @@ export function ReportEditor({ draftKey, week, initial, reopened }: Props) {
               aria-describedby={invalid ? "done-error" : undefined}
               onChange={(event) => change(key, event.target.value)}
               onBlur={() => void saveDraft()}
-              className={`mt-1 ${controlClass}`}
             />
-            {invalid && (
-              <p id="done-error" className="mt-1 text-sm text-danger">
-                Write what you did before submitting
-              </p>
-            )}
-            {text[key].length > NEARLY_FULL && <p className="text-sm text-muted">{left} characters left</p>}
-          </div>
+          </FieldFrame>
         );
       })}
       <div className="flex flex-wrap items-center gap-4">
-        <button type="button" onClick={submit} disabled={submitting} className={buttonClass("primary")}>
+        <Button onClick={ask} disabled={submitting}>
           {reopened ? "Submit again" : "Submit report"}
-        </button>
+        </Button>
         {status.failed && (
-          <button type="button" onClick={() => void saveDraft()} className={buttonClass("secondary")}>
+          <Button variant="outline" onClick={() => void saveDraft()}>
             Retry
-          </button>
+          </Button>
         )}
-        <p aria-live="polite" className={status.failed ? "font-medium text-danger" : "text-muted"}>
+        <p aria-live="polite" className={status.failed ? "text-destructive" : "text-muted-foreground"}>
           {status.message}
         </p>
       </div>
+      <ConfirmDialog
+        open={asking}
+        onOpenChange={setAsking}
+        title="Submit report?"
+        description="You can't change it unless an admin reopens it."
+        confirmLabel="Submit report"
+        pendingLabel="Submitting…"
+        action={submit}
+      />
     </div>
   );
 }

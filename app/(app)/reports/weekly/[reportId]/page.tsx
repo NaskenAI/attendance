@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { GitHubActivity } from "@/components/github-activity";
+import { PageHeader } from "@/components/page-header";
 import { ReportTextView } from "@/components/report-text";
-import { WeekChip } from "@/components/week-chip";
+import { WeekStatus } from "@/components/week-status";
 import { requireAdmin } from "@/lib/auth";
 import { formatDateTime, formatWeek } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
@@ -25,21 +25,22 @@ export default async function WeeklyReportPage({ params }: PageProps<"/reports/w
   const reopened = report.status === "reopened";
 
   return (
-    <div className="max-w-2xl space-y-5">
-      <div className="space-y-2">
-        <Link
-          href={`/projects/${project.id}/weekly-reports`}
-          className="inline-flex min-h-11 items-center break-words text-accent underline"
-        >
-          Weekly reports for {project.name}
-        </Link>
-        <h1 className="text-2xl font-bold break-words">{employee.full_name}</h1>
-        <p className="text-lg">{formatWeek(report.week_start)}</p>
-        <WeekChip status={reopened ? "reopened" : report.late ? "late" : "submitted"} />
+    <div className="max-w-2xl space-y-6">
+      <PageHeader
+        title={employee.full_name}
+        crumbs={[
+          { href: "/", label: "Projects" },
+          { href: `/projects/${project.id}`, label: project.name },
+          { href: `/projects/${project.id}/weekly-reports`, label: "Weekly reports" },
+        ]}
+        description={`Report for ${formatWeek(report.week_start)}.`}
+      />
+      <div className="flex flex-wrap items-baseline gap-x-4">
+        <WeekStatus status={reopened ? "reopened" : report.late ? "late" : "submitted"} />
         {report.submitted_at && (
-          <p className="text-muted">
+          <span className="text-muted-foreground">
             {reopened ? "Last submitted" : "Submitted"} {formatDateTime(report.submitted_at, project.timezone)}
-          </p>
+          </span>
         )}
       </div>
       {reopened && <p>The employee is changing this report. What is below may not be finished.</p>}

@@ -1,9 +1,12 @@
 "use client";
 
+import { cn } from "cn";
 import Link from "next/link";
-import { useState } from "react";
-import { buttonClass } from "@/components/button-styles";
+import { useEffect, useRef, useState } from "react";
+import { PersonAvatar } from "@/components/person";
 import { Rate, RegisterKey, RegisterMark } from "@/components/register-mark";
+import { Button } from "@/components/ui/button";
+import { Table, TableBody, TableHead, TableHeader, tablePanelClass, TableRow } from "@/components/ui/table";
 import { byName } from "@/lib/employee-sort";
 import { monthLabels, type Register as RegisterData } from "@/lib/register";
 
@@ -18,71 +21,79 @@ type Props = {
 export function Register({ register, caption, link }: Props) {
   const { meetings, people } = register;
   const [lowestFirst, setLowestFirst] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  // Where the meetings do not all fit, start at the newest.
+  useEffect(() => {
+    if (box.current) box.current.scrollLeft = box.current.scrollWidth;
+  }, []);
   const months = monthLabels(meetings);
   // People with no rate have nothing to compare, so they go last.
   const byRate = (a: (typeof people)[number], b: (typeof people)[number]) =>
     (a.percent ?? 101) - (b.percent ?? 101) || byName(a, b);
   const rows = people.toSorted(lowestFirst ? byRate : byName);
-  const edge = "sticky z-1 bg-surface px-3";
+  const edge = "sticky z-1 px-3 md:px-4";
 
   return (
-    <div className="space-y-2">
+    <div className="w-fit max-w-full space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <RegisterKey />
         {people.length > 1 && (
-          <button
-            type="button"
-            aria-pressed={lowestFirst}
-            onClick={() => setLowestFirst(!lowestFirst)}
-            className={buttonClass("secondary", "small")}
-          >
+          <Button variant="outline" aria-pressed={lowestFirst} onClick={() => setLowestFirst(!lowestFirst)}>
             Lowest rate first
-          </button>
+          </Button>
         )}
       </div>
       <div
+        ref={box}
         role="region"
         aria-label={caption}
         tabIndex={0}
         // "relative" keeps the hidden text of the marks inside, so it cannot widen the page.
-        className="relative max-w-full overflow-x-auto rounded-lg border border-line bg-surface"
+        className={cn(tablePanelClass, "relative max-w-full overflow-x-auto")}
       >
-        <table className="w-full border-separate border-spacing-0 text-sm [&_tbody_tr:not(:last-child)>*]:border-b [&_tbody_tr>*]:border-line">
+        <Table className="border-separate border-spacing-0 [&_tbody_tr:not(:last-child)>*]:border-b [&_tbody_tr>*]:border-row-line">
           <caption className="sr-only">{caption}</caption>
-          <thead>
-            <tr>
-              <th scope="col" className={`left-0 border-b border-line py-2 text-left align-bottom font-normal text-muted ${edge}`}>
-                Name
-              </th>
+          <TableHeader>
+            <TableRow>
+              <TableHead className={cn(edge, "left-0 bg-muted align-bottom")}>Name</TableHead>
               {meetings.map(({ day, start_time }, index) => (
-                <th
+                <TableHead
                   key={`${day} ${start_time}`}
-                  scope="col"
-                  className="relative h-11 border-b border-line px-1 pb-2 text-center align-bottom text-[11px] font-normal text-muted tabular-nums"
+                  className="relative h-12 px-1 pb-2 text-center align-bottom text-2xs"
                 >
-                  {months[index] && <span className="absolute top-1.5 left-1/2 -translate-x-1/2">{months[index]}</span>}
+                  {months[index] && <span className="absolute top-2 left-1/2 -translate-x-1/2">{months[index]}</span>}
                   {Number(day.slice(8))}
-                </th>
+                </TableHead>
               ))}
               {/* Takes the spare width, so the marks stay together. */}
-              <td aria-hidden="true" className="w-full border-b border-line" />
-              <th scope="col" className={`right-0 border-b border-line py-2 text-right align-bottom font-normal text-muted ${edge}`}>
-                Rate
-              </th>
-            </tr>
-          </thead>
-          <tbody>
+              <td aria-hidden="true" className="w-full border-b" />
+              <TableHead className={cn(edge, "right-0 bg-muted text-right align-bottom")}>Rate</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.map((person) => (
-              <tr key={person.id}>
-                <th scope="row" className={`left-0 max-w-36 min-w-28 py-2.5 text-left font-normal break-words sm:max-w-64 sm:min-w-44 ${edge}`}>
-                  {link ? (
-                    <Link href={`/reports/employees/${person.id}`} prefetch={false} className="text-accent underline">
-                      {person.full_name}
-                    </Link>
-                  ) : (
-                    person.full_name
-                  )}
-                  {person.archived && " (archived)"}
+              <TableRow key={person.id}>
+                <th
+                  scope="row"
+                  className={cn(edge, "left-0 h-11 max-w-32 min-w-28 bg-card py-1 font-normal break-words sm:max-w-64 sm:min-w-48")}
+                >
+                  <span className="flex items-center gap-2">
+                    <PersonAvatar name={person.full_name} className="max-sm:hidden" />
+                    <span className="min-w-0">
+                      {link ? (
+                        <Link
+                          href={`/reports/employees/${person.id}`}
+                          prefetch={false}
+                          className="inline-flex items-center hover:underline pointer-coarse:min-h-11"
+                        >
+                          {person.full_name}
+                        </Link>
+                      ) : (
+                        person.full_name
+                      )}
+                      {person.archived && " (archived)"}
+                    </span>
+                  </span>
                 </th>
                 {person.marks.map((mark, index) => (
                   <td key={index} className="px-1">
@@ -90,13 +101,13 @@ export function Register({ register, caption, link }: Props) {
                   </td>
                 ))}
                 <td aria-hidden="true" />
-                <td className={`right-0 text-right ${edge}`}>
+                <td className={cn(edge, "right-0 bg-card text-right")}>
                   <Rate percent={person.percent} low={person.low} />
                 </td>
-              </tr>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </div>
   );

@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 
 const dots = {
-  good: "bg-accent",
-  danger: "bg-danger",
+  good: "bg-primary",
+  danger: "bg-destructive",
   warn: "bg-warn",
-  neutral: "bg-muted",
+  neutral: "bg-status-neutral",
 };
-const words: Partial<Record<StatusTone, string>> = { danger: "text-danger", warn: "text-warn" };
+const words: Partial<Record<StatusTone, string>> = { danger: "text-destructive", warn: "text-warn" };
 
 export type StatusTone = keyof typeof dots;
 

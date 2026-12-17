@@ -1,0 +1,176 @@
+"use client";
+
+import { BarChart3, CalendarCheck, ChevronsUpDown, FileText, LayoutGrid, Lock, LogOut, Mail, Menu, ShieldCheck, Users, type LucideIcon } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState, useTransition } from "react";
+import { signOut } from "@/app/auth/actions";
+import { saveTheme } from "@/app/theme/actions";
+import { Brand } from "@/components/brand";
+import { PersonAvatar } from "@/components/person";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import type { Role } from "@/lib/auth";
+import { themes, type Theme } from "@/lib/theme";
+
+type Item = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  /** Other addresses that belong to this section. */
+  also?: string[];
+  /** People waiting for an answer there. */
+  waiting?: number;
+};
+
+function menuFor(role: Role, waiting: number): Item[] {
+  if (role === "employee") {
+    return [
+      { href: "/", label: "My project", icon: LayoutGrid, also: ["/my/project"] },
+      { href: "/my/attendance", label: "My attendance", icon: CalendarCheck },
+      { href: "/my/reports", label: "My reports", icon: FileText },
+    ];
+  }
+  return [
+    { href: "/", label: "Projects", icon: LayoutGrid, also: ["/projects", "/meetings"] },
+    { href: "/reports", label: "Reports", icon: BarChart3 },
+    { href: "/employees", label: "People", icon: Users },
+    // Other admins have only the employee requests there.
+    { href: role === "super_admin" ? "/admins" : "/admins/requests", label: "Admins", icon: ShieldCheck, also: ["/admins"], waiting },
+  ];
+}
+
+const roleNames: Partial<Record<Role, string>> = { super_admin: "Super admin", admin: "Admin", employee: "Employee" };
+
+type Props = { role: Role; name: string; email: string; waiting: number; theme: Theme };
+
+export function Sidebar(props: Props) {
+  return (
+    <div className="sticky top-0 hidden h-dvh w-60 shrink-0 border-r md:block">
+      <SidebarContent {...props} />
+    </div>
+  );
+}
+
+/** On phones the same menu slides in from the side. */
+export function MobileBar(props: Props) {
+  const [open, setOpen] = useState(false);
+  return (
+    <header className="flex items-center justify-between border-b py-1 pr-2 pl-4 md:hidden">
+      <Link href="/" className="rounded-md py-1">
+        <Brand />
+      </Link>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetTrigger asChild>
+          <Button variant="ghost" size="icon" aria-label="Open menu">
+            <Menu />
+          </Button>
+        </SheetTrigger>
+        <SheetContent>
+          <SheetTitle className="sr-only">Menu</SheetTitle>
+          <SidebarContent {...props} onNavigate={() => setOpen(false)} />
+        </SheetContent>
+      </Sheet>
+    </header>
+  );
+}
+
+function SidebarContent({ onNavigate, ...props }: Props & { onNavigate?: () => void }) {
+  const pathname = usePathname();
+  const isWithin = (path: string) => pathname === path || (path !== "/" && pathname.startsWith(`${path}/`));
+  return (
+    <div className="flex h-full flex-col gap-6 p-3">
+      <Link href="/" onClick={onNavigate} className="rounded-md px-2 py-1">
+        <Brand />
+      </Link>
+      <nav aria-label="Main" className="flex-1">
+        <ul className="space-y-1">
+          {menuFor(props.role, props.waiting).map(({ href, label, icon: Icon, also = [], waiting }) => (
+            <li key={href}>
+              <Link
+                href={href}
+                onClick={onNavigate}
+                aria-current={[href, ...also].some(isWithin) ? "page" : undefined}
+                className="group flex min-h-9 items-center gap-3 rounded-md border border-transparent px-2 text-muted-foreground hover:text-foreground aria-[current=page]:border-border aria-[current=page]:bg-card aria-[current=page]:font-medium aria-[current=page]:text-foreground pointer-coarse:min-h-11"
+              >
+                <Icon aria-hidden="true" className="size-4 shrink-0 group-aria-[current=page]:text-primary" />
+                {label}
+                {waiting ? (
+                  <span className="ml-auto font-medium text-warn">
+                    {waiting}
+                    <span className="sr-only"> waiting for approval</span>
+                  </span>
+                ) : null}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <AccountMenu {...props} onNavigate={onNavigate} />
+    </div>
+  );
+}
+
+function AccountMenu({ role, name, email, theme, onNavigate }: Props & { onNavigate?: () => void }) {
+  const [, startTransition] = useTransition();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-md px-2 py-1 text-left hover:bg-card data-[state=open]:bg-card">
+        <PersonAvatar name={name} className="size-8" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-medium">{name}</span>
+          <span className="block text-xs text-muted-foreground">{roleNames[role]}</span>
+        </span>
+        <span className="sr-only">Account menu</span>
+        <ChevronsUpDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="top" align="start" className="max-w-[calc(100vw-2rem)]">
+        <DropdownMenuLabel className="truncate">{email}</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel id="theme-label">Theme</DropdownMenuLabel>
+        <DropdownMenuRadioGroup
+          aria-labelledby="theme-label"
+          value={theme}
+          onValueChange={(next) => {
+            const choice = new FormData();
+            choice.set("theme", next);
+            startTransition(() => saveTheme(choice));
+          }}
+        >
+          {Object.entries(themes).map(([value, label]) => (
+            <DropdownMenuRadioItem key={value} value={value}>
+              {label}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/email-settings" onClick={onNavigate}>
+            <Mail aria-hidden="true" />
+            Email settings
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/privacy">
+            <Lock aria-hidden="true" />
+            Privacy
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => startTransition(() => signOut())}>
+          <LogOut aria-hidden="true" />
+          Sign out
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

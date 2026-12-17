@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useTransition, type ReactNode } from "react";
-import { controlClass } from "@/components/field";
+import { SelectField } from "@/components/field";
 
 type Props = {
   projects: { id: string; name: string }[];
@@ -20,40 +20,30 @@ export function ProjectPicker({ projects, selected, path, withAll, keep = {}, ch
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   return (
-    <>
-      <div className="max-w-xl">
-        <label htmlFor="project" className="font-medium">
-          Project
-        </label>
-        <select
+    <div className="flex flex-wrap items-end gap-3">
+      <div className="w-full sm:w-60">
+        <SelectField
           id="project"
+          label="Project"
           value={selected ?? ""}
+          placeholder="Choose a project"
           disabled={pending}
-          onChange={(event) => {
-            const params = new URLSearchParams({ project: event.target.value });
+          options={[
+            ...(withAll ? [{ value: "all", label: "All projects" }] : []),
+            ...projects.map(({ id, name }) => ({ value: id, label: name })),
+          ]}
+          onValueChange={(project) => {
+            const params = new URLSearchParams({ project });
             for (const [key, value] of Object.entries(keep)) if (value) params.set(key, value);
             startTransition(() => router.push(`${path}?${params}`));
           }}
-          className={`mt-1 ${controlClass}`}
-        >
-          {!selected && (
-            <option value="" disabled>
-              Choose a project
-            </option>
-          )}
-          {withAll && <option value="all">All projects</option>}
-          {projects.map(({ id, name }) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
-        </select>
+        />
       </div>
       {children && (
-        <fieldset disabled={pending} className="min-w-0">
+        <fieldset disabled={pending} className="min-w-0 max-sm:w-full">
           {children}
         </fieldset>
       )}
-    </>
+    </div>
   );
 }

@@ -1,5 +1,8 @@
+import { cn } from "cn";
 import Link from "next/link";
-import { WeekChip } from "@/components/week-chip";
+import { PersonAvatar } from "@/components/person";
+import { Table, TableBody, TableCell, TableHead, TableHeader, tablePanelClass, TableRow } from "@/components/ui/table";
+import { WeekStatus } from "@/components/week-status";
 import { formatWeek } from "@/lib/dates";
 import { byName } from "@/lib/employee-sort";
 import type { GridProject } from "@/lib/weekly-reports";
@@ -8,58 +11,56 @@ import type { GridProject } from "@/lib/weekly-reports";
 export function ReportGridTable({ project }: { project: GridProject }) {
   const weeks = project.weeks.toReversed();
   const caption = `Weekly reports for ${project.name}`;
-  const firstCell = "sticky left-0 z-1 max-w-36 min-w-28 bg-surface px-3 py-2 text-left break-words sm:max-w-64";
+  const firstCell = "sticky left-0 z-1 max-w-36 min-w-28 break-words sm:max-w-64";
   return (
-    <div
-      role="region"
-      aria-label={caption}
-      tabIndex={0}
-      className="relative max-w-full overflow-x-auto rounded-lg border border-line bg-surface"
-    >
-      <table className="min-w-full border-collapse text-sm">
+    <div role="region" aria-label={caption} tabIndex={0} className={cn(tablePanelClass, "relative max-w-full overflow-x-auto")}>
+      <Table className="w-auto min-w-full">
         <caption className="sr-only">{caption}</caption>
-        <thead>
-          <tr className="border-b border-line align-bottom">
-            <th scope="col" className={`font-semibold ${firstCell}`}>
-              Employee
-            </th>
+        <TableHeader>
+          <TableRow className="align-bottom">
+            <TableHead className={cn(firstCell, "bg-muted")}>Name</TableHead>
             {weeks.map((week) => (
-              <th key={week} scope="col" className="min-w-32 px-3 py-2 text-left font-semibold">
+              <TableHead key={week} className="min-w-36">
                 {formatWeek(week)}
-              </th>
+              </TableHead>
             ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-line">
+          </TableRow>
+        </TableHeader>
+        <TableBody className="divide-y divide-row-line">
           {project.employees.toSorted(byName).map((employee) => (
-            <tr key={employee.id}>
-              <th scope="row" className={`font-medium ${firstCell}`}>
-                {employee.full_name}
-                {employee.archived && " (archived)"}
+            <TableRow key={employee.id}>
+              <th scope="row" className={cn(firstCell, "bg-card px-4 py-2 font-normal")}>
+                <span className="flex items-center gap-2">
+                  <PersonAvatar name={employee.full_name} className="max-sm:hidden" />
+                  <span className="min-w-0 sm:min-w-32">
+                    {employee.full_name}
+                    {employee.archived && " (archived)"}
+                  </span>
+                </span>
               </th>
               {weeks.map((week) => {
                 const cell = employee.weeks[week];
                 return (
-                  <td key={week} className="px-3 py-1">
+                  <TableCell key={week} className="h-11 py-1 whitespace-nowrap">
                     {cell?.report_id ? (
                       <Link
                         href={`/reports/weekly/${cell.report_id}`}
                         prefetch={false}
                         aria-label={`${employee.full_name}, ${formatWeek(week)}`}
-                        className="inline-flex min-h-11 items-center underline"
+                        className="inline-flex min-h-9 items-center underline decoration-border underline-offset-4 hover:decoration-current pointer-coarse:min-h-11"
                       >
-                        <WeekChip status={cell.status} />
+                        <WeekStatus status={cell.status} />
                       </Link>
                     ) : (
-                      cell && <WeekChip status={cell.status} />
+                      cell && <WeekStatus status={cell.status} />
                     )}
-                  </td>
+                  </TableCell>
                 );
               })}
-            </tr>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }

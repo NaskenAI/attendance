@@ -1,20 +1,30 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { BrandMark } from "@/components/brand";
+import { ThemeChoice } from "@/components/theme-choice";
 
-/** The single-column layout for pages outside the admin area. */
+/** The centred panel for pages outside the app: signing in, and waiting for approval. */
 export function MessagePage({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col px-4 py-10">
-      <main className="flex-1 space-y-5">
-        <p className="font-semibold text-muted">Attendance</p>
-        <h1 className="text-2xl font-bold">{title}</h1>
+    <div className="flex min-h-dvh flex-col items-center px-4 py-8">
+      <main className="my-auto w-full max-w-md space-y-4 rounded-lg border bg-card p-6">
+        <BrandMark className="size-8" />
+        <h1 className="text-xl font-medium break-words">{title}</h1>
         {children}
       </main>
-      <footer className="pt-10 text-sm">
-        <Link className="text-accent underline" href="/privacy">
-          Privacy
-        </Link>
-      </footer>
+      <PlainFooter />
     </div>
+  );
+}
+
+/** For pages without the app's menu. */
+export function PlainFooter() {
+  return (
+    <footer className="flex w-full max-w-md flex-wrap items-center justify-between gap-x-4 pt-6 text-xs">
+      <Link className="link inline-flex min-h-9 items-center pointer-coarse:min-h-11" href="/privacy">
+        Privacy
+      </Link>
+      <ThemeChoice />
+    </footer>
   );
 }

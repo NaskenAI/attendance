@@ -44,7 +44,7 @@ export function EmployeeForm({ save, submitLabel, initial, isNew }: Props) {
         />
       ))}
       <SubmitButton pendingLabel="Saving…">{submitLabel}</SubmitButton>
-      <FormMessage saved={state.saved} message={state.message} />
+      <FormMessage state={state} />
     </form>
   );
 }

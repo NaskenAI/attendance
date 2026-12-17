@@ -1,16 +1,22 @@
+import { ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
+import { DataTable } from "@/components/data-table";
+import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
+import { Person } from "@/components/person";
+import { Status, type StatusTone } from "@/components/status";
 import { requireSuperAdmin, type Role } from "@/lib/auth";
 import { APP_TIME_ZONE, formatDate } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 import { AdminTabs } from "./admin-tabs";
-import { DecisionForm, type Decision } from "./decision-form";
+import { Decisions, type Decision } from "./decision-form";
 
 export const metadata: Metadata = { title: "Admins" };
 
 const tabs = {
-  pending: { roles: ["pending"], empty: "No requests are waiting." },
-  current: { roles: ["super_admin", "admin"], empty: "No admins yet." },
-  removed: { roles: ["rejected", "revoked"], empty: "Nobody has been rejected or revoked." },
+  pending: { roles: ["pending"], empty: "No requests are waiting" },
+  current: { roles: ["super_admin", "admin"], empty: "No admins yet" },
+  removed: { roles: ["rejected", "revoked"], empty: "Nobody has been rejected or revoked" },
 } satisfies Record<string, { roles: Role[]; empty: string }>;
 
 const optionsFor: Record<Role, Decision[]> = {
@@ -22,13 +28,13 @@ const optionsFor: Record<Role, Decision[]> = {
   revoked: ["restore"],
 };
 
-const roleLabels: Record<Role, string> = {
-  super_admin: "Super admin (permanent)",
-  admin: "Admin",
-  employee: "Employee",
-  pending: "Pending",
-  rejected: "Rejected",
-  revoked: "Revoked",
+const statuses: Record<Role, { label: string; tone: StatusTone }> = {
+  super_admin: { label: "Super admin, permanent", tone: "good" },
+  admin: { label: "Admin", tone: "good" },
+  employee: { label: "Employee", tone: "neutral" },
+  pending: { label: "Waiting", tone: "warn" },
+  rejected: { label: "Rejected", tone: "neutral" },
+  revoked: { label: "Revoked", tone: "neutral" },
 };
 
 export default async function AdminsPage({ searchParams }: PageProps<"/admins">) {
@@ -46,42 +52,55 @@ export default async function AdminsPage({ searchParams }: PageProps<"/admins">)
   // Someone asking to be added as an employee is not asking to be an admin.
   const people = data.filter(({ employee_requests }) => employee_requests?.status !== "open");
 
+  const decided = selected !== "pending";
   return (
     <>
-      <h1 className="text-2xl font-bold">Admins</h1>
+      <PageHeader title="Admins" description="Admins take attendance and manage every project. Only you can approve them." />
       <AdminTabs current={selected} />
       {people.length === 0 ? (
-        <p className="text-muted">{tabs[selected].empty}</p>
+        <EmptyState icon={ShieldCheck} text={tabs[selected].empty} />
       ) : (
-        <ul className="space-y-3">
-          {people.map((person) => (
-            <li key={person.id} className="space-y-3 rounded-lg border border-line bg-surface p-4">
-              <div>
-                <h2 className="font-semibold break-words">{person.full_name ?? "No name given"}</h2>
-                <p className="text-muted break-words">{person.email}</p>
-              </div>
-              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm [&_dd]:min-w-0 [&_dd]:break-words [&_dt]:text-muted">
-                <dt>Status</dt>
-                <dd>{roleLabels[person.role]}</dd>
-                <dt>Organisation</dt>
-                <dd>{person.organisation ?? "Not given"}</dd>
-                <dt>Reason</dt>
-                <dd>{person.request_reason ?? "Not given"}</dd>
-                <dt>Requested</dt>
-                <dd>{formatDate(person.created_at, APP_TIME_ZONE)}</dd>
-                {person.decided_at && (
-                  <>
-                    <dt>Decided</dt>
-                    <dd>{formatDate(person.decided_at, APP_TIME_ZONE)}</dd>
-                  </>
-                )}
-              </dl>
-              {optionsFor[person.role].length > 0 && (
-                <DecisionForm id={person.id} email={person.email} options={optionsFor[person.role]} />
-              )}
-            </li>
-          ))}
-        </ul>
+        <DataTable
+          caption={selected === "pending" ? "Pending requests" : selected === "current" ? "Current admins" : "Rejected and revoked"}
+          columns={[
+            { label: "Name", sort: "asc" },
+            { label: "Status" },
+            { label: "Organisation", sort: "asc" },
+            { label: "Reason", wide: true },
+            { label: "Requested", sort: "desc" },
+            ...(decided ? [{ label: "Decided", sort: "desc" as const }] : []),
+            { label: "Decision", hideLabel: true, wide: true },
+          ]}
+          rows={people.map((person) => {
+            const { label, tone } = statuses[person.role];
+            const options = optionsFor[person.role];
+            return {
+              key: person.id,
+              values: [
+                person.full_name ?? person.email,
+                null,
+                person.organisation,
+                null,
+                person.created_at,
+                ...(decided ? [person.decided_at] : []),
+              ],
+              cells: [
+                <Person key="name" name={person.full_name ?? person.email}>
+                  <span className="font-medium">{person.full_name ?? "No name given"}</span>
+                  <span className="block text-xs text-muted-foreground">{person.email}</span>
+                </Person>,
+                <Status key="status" tone={tone}>
+                  {label}
+                </Status>,
+                person.organisation ?? <span className="text-muted-foreground">Not given</span>,
+                person.request_reason ?? <span className="text-muted-foreground">Not given</span>,
+                formatDate(person.created_at, APP_TIME_ZONE),
+                ...(decided ? [person.decided_at && formatDate(person.decided_at, APP_TIME_ZONE)] : []),
+                options.length > 0 ? <Decisions key="decide" id={person.id} email={person.email} options={options} /> : null,
+              ],
+            };
+          })}
+        />
       )}
     </>
   );

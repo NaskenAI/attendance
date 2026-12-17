@@ -1,9 +1,9 @@
+import { cn } from "cn";
 import Link from "next/link";
 import type { ComponentProps } from "react";
-import { buttonClass, type ButtonSize, type ButtonVariant } from "./button-styles";
+import { buttonVariants, type ButtonStyle } from "@/components/ui/button";
 
-type Props = ComponentProps<typeof Link> & { variant?: ButtonVariant; size?: ButtonSize };
-
-export function ButtonLink({ variant = "secondary", size, ...props }: Props) {
-  return <Link className={`inline-flex items-center ${buttonClass(variant, size)}`} {...props} />;
+/** A link that looks like a button. */
+export function ButtonLink({ variant = "outline", size, className, ...props }: ComponentProps<typeof Link> & ButtonStyle) {
+  return <Link className={cn(buttonVariants({ variant, size }), className)} {...props} />;
 }

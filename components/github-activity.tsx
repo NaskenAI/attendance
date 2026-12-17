@@ -19,23 +19,23 @@ export async function GitHubActivity({ reportId, employeeId, viewer, timeZone }:
   const canCollect = ready && connected && hasRepositories && (saved?.retries ?? 0) < MAX_RETRIES;
 
   return (
-    <section className="space-y-3 border-t border-line pt-5">
-      <h2 className="text-lg font-semibold">GitHub activity</h2>
+    <section className="space-y-3 border-t pt-6">
+      <h2 className="text-base font-medium">GitHub activity</h2>
       {collecting && <Collecting />}
       {failed && (
         <p className="font-medium">
           Not collected. {activity ? "What was collected before is below." : "The report itself is saved."}
         </p>
       )}
-      {!ready && !activity && <p className="text-muted">GitHub isn&apos;t connected.</p>}
+      {!ready && !activity && <p className="text-muted-foreground">GitHub isn&apos;t connected.</p>}
       {ready && !connected && !activity && !collecting && (
-        <p className="text-muted">
+        <p className="text-muted-foreground">
           {viewer === "admin" ? (
             "This employee has not connected their GitHub account."
           ) : (
             <>
               Your GitHub account is not connected.{" "}
-              <Link href="/my/attendance#github" className="text-accent underline">
+              <Link href="/my/attendance#github" className="link">
                 Connect it
               </Link>{" "}
               to add your activity to this report.
@@ -48,7 +48,7 @@ export async function GitHubActivity({ reportId, employeeId, viewer, timeZone }:
           {summary && <SummaryList summary={summary} />}
           <ActivityList activity={activity} timeZone={timeZone} />
           {saved?.collected_at && (
-            <p className="text-sm text-muted">Collected {formatDateTime(saved.collected_at, timeZone)}.</p>
+            <p className="text-xs text-muted-foreground">Collected {formatDateTime(saved.collected_at, timeZone)}.</p>
           )}
         </>
       )}
@@ -59,7 +59,7 @@ export async function GitHubActivity({ reportId, employeeId, viewer, timeZone }:
         />
       )}
       {saved && saved.retries >= MAX_RETRIES && !collecting && (
-        <p className="text-sm text-muted">This report has been collected again {MAX_RETRIES} times, which is the limit.</p>
+        <p className="text-xs text-muted-foreground">This report has been collected again {MAX_RETRIES} times, which is the limit.</p>
       )}
     </section>
   );
@@ -67,7 +67,7 @@ export async function GitHubActivity({ reportId, employeeId, viewer, timeZone }:
 
 function GitHubLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <a href={href} target="_blank" rel="noreferrer" className="text-accent underline">
+    <a href={href} target="_blank" rel="noreferrer" className="link">
       {children}
     </a>
   );
@@ -75,13 +75,13 @@ function GitHubLink({ href, children }: { href: string; children: ReactNode }) {
 
 function SummaryList({ summary }: { summary: Summary }) {
   return (
-    <div className="space-y-2 rounded-lg border border-line bg-surface p-3">
-      <p className="text-sm text-muted">Summary written by AI from the GitHub activity below</p>
+    <div className="space-y-2 rounded-lg border bg-card p-4">
+      <p className="text-xs text-muted-foreground">Summary written by AI from the GitHub activity below</p>
       <ul className="list-disc space-y-1 pl-5">
         {summary.bullets.map(({ text, sources }, index) => (
           <li key={index} className="break-words">
             {text}{" "}
-            <span className="text-sm">
+            <span className="text-xs">
               (
               {sources.map(({ label, url }, position) => (
                 <span key={url}>
@@ -102,17 +102,17 @@ function ActivityList({ activity, timeZone }: { activity: Activity; timeZone: st
   const unreadable = activity.repositories.filter(({ readable }) => !readable);
   return (
     <div className="space-y-4">
-      {isEmpty(activity) && <p className="text-muted">No activity was found for this week.</p>}
+      {isEmpty(activity) && <p className="text-muted-foreground">No activity was found for this week.</p>}
       {activity.repositories.map((repository) => (
         <Repository key={repository.name} repository={repository} timeZone={timeZone} />
       ))}
       {unreadable.length > 0 && (
-        <p className="text-sm text-muted break-words">
+        <p className="text-xs text-muted-foreground break-words">
           Could not be read: {unreadable.map(({ name }) => name).join(", ")}. An admin can see why on the project page.
         </p>
       )}
       {activity.cut.length > 0 && (
-        <div className="text-sm text-muted">
+        <div className="text-xs text-muted-foreground">
           <p>Some activity was left out:</p>
           <ul className="list-disc pl-5 break-words">
             {activity.cut.map((line) => (
@@ -131,13 +131,13 @@ function Repository({ repository: { name, commits, pulls, reviews }, timeZone }:
   if (commits.length + pulls.length + reviews.length === 0) return null;
   return (
     <div className="space-y-2">
-      <h3 className="font-semibold break-words">{name}</h3>
+      <h3 className="font-medium break-words">{name}</h3>
       {pulls.length > 0 && (
         <List title="Pull requests">
           {pulls.map(({ number, title, state, events, url }) => (
             <li key={number}>
               <GitHubLink href={url}>#{number}</GitHubLink> {title}{" "}
-              <span className="text-sm text-muted">
+              <span className="text-xs text-muted-foreground">
                 ({events.join(" and ")} this week, {stateName(state)} when collected)
               </span>
             </li>
@@ -149,7 +149,7 @@ function Repository({ repository: { name, commits, pulls, reviews }, timeZone }:
           {commits.map(({ id, message, branch, date, url }) => (
             <li key={id}>
               <GitHubLink href={url}>{id.slice(0, 7)}</GitHubLink> {message}{" "}
-              <span className="text-sm text-muted">
+              <span className="text-xs text-muted-foreground">
                 ({branch}, {formatDateTime(date, timeZone)})
               </span>
             </li>
@@ -161,7 +161,7 @@ function Repository({ repository: { name, commits, pulls, reviews }, timeZone }:
           {reviews.map(({ number, title, state, date, url }) => (
             <li key={`${number} ${date}`}>
               <GitHubLink href={url}>#{number}</GitHubLink> {title}{" "}
-              <span className="text-sm text-muted">
+              <span className="text-xs text-muted-foreground">
                 ({stateName(state)}, {formatDateTime(date, timeZone)})
               </span>
             </li>
@@ -175,8 +175,8 @@ function Repository({ repository: { name, commits, pulls, reviews }, timeZone }:
 function List({ title, children }: { title: string; children: ReactNode }) {
   return (
     <>
-      <h4 className="text-sm font-medium text-muted">{title}</h4>
-      <ul className="space-y-1.5 break-words">{children}</ul>
+      <h4 className="text-xs font-medium text-muted-foreground">{title}</h4>
+      <ul className="space-y-1 break-words">{children}</ul>
     </>
   );
 }

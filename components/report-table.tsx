@@ -1,105 +1,132 @@
+import { cn } from "cn";
 import Link from "next/link";
-import type { Cell, Table } from "@/lib/report-tables";
+import type { ReactNode } from "react";
+import { DataTable, RowLink, type Column } from "@/components/data-table";
+import { MarkShape } from "@/components/register-mark";
+import { Status } from "@/components/status";
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, tablePanelClass, TableRow } from "@/components/ui/table";
+import { withoutRepeats, type Cell, type Table as ReportRows } from "@/lib/report-tables";
 
 type Props = {
-  /** Read out by screen readers, and names the scrolling area. */
+  /** Read out by screen readers. */
   caption: string;
-  table: Table;
-  /** Turns an id from the table into a link on the first column. */
-  link?: (id: string) => string;
-  /** Shows attendance as single marks, for the wide register. */
-  compact?: boolean;
+  table: ReportRows;
+  /** Where rows lead: an id from the table goes on the end. */
+  link?: string;
 };
 
-const marks: Record<string, { short: string; long: string; className: string }> = {
-  Attended: { short: "✓", long: "✓ Attended", className: "font-bold text-good" },
-  Missed: { short: "✕", long: "✕ Missed", className: "font-bold text-danger" },
-  "Not recorded": { short: "!", long: "! Not recorded", className: "font-medium text-danger" },
-  Low: { short: "▼", long: "▼ Low", className: "font-bold whitespace-nowrap text-danger" },
-};
+/** Columns that are in date order when sorted by `when`. */
+const dated = ["Meeting", "Date", "Week", "Month"];
+const named = ["Employee", "Employee ID", "Project"];
 
-/** Dates, times and numbers stay on one line. Longer text wraps. */
-const isShort = (cell: Cell) => typeof cell !== "string" || cell.length <= 24;
+function show(cell: Cell): ReactNode {
+  switch (cell) {
+    case "Attended":
+      return <Status tone="good">Attended</Status>;
+    case "Missed":
+      return <Status tone="danger">Missed</Status>;
+    case "Not recorded":
+      return <Status tone="danger">Not recorded</Status>;
+    case "Low":
+      return <span className="text-destructive">Low</span>;
+    default:
+      // React escapes the text, so nothing in a note can run.
+      return cell;
+  }
+}
 
-function CellContent({ cell, compact }: { cell: Cell; compact?: boolean }) {
-  if (cell === null) return null;
-  const mark = typeof cell === "string" && Object.hasOwn(marks, cell) ? marks[cell] : undefined;
-  // Notes keep their line breaks. React escapes the text, so nothing in it can run.
-  if (!mark) return typeof cell === "string" && !isShort(cell) ? <span className="whitespace-pre-line">{cell}</span> : cell;
-  if (!compact) return <span className={mark.className}>{mark.long}</span>;
+/** A report on the page. Its rows are the same ones that the downloads have. */
+export function ReportTable({ caption, table: full, link }: Props) {
+  const table = withoutRepeats(full);
+  const isDated = (label: string) => dated.some((start) => label.startsWith(start));
+  const isNumeric = (index: number) =>
+    table.rows.some((row) => typeof row[index] === "number") &&
+    table.rows.every((row) => row[index] === null || typeof row[index] === "number");
+  const columns = table.columns.map((label, index): Column => {
+    const numeric = isNumeric(index);
+    if (label === "Attendance %") return { label, numeric, sort: "asc" };
+    if (numeric) return { label, numeric, sort: "desc" };
+    if (isDated(label) && table.when) return { label, sort: "desc" };
+    return { label, sort: named.includes(label) ? "asc" : undefined };
+  });
   return (
-    <span className={mark.className}>
-      <span aria-hidden="true">{mark.short}</span>
-      <span className="sr-only">{cell}</span>
-    </span>
+    <DataTable
+      caption={caption}
+      columns={columns}
+      footer={table.footer?.map((row) => row.map(show))}
+      rows={table.rows.map((row, rowIndex) => {
+        const id = table.ids?.[rowIndex];
+        const opens = Boolean(link && id);
+        return {
+          key: String(rowIndex),
+          opens,
+          values: row.map((cell, index) => (table.when && isDated(table.columns[index]) ? table.when[rowIndex] : cell)),
+          cells: row.map((cell, index) =>
+            index === 0 && opens ? (
+              <RowLink key="link" href={`${link}/${id}`}>
+                {cell}
+              </RowLink>
+            ) : (
+              show(cell)
+            ),
+          ),
+        };
+      })}
+    />
   );
 }
 
-/** A report table. Wide ones scroll inside their own box, with the first column fixed. */
-export function ReportTable({ caption, table, link, compact }: Props) {
-  const firstCell = "sticky left-0 z-1 max-w-36 min-w-28 bg-surface px-3 py-2 text-left break-words sm:max-w-64";
+/** People by every meeting in a period. It scrolls inside its own box, with the names fixed. */
+export function RegisterReport({ caption, table, link }: Required<Props>) {
+  const firstCell = "sticky left-0 z-1 max-w-36 min-w-28 break-words sm:max-w-64";
   return (
-    <div
-      role="region"
-      aria-label={caption}
-      tabIndex={0}
-      className="relative max-w-full overflow-x-auto rounded-lg border border-line bg-surface"
-    >
-      <table className="min-w-full border-collapse text-sm tabular-nums">
+    <div role="region" aria-label={caption} tabIndex={0} className={cn(tablePanelClass, "relative max-w-full overflow-x-auto")}>
+      <Table className="w-auto min-w-full">
         <caption className="sr-only">{caption}</caption>
-        <thead>
-          <tr className="border-b border-line align-bottom">
+        <TableHeader>
+          <TableRow className="align-bottom">
             {table.columns.map((column, index) => (
-              <th
-                key={index}
-                scope="col"
-                className={`font-semibold ${index === 0 ? firstCell : "min-w-16 px-3 py-2 text-left"}`}
-              >
+              <TableHead key={index} className={index === 0 ? cn(firstCell, "bg-muted") : "min-w-24"}>
                 {column}
-              </th>
+              </TableHead>
             ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-line">
-          {table.rows.map((row, rowIndex) => {
-            const id = table.ids?.[rowIndex];
-            return (
-              <tr key={rowIndex}>
-                <th scope="row" className={`font-medium ${firstCell}`}>
-                  {link && id ? (
-                    <Link href={link(id)} prefetch={false} className="inline-block py-1 text-accent underline">
-                      {row[0]}
-                    </Link>
-                  ) : (
-                    row[0]
-                  )}
-                </th>
-                {row.slice(1).map((cell, index) => (
-                  <td key={index} className={`px-3 py-2 ${isShort(cell) ? "whitespace-nowrap" : "min-w-40"}`}>
-                    <CellContent cell={cell} compact={compact} />
-                  </td>
-                ))}
-              </tr>
-            );
-          })}
-        </tbody>
-        {table.footer && (
-          <tfoot className="border-t-2 border-line font-semibold">
-            {table.footer.map((row, rowIndex) => (
-              <tr key={rowIndex}>
-                <th scope="row" className={firstCell}>
+          </TableRow>
+        </TableHeader>
+        <TableBody className="divide-y divide-row-line">
+          {table.rows.map((row, rowIndex) => (
+            <TableRow key={rowIndex}>
+              <th scope="row" className={cn(firstCell, "bg-card px-4 py-3 font-normal")}>
+                <Link href={`${link}/${table.ids?.[rowIndex]}`} prefetch={false} className="font-medium hover:underline">
                   {row[0]}
-                </th>
-                {row.slice(1).map((cell, index) => (
-                  <td key={index} className="px-3 py-2">
-                    {cell}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tfoot>
-        )}
-      </table>
+                </Link>
+              </th>
+              {row.slice(1).map((cell, index) => (
+                <TableCell key={index}>
+                  {cell === "Attended" || cell === "Missed" ? (
+                    <MarkShape mark={cell === "Attended" ? "attended" : "missed"} text={cell} />
+                  ) : (
+                    cell
+                  )}
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+        <TableFooter>
+          {table.footer?.map((row, rowIndex) => (
+            <TableRow key={rowIndex}>
+              <th scope="row" className={cn(firstCell, "border-t bg-muted px-4 py-3 font-medium")}>
+                {row[0]}
+              </th>
+              {row.slice(1).map((cell, index) => (
+                <TableCell key={index} className="border-t">
+                  {cell}
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableFooter>
+      </Table>
     </div>
   );
 }

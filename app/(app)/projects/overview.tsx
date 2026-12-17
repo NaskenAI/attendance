@@ -1,8 +1,11 @@
+import { Archive, LayoutGrid } from "lucide-react";
 import Link from "next/link";
 import { ButtonLink } from "@/components/button-link";
 import { DataTable, RowLink, type Row } from "@/components/data-table";
+import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { PercentBar } from "@/components/percent-bar";
+import { ProjectMark } from "@/components/person";
 import { Status } from "@/components/status";
 import { requireAdmin } from "@/lib/auth";
 import { formatDay } from "@/lib/dates";
@@ -20,47 +23,54 @@ export async function ProjectsOverview({ archived = false }: { archived?: boolea
   return (
     <>
       {archived ? (
-        <PageHeader title="Archived projects" crumbs={[{ href: "/", label: "Projects" }]} />
+        <PageHeader
+          title="Archived projects"
+          crumbs={[{ href: "/", label: "Projects" }]}
+          description="Their people, meetings and reports are kept. Restore one from its settings."
+        />
       ) : (
         <PageHeader
           title="Projects"
+          description="How each project stands today, and over the last 30 days."
           actions={
-            <ButtonLink href="/projects/new" variant="primary">
+            <ButtonLink href="/projects/new" variant="default">
               New project
             </ButtonLink>
           }
         />
       )}
       {waiting > 0 && !archived && (
-        <p className="flex flex-wrap items-center justify-between gap-x-4 rounded-lg border border-line bg-surface px-4 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border bg-card px-4 py-2">
           <Status tone="warn">
             {waiting} {waiting === 1 ? "person is" : "people are"} waiting for approval
           </Status>
-          <ButtonLink
-            href={role === "super_admin" && employee_requests === 0 ? "/admins" : "/admins/requests"}
-            size="small"
-          >
-            Review
-          </ButtonLink>
-        </p>
+          <ButtonLink href={role === "super_admin" && employee_requests === 0 ? "/admins" : "/admins/requests"}>Review</ButtonLink>
+        </div>
       )}
       {projects.length > 0 ? (
         <DataTable
           caption={archived ? "Archived projects" : "Projects"}
+          sorted={0}
           columns={[
-            { label: "Project" },
+            { label: "Project", sort: "asc" },
             { label: "Today" },
-            { label: "Attendance, 30 days" },
-            { label: "Reports this week", numeric: true },
-            { label: "People", numeric: true },
+            { label: "Attendance, 30 days", sort: "asc" },
+            { label: "Reports this week", numeric: true, sort: "desc" },
+            { label: "People", numeric: true, sort: "desc" },
           ]}
           rows={projects.map((project) => projectRow(project, archived))}
         />
+      ) : archived ? (
+        <EmptyState icon={Archive} text="No archived projects" />
       ) : (
-        <p className="text-muted">{archived ? "No archived projects." : "No projects yet. Create one to start."}</p>
+        <EmptyState
+          icon={LayoutGrid}
+          text="No projects yet"
+          action={<ButtonLink href="/projects/new">New project</ButtonLink>}
+        />
       )}
       {!archived && (
-        <Link href="/projects?show=archived" className="inline-flex min-h-11 items-center text-accent underline">
+        <Link href="/projects?show=archived" className="link inline-flex min-h-9 items-center pointer-coarse:min-h-11">
           Archived projects
         </Link>
       )}
@@ -73,16 +83,22 @@ function projectRow(project: ProjectOverview, archived: boolean): Row {
   return {
     key: id,
     opens: true,
+    values: [name, null, percent, project.reports?.submitted ?? null, people],
     cells: [
-      <>
-        <RowLink href={`/projects/${id}`}>{name}</RowLink>
-        <span className="block text-muted">{describeSchedule(project.weekdays, project.start_time, project.timezone)}</span>
-      </>,
-      archived ? <span className="text-muted">Archived</span> : <Today project={project} />,
+      <span key="name" className="flex items-start gap-3">
+        <ProjectMark name={name} className="mt-1" />
+        <span className="min-w-0">
+          <RowLink href={`/projects/${id}`}>{name}</RowLink>
+          <span className="block text-xs text-muted-foreground">
+            {describeSchedule(project.weekdays, project.start_time, project.timezone)}
+          </span>
+        </span>
+      </span>,
+      archived ? <span className="text-muted-foreground">Archived</span> : <Today project={project} />,
       percent === null ? (
-        <span className="text-muted">None yet</span>
+        <span className="text-muted-foreground">None yet</span>
       ) : (
-        <div className="max-w-36 space-y-1.5 tabular-nums">
+        <div className="max-w-36 space-y-1">
           {percent}%
           <PercentBar percent={percent} />
         </div>
@@ -97,15 +113,15 @@ function Today({ project }: { project: ProjectOverview }) {
   const { id, name, day, today, unrecorded } = project;
   if (today) {
     return (
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div className="flex flex-wrap md:flex-nowrap items-center gap-x-4 gap-y-2">
         <TodayStatusLine today={today} />
         <div className="relative z-1">
           {today.meeting_id ? (
-            <ButtonLink href={`/meetings/${today.meeting_id}`} size="small">
+            <ButtonLink href={`/meetings/${today.meeting_id}`}>
               Open<span className="sr-only"> today&apos;s meeting for {name}</span>
             </ButtonLink>
           ) : (
-            <StartScheduled projectId={id} date={day} label="Start" about={name} size="small" />
+            <StartScheduled projectId={id} date={day} label="Start" about={name} />
           )}
         </div>
       </div>
@@ -113,22 +129,22 @@ function Today({ project }: { project: ProjectOverview }) {
   }
   if (!unrecorded) return <Status tone="neutral">No meeting today</Status>;
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+    <div className="flex flex-wrap md:flex-nowrap items-center gap-x-4 gap-y-2">
       <Status tone="danger">{formatDay(unrecorded)} not recorded</Status>
       <div className="relative z-1">
-        <StartScheduled projectId={id} date={unrecorded} label="Record" about={`${name}, ${formatDay(unrecorded)}`} size="small" />
+        <StartScheduled projectId={id} date={unrecorded} label="Record" about={`${name}, ${formatDay(unrecorded)}`} />
       </div>
     </div>
   );
 }
 
 function Reports({ reports }: { reports: ProjectOverview["reports"] }) {
-  if (!reports) return <span className="text-muted">Off</span>;
-  if (reports.expected === 0) return <span className="text-muted">None due</span>;
+  if (!reports) return <span className="text-muted-foreground">Off</span>;
+  if (reports.expected === 0) return <span className="text-muted-foreground">None due</span>;
   return (
     <>
       {reports.submitted} of {reports.expected} in
-      {reports.missing > 0 && <span className="block text-danger">{reports.missing} missing</span>}
+      {reports.missing > 0 && <span className="block text-destructive">{reports.missing} missing</span>}
     </>
   );
 }

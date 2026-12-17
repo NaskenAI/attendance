@@ -20,10 +20,10 @@ export function AddRepository({ projectId }: { projectId: string }) {
         spellCheck={false}
         required
       />
-      <SubmitButton variant="secondary" pendingLabel="Adding…">
+      <SubmitButton variant="outline" pendingLabel="Adding…">
         Add repository
       </SubmitButton>
-      <FormMessage saved={state.saved} message={state.message} />
+      <FormMessage state={state} />
     </form>
   );
 }
@@ -31,7 +31,7 @@ export function AddRepository({ projectId }: { projectId: string }) {
 export function RemoveRepository({ projectId, id, name }: { projectId: string; id: string; name: string }) {
   return (
     <form action={removeRepository.bind(null, projectId, id)}>
-      <SubmitButton variant="secondary" aria-label={`Remove ${name}`} pendingLabel="Removing…">
+      <SubmitButton variant="outline" aria-label={`Remove ${name}`} pendingLabel="Removing…">
         Remove
       </SubmitButton>
     </form>

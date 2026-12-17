@@ -23,9 +23,9 @@ export default async function ProjectReportsPage({
     <>
       <PeriodPicker key={choice.period} choice={choice} path={path} keep={{ view }} />
       {choice.period === "project-start" && !project.start_date && (
-        <p className="text-muted">
+        <p className="text-muted-foreground">
           This project has no start date, so all its meetings are shown.{" "}
-          <Link href={`/projects/${project.id}/settings`} className="text-accent underline">
+          <Link href={`/projects/${project.id}/settings`} className="link">
             Set the start date
           </Link>
         </p>

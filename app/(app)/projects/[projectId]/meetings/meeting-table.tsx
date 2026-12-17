@@ -25,7 +25,12 @@ export function MeetingTable({ project, meetings, today }: Props) {
   return (
     <DataTable
       caption={`Meetings for ${project.name}`}
-      columns={[{ label: `Meeting (${zoneName(project.timezone)})` }, { label: "Attendance" }]}
+      sorted={0}
+      columns={[
+        { label: `Meeting (${zoneName(project.timezone)})`, sort: "desc" },
+        { label: "Status", wide: true },
+        { label: "Attendance", numeric: true, sort: "asc" },
+      ]}
       rows={meetings.map((meeting) => meetingRow(meeting, project.id, today))}
     />
   );
@@ -33,28 +38,36 @@ export function MeetingTable({ project, meetings, today }: Props) {
 
 function meetingRow(meeting: ListedMeeting, projectId: string, today: string): Row {
   const when = meetingName(meeting.meeting_date, meeting.start_time);
+  const order = `${meeting.meeting_date} ${meeting.start_time}`;
   if (meeting.id === null) {
     return {
       key: meeting.meeting_date,
+      values: [order, null, null],
       cells: [
         when,
-        <div key="status" className="space-y-2">
+        <div key="status" className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Status tone="danger">Not recorded</Status>
           <ScheduledActions projectId={projectId} date={meeting.meeting_date} label="Record" about={when} />
         </div>,
+        null,
       ],
     };
   }
+  // Until today's meeting is done, its rate would only look low.
+  const counts = meeting.status === "held" && meeting.expected > 0 && (meeting.finished || meeting.meeting_date !== today);
+  const percent = counts ? Math.round((meeting.attended / meeting.expected) * 100) : null;
   return {
     key: meeting.id,
     opens: true,
+    values: [order, null, percent],
     cells: [
       <>
         <RowLink href={`/meetings/${meeting.id}`}>{meeting.name}</RowLink>
-        {meeting.name !== when && <span className="block text-muted">{when}</span>}
-        {meeting.notes_preview && <span className="line-clamp-1 text-muted">{meeting.notes_preview}</span>}
+        {meeting.name !== when && <span className="block text-xs text-muted-foreground">{when}</span>}
+        {meeting.notes_preview && <span className="line-clamp-1 text-xs text-muted-foreground">{meeting.notes_preview}</span>}
       </>,
       <MeetingStatus key="status" meeting={meeting} isToday={meeting.meeting_date === today} />,
+      percent === null ? null : `${percent}%`,
     ],
   };
 }

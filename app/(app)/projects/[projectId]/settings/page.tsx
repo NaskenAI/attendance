@@ -36,15 +36,15 @@ export default async function ProjectSettingsPage({ params }: PageProps<"/projec
         }}
       />
       <Repositories projectId={item.id} />
-      <section className="max-w-xl space-y-3 border-t border-line pt-5">
-        <h2 className="text-lg font-semibold">{item.archived ? "This project is archived" : "Archive this project"}</h2>
-        <p className="text-muted">
+      <section className="max-w-xl space-y-3 border-t pt-6">
+        <h2 className="text-base font-medium">{item.archived ? "This project is archived" : "Archive this project"}</h2>
+        <p className="text-muted-foreground">
           {item.archived
             ? "Restore it to add employees and bring back its regular meetings."
             : "Hides the project from the active list. It has no regular meetings from today. Its employees and attendance are kept, and you can restore it."}
         </p>
         <form action={setProjectArchived.bind(null, item.id, !item.archived)}>
-          <SubmitButton variant="secondary">{item.archived ? "Restore project" : "Archive project"}</SubmitButton>
+          <SubmitButton variant="outline">{item.archived ? "Restore project" : "Archive project"}</SubmitButton>
         </form>
       </section>
     </>

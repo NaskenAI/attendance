@@ -1,12 +1,14 @@
+import { CalendarCheck, FileText } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/button-link";
+import { EmptyState } from "@/components/empty-state";
 import { NewestFiles } from "@/components/newest-files";
 import { PageHeader } from "@/components/page-header";
 import { Register } from "@/components/register";
 import { Status, type StatusTone } from "@/components/status";
 import { TeamReportTable } from "@/components/team-report-table";
-import { WeekChip } from "@/components/week-chip";
+import { WeekStatus } from "@/components/week-status";
 import { requireEmployee } from "@/lib/auth";
 import { formatDay, formatTime, formatWeek, zoneName } from "@/lib/dates";
 import { getMyAccount, getMyAttendance } from "@/lib/my-account";
@@ -39,7 +41,7 @@ export async function MyProjectHome() {
           .filter(Boolean)
           .join(" ")}
       />
-      <dl className="divide-y divide-line rounded-lg border border-line bg-surface md:grid md:grid-cols-3 md:divide-x md:divide-y-0">
+      <dl className="divide-y divide-row-line rounded-lg border bg-card md:grid md:grid-cols-3 md:divide-x md:divide-y-0">
         <Part label="Next meeting">
           <NextMeeting project={project} zone={zoneName(account.timezone)} />
         </Part>
@@ -50,21 +52,21 @@ export async function MyProjectHome() {
           {expected === 0 ? (
             <p>No meetings yet</p>
           ) : (
-            <p className="tabular-nums">
+            <p>
               {attended} of {expected} {expected === 1 ? "meeting" : "meetings"}
             </p>
           )}
-          <Link href="/my/attendance" className="inline-flex min-h-11 items-center text-accent underline">
+          <Link href="/my/attendance" className="link inline-flex min-h-9 items-center pointer-coarse:min-h-11">
             My attendance
           </Link>
         </Part>
       </dl>
-      <section className="space-y-2">
-        <h2 className="text-lg font-semibold">My register</h2>
+      <section className="space-y-3">
+        <h2 className="text-base font-medium">My register</h2>
         {register.meetings.length > 0 ? (
           <Register register={register} caption="My register" />
         ) : (
-          <p className="text-muted">No meetings have been held yet.</p>
+          <EmptyState icon={CalendarCheck} text="No meetings have been held yet" />
         )}
       </section>
       <NewestFiles projectId={account.project_id} timeZone={account.timezone} path="/my/project/files" />
@@ -76,7 +78,7 @@ export async function MyProjectHome() {
 function Part({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0 space-y-1 px-4 py-3">
-      <dt className="text-sm text-muted">{label}</dt>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="space-y-2">{children}</dd>
     </div>
   );
@@ -103,7 +105,7 @@ function NextMeeting({ project, zone }: { project: MyProject; zone: string }) {
         </div>
       ))}
       {next ? (
-        <p className={today.length > 0 ? "text-muted" : ""}>
+        <p className={today.length > 0 ? "text-muted-foreground" : ""}>
           {today.length > 0 && "Next: "}
           {formatDay(next.day)}, {formatTime(next.start_time)} {zone}
         </p>
@@ -121,12 +123,12 @@ function MyReport({ week }: { week?: ReportWeek }) {
   return (
     <>
       <div>
-        <WeekChip status={status} />
+        <WeekStatus status={status} />
         {isWritable(status) && status !== "optional" && (
-          <p className="text-muted">Due by the end of {formatDay(due_on)}</p>
+          <p className="text-muted-foreground">Due by the end of {formatDay(due_on)}</p>
         )}
       </div>
-      <ButtonLink href={`/my/reports/${week_start}`} prefetch={false} variant={action === "View" ? "secondary" : "primary"}>
+      <ButtonLink href={`/my/reports/${week_start}`} prefetch={false} variant={action === "View" ? "outline" : "default"}>
         {action}
         <span className="sr-only"> the report for {formatWeek(week_start)}</span>
       </ButtonLink>
@@ -139,25 +141,25 @@ async function TeamReports() {
   const reports = await getTeamReports();
   const week = reports[0]?.week_start;
   return (
-    <section className="space-y-2">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-5">
-        <h2 className="text-lg font-semibold">Team reports</h2>
+    <section className="space-y-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+        <h2 className="text-base font-medium">Team reports</h2>
         {week && (
-          <Link href="/my/reports/team" className="inline-flex min-h-11 items-center text-accent underline">
+          <Link href="/my/reports/team" className="link inline-flex min-h-9 items-center pointer-coarse:min-h-11">
             All team reports
           </Link>
         )}
       </div>
       {week ? (
         <>
-          <p className="text-muted">{formatWeek(week)}</p>
+          <p className="text-muted-foreground">{formatWeek(week)}</p>
           <TeamReportTable
             caption={`Team reports for ${formatWeek(week)}`}
             reports={reports.filter(({ week_start }) => week_start === week)}
           />
         </>
       ) : (
-        <p className="text-muted">No one else has submitted a report yet.</p>
+        <EmptyState icon={FileText} text="No one else has submitted a report yet" />
       )}
     </section>
   );

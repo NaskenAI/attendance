@@ -19,10 +19,10 @@ export function NameForm({ name }: { name: string }) {
         defaultValue={state.values?.full_name}
         error={state.errors?.full_name?.[0]}
       />
-      <SubmitButton variant="secondary" pendingLabel="Saving…">
+      <SubmitButton variant="outline" pendingLabel="Saving…">
         Save name
       </SubmitButton>
-      <FormMessage saved={state.saved} message={state.message} />
+      <FormMessage state={state} />
     </form>
   );
 }

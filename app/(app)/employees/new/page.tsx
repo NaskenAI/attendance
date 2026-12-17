@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { PageHeader } from "@/components/page-header";
+import { peopleCrumbs } from "@/lib/addresses";
 import { requireAdmin } from "@/lib/auth";
 import { getProject } from "@/lib/projects";
 import { addEmployee } from "../actions";
@@ -12,10 +13,11 @@ export default async function NewEmployeePage({ searchParams }: PageProps<"/empl
   const item = await getProject((await searchParams).project);
   return (
     <>
-      <Link href={`/projects/${item.id}/people`} className="inline-flex min-h-11 items-center break-words text-accent underline">
-        Back to {item.name}
-      </Link>
-      <h1 className="text-2xl font-bold">Add employee</h1>
+      <PageHeader
+        title="Add employee"
+        crumbs={peopleCrumbs(item)}
+        description="You can add another straight after."
+      />
       <EmployeeForm save={addEmployee.bind(null, item.id)} submitLabel="Add employee" isNew />
     </>
   );

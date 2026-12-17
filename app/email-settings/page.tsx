@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
+import { DataTable } from "@/components/data-table";
 import { MemberShell } from "@/components/member-shell";
+import { PageHeader } from "@/components/page-header";
+import { Status } from "@/components/status";
 import { requireMember } from "@/lib/auth";
 import { formatDate, formatDay } from "@/lib/dates";
 import { isReportEmailReady } from "@/lib/report-emails";
@@ -16,15 +19,14 @@ export default async function EmailSettingsPage() {
   if (error) throw new Error("Could not load your email settings", { cause: error });
 
   return (
-    <MemberShell role={profile.role}>
-      <div className="max-w-xl space-y-5">
-        <h1 className="text-2xl font-bold">Email settings</h1>
+    <MemberShell profile={profile}>
+      <div className="max-w-2xl space-y-6">
+        <PageHeader title="Email settings" description={`Emails go to ${profile.email}.`} />
         {isAdmin && !isReportEmailReady() && (
-          <p className="rounded-lg border border-line bg-surface p-3">Email isn&apos;t set up, so nothing is sent yet.</p>
+          <Status tone="warn">Email isn&apos;t set up, so nothing is sent yet</Status>
         )}
-        <p className="break-words text-muted">Emails go to {profile.email}.</p>
         <SettingsForm digests={data?.digests ?? true} submissions={data?.submissions ?? false} isAdmin={isAdmin} />
-        <p className="text-sm text-muted">
+        <p className="text-xs text-muted-foreground">
           {isAdmin
             ? "The digest comes once a week for each project, after its reports are due. Reminders to employees are set for each project, in its settings."
             : "The digest comes once a week if your project shares reports with the team. Reminders before a report is due are set by an admin for the whole project."}
@@ -48,26 +50,31 @@ async function Problems() {
   if (error) throw new Error("Could not load the email log", { cause: error });
   if (data.length === 0) return null;
   return (
-    <section className="space-y-2 border-t border-line pt-5">
-      <h2 className="text-lg font-semibold">Emails with problems</h2>
-      <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
-        {data.map((email) => (
-          <li key={email.id} className="px-4 py-3 break-words">
-            <p>
-              {email.recipient} · {email.project.name}, week of {formatDay(email.week_start)}
-            </p>
-            <p className="text-sm text-muted">
+    <section className="space-y-3 border-t pt-6">
+      <h2 className="text-base font-medium">Emails with problems</h2>
+      <DataTable
+        caption="Emails with problems"
+        columns={[{ label: "To" }, { label: "Project" }, { label: "Week of" }, { label: "Problem", wide: true }]}
+        rows={data.map((email) => ({
+          key: String(email.id),
+          cells: [
+            email.recipient,
+            email.project.name,
+            formatDay(email.week_start),
+            <div key="problem">
               {email.started_at && `${formatDate(email.started_at, email.project.timezone)}: `}
-              {email.error}.{" "}
-              {email.status === "sending"
-                ? "It may have arrived, so it is not sent again."
-                : email.attempts < 5
-                  ? "It is tried again each day for a week."
-                  : "It was tried five times."}
-            </p>
-          </li>
-        ))}
-      </ul>
+              {email.error}.
+              <span className="block text-xs text-muted-foreground">
+                {email.status === "sending"
+                  ? "It may have arrived, so it is not sent again."
+                  : email.attempts < 5
+                    ? "It is tried again each day for a week."
+                    : "It was tried five times."}
+              </span>
+            </div>,
+          ],
+        }))}
+      />
     </section>
   );
 }

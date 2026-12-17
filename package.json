@@ -17,16 +17,22 @@
     "db:reset": "supabase db reset",
     "test:e2e": "playwright test",
     "db:types": "supabase gen types typescript --local --schema public > lib/database.types.ts",
-    "db:seed": "node scripts/seed.mts"
+    "db:seed": "node scripts/seed.mts",
+    "icons": "node scripts/icons.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.22.0",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.120.1",
+    "class-variance-authority": "0.7.1",
+    "cn": "0.5.2",
+    "lucide-react": "1.90.0",
     "next": "16.5.2",
+    "radix-ui": "1.8.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "0.0.1",
+    "sonner": "2.0.8",
     "write-excel-file": "4.1.1",
     "zod": "4.6.7"
   },

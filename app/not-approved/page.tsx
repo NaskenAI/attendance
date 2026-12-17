@@ -13,12 +13,12 @@ export default async function NotApprovedPage() {
   return (
     <MessagePage title="Access not approved">
       {viewer.profile ? (
-        <p className="break-words text-muted">
+        <p className="break-words text-muted-foreground">
           {viewer.profile.email} does not have access to this app. If you think this is a mistake, contact the
           administrator.
         </p>
       ) : (
-        <p className="text-muted">
+        <p className="text-muted-foreground">
           We could not confirm a verified Google email for this account. Sign out and use a different Google account.
         </p>
       )}

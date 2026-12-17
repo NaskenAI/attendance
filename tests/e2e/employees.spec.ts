@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
-import { expectNoSidewaysScroll, signInAs } from "../helpers/browser-session";
+import { choose, expectNoSidewaysScroll, signInAs } from "../helpers/browser-session";
 import { uniqueCode } from "../helpers/project-data";
-import { createUserWithRole, ensureSuperAdmin, sql } from "../helpers/supabase";
+import { createUserWithRole, ensureSuperAdmin, sql, uniqueEmail } from "../helpers/supabase";
 
 // A browser in India, where Chrome still reports the old name Asia/Calcutta.
 test.use({ timezoneId: "Asia/Calcutta" });
@@ -23,14 +23,14 @@ test("create, edit, archive and restore a project", async ({ page, context }) =>
   const name = `Networks ${Date.now()}`;
 
   await page.goto("/projects/new");
-  await expect(page.getByLabel("Timezone")).toHaveValue("Asia/Kolkata");
-  await page.getByLabel("Timezone").selectOption("Europe/London");
+  await expect(page.getByLabel("Timezone")).toHaveText("Asia/Kolkata");
+  await choose(page, "Timezone", "Europe/London");
   await page.getByLabel("Low attendance").fill("101");
   await page.getByRole("button", { name: "Create project" }).click();
   await expect(page.getByText("Enter a project name")).toBeVisible();
   await expect(page.getByText("Enter a whole number from 0 to 100")).toBeVisible();
   // A failed save keeps what was entered, including the chosen timezone.
-  await expect(page.getByLabel("Timezone")).toHaveValue("Europe/London");
+  await expect(page.getByLabel("Timezone")).toHaveText("Europe/London");
   await expect(page.getByLabel("Low attendance")).toHaveValue("101");
   await expectNoSidewaysScroll(page);
 
@@ -46,7 +46,7 @@ test("create, edit, archive and restore a project", async ({ page, context }) =>
   await expect(page.getByLabel("Tue")).not.toBeChecked();
   await page.getByLabel("Usual start time").fill("16:00");
   await page.getByRole("button", { name: "Create project" }).click();
-  await expect(page.getByText("No employees yet.")).toBeVisible();
+  await expect(page.getByText("No employees yet")).toBeVisible();
   const [saved] = await sql(
     "select timezone, low_attendance_threshold, start_date::text from public.projects where name = $1",
     [name],
@@ -61,8 +61,8 @@ test("create, edit, archive and restore a project", async ({ page, context }) =>
   await page.getByRole("link", { name: "Settings", exact: true }).click();
   await page.getByLabel("Description").fill("Evening batch");
   await page.getByRole("button", { name: "Save project" }).click();
-  await expect(page.getByText("Project saved.")).toBeVisible();
-  await expect(page.getByLabel("Timezone")).toHaveValue("Europe/London");
+  await expect(page.getByText("Project saved")).toBeVisible();
+  await expect(page.getByLabel("Timezone")).toHaveText("Europe/London");
 
   await expect(page.getByLabel("Wed")).toBeChecked();
   await expect(page.getByLabel("Thu")).not.toBeChecked();
@@ -101,11 +101,11 @@ test("paste 30 employees, with duplicates left out", async ({ page, context }) =
   await expect(page.getByRole("checkbox", { name: "Same name as line 1" })).not.toBeChecked();
   await expectNoSidewaysScroll(page);
   await page.getByRole("button", { name: "Add 30 employees" }).click();
-  await expect(page.getByText("30 employees added.")).toBeVisible();
+  await expect(page.getByText("30 people added")).toBeVisible();
   await expectNoSidewaysScroll(page);
 
   // Employee IDs sort as numbers, and search covers both fields.
-  await page.getByLabel("Sort by").selectOption("id");
+  await choose(page, "Sort by", "Employee ID");
   // The first row has the headings.
   const items = page.getByRole("table").getByRole("row");
   await expect(items.nth(2)).toContainText("Employee B2");
@@ -129,7 +129,7 @@ test("paste 30 employees, with duplicates left out", async ({ page, context }) =
   await expect(page.getByRole("checkbox", { name: `José ${code}` })).toBeVisible();
   await page.getByRole("checkbox", { name: "employee a1" }).check();
   await page.getByRole("button", { name: "Add 2 employees" }).click();
-  await expect(page.getByText("2 employees added.")).toBeVisible();
+  await expect(page.getByText("2 people added")).toBeVisible();
   const [{ count }] = await sql("select count(*)::int from public.employees where project_id = $1", [projectId]);
   expect(count).toBe(32);
 });
@@ -148,9 +148,9 @@ test("add, edit, archive, restore and permanently delete an employee", async ({ 
   await page.getByLabel("Email").fill("not an email");
   await page.getByRole("button", { name: "Add employee" }).click();
   await expect(page.getByText("Enter a valid email address")).toBeVisible();
-  await page.getByLabel("Email").fill("asha@example.com");
+  await page.getByLabel("Email").fill(uniqueEmail("asha"));
   await page.getByRole("button", { name: "Add employee" }).click();
-  await expect(page.getByText(`${employeeName} added.`)).toBeVisible();
+  await expect(page.getByText(`${employeeName} added`)).toBeVisible();
   await expect(page.getByLabel("Full name")).toHaveValue("");
 
   await page.getByLabel("Full name").fill("Second Employee");
@@ -158,11 +158,11 @@ test("add, edit, archive, restore and permanently delete an employee", async ({ 
   await page.getByRole("button", { name: "Add employee" }).click();
   await expect(page.getByText("Another employee, in any project")).toBeVisible();
 
-  await page.getByRole("link", { name: `Back to ${projectName}` }).click();
+  await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "People" }).click();
   await page.getByRole("link", { name: employeeName }).click();
   await page.getByLabel("Phone").fill("(080) 5550 100");
   await page.getByRole("button", { name: "Save employee" }).click();
-  await expect(page.getByText("Employee saved.")).toBeVisible();
+  await expect(page.getByText("Employee saved")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Delete permanently" })).toHaveCount(0);
   await expectNoSidewaysScroll(page);
   const employeeUrl = page.url();
@@ -170,7 +170,7 @@ test("add, edit, archive, restore and permanently delete an employee", async ({ 
   await page.getByRole("button", { name: "Archive employee" }).click();
   await expect(page.getByRole("heading", { name: `${employeeName} (archived)` })).toBeVisible();
   await page.goto(`/employees?project=${projectId}`);
-  await expect(page.getByText("No active employees.")).toBeVisible();
+  await expect(page.getByText("No active employees")).toBeVisible();
   await page.getByRole("link", { name: "Archived" }).click();
   await page.getByRole("link", { name: employeeName }).click();
   await page.getByRole("button", { name: "Restore employee" }).click();
@@ -180,17 +180,18 @@ test("add, edit, archive, restore and permanently delete an employee", async ({ 
   await signInAs(context, superAdminId);
   await page.goto("/admins");
   await page.getByRole("link", { name: "Audit log" }).click();
-  await page.getByLabel("Who").selectOption(adminId);
-  await page.getByLabel("Action").selectOption({ label: "Edited employee" });
+  const [{ email: adminEmail }] = await sql("select email from public.profiles where id = $1", [adminId]);
+  await choose(page, "Who", adminEmail);
+  await choose(page, "Action", "Edited employee");
   await page.getByRole("button", { name: "Filter" }).click();
-  const entries = page.getByRole("main").getByRole("listitem");
+  const entries = page.getByRole("table", { name: "Audit log" }).getByRole("rowheader");
   await expect(entries).toHaveCount(1);
   await expect(entries).toContainText(`Edited employee: ${employeeName} (${projectName})`);
-  await expect(entries).toContainText("Phone: empty → (080) 5550 100");
+  await expect(entries).toContainText("Phone: empty changed to (080) 5550 100");
   await expectNoSidewaysScroll(page);
   await page.getByLabel("To").fill("2020-01-01");
   await page.getByRole("button", { name: "Filter" }).click();
-  await expect(page.getByText("No entries match these filters.")).toBeVisible();
+  await expect(page.getByText("No entries match these filters")).toBeVisible();
 
   await page.goto(employeeUrl);
   await page.getByLabel(/to confirm/).fill("Someone Else");
@@ -198,7 +199,7 @@ test("add, edit, archive, restore and permanently delete an employee", async ({ 
   await expect(page.getByText("This does not match the employee's name")).toBeVisible();
   await page.getByLabel(/to confirm/).fill(employeeName);
   await page.getByRole("button", { name: "Delete permanently" }).click();
-  await expect(page.getByText("No employees yet.")).toBeVisible();
+  await expect(page.getByText("No employees yet")).toBeVisible();
   await page.goto(employeeUrl);
   await expect(page.getByRole("heading", { name: "Not found" })).toBeVisible();
 
@@ -218,9 +219,10 @@ test("the audit log pages through older entries", async ({ page, context }) => {
   );
   await signInAs(context, superAdminId);
   await page.goto(`/admins/audit?actor=${adminId}`);
-  const entries = page.getByRole("main").getByRole("listitem");
+  const entries = page.getByRole("table", { name: "Audit log" }).getByRole("rowheader");
   await expect(entries).toHaveCount(50);
   await page.getByRole("link", { name: "Older entries" }).click();
   await expect(entries).toHaveCount(10);
-  await expect(page.getByLabel("Who")).toHaveValue(adminId);
+  const [{ email }] = await sql("select email from public.profiles where id = $1", [adminId]);
+  await expect(page.getByLabel("Who")).toHaveText(email);
 });

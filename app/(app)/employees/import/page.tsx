@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { PageHeader } from "@/components/page-header";
+import { peopleCrumbs } from "@/lib/addresses";
 import { requireAdmin } from "@/lib/auth";
 import { getProject } from "@/lib/projects";
 import { listEmployees } from "@/lib/employees";
@@ -14,10 +15,11 @@ export default async function ImportEmployeesPage({ searchParams }: PageProps<"/
   const employees = await listEmployees();
   return (
     <>
-      <Link href={`/projects/${item.id}/people`} className="inline-flex min-h-11 items-center break-words text-accent underline">
-        Back to {item.name}
-      </Link>
-      <h1 className="text-2xl font-bold">Add many employees</h1>
+      <PageHeader
+        title="Add many employees"
+        crumbs={peopleCrumbs(item)}
+        description="Paste a list or choose a file, check the preview, then add them all at once."
+      />
       <ImportForm
         projectId={item.id}
         existing={employees.map(({ full_name, employee_id, email, status, project }) => ({

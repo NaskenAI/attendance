@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { PlainFooter } from "@/components/message-page";
+import { PageHeader } from "@/components/page-header";
 import { emailConfig } from "@/lib/email";
 
 export const metadata: Metadata = { title: "Privacy" };
@@ -7,9 +8,13 @@ export const metadata: Metadata = { title: "Privacy" };
 export default function PrivacyPage() {
   const contact = process.env.PRIVACY_CONTACT_EMAIL;
   return (
-    <main className="mx-auto max-w-2xl space-y-4 px-4 py-10 [&_h2]:pt-4 [&_h2]:text-lg [&_h2]:font-semibold [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5">
-      <h1 className="text-2xl font-bold">Privacy</h1>
-      <p>This app records who attends project meetings. This page says what it stores, why, and who can see it.</p>
+    <div className="flex min-h-dvh flex-col items-center px-4 py-8">
+    <main className="w-full max-w-[75ch] space-y-4 [&_h2]:pt-4 [&_h2]:text-base [&_h2]:font-medium [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5">
+      <PageHeader
+        title="Privacy"
+        crumbs={[{ href: "/", label: "Attendance" }]}
+        description="This app records who attends project meetings. This page says what it stores, why, and who can see it."
+      />
 
       <h2>What is stored</h2>
       <ul>
@@ -82,8 +87,8 @@ export default function PrivacyPage() {
       <h2>Where it is kept</h2>
       <p>
         The database and sign-in service run on Supabase, the app runs on Vercel, and Google confirms who you are when
-        you sign in. The app asks Google only for your name, email and profile picture address. The only cookies are the
-        ones that keep you signed in.
+        you sign in. The app asks Google only for your name, email and profile picture address. Its only cookies are the
+        ones that keep you signed in, one that remembers the theme you chose, and a short-lived one while you connect GitHub.
       </p>
 
       <h2>Emails</h2>
@@ -133,7 +138,7 @@ export default function PrivacyPage() {
       <p>
         To see, correct or delete your data, contact{" "}
         {contact ? (
-          <a className="text-accent underline" href={`mailto:${contact}`}>
+          <a className="link" href={`mailto:${contact}`}>
             {contact}
           </a>
         ) : (
@@ -141,11 +146,8 @@ export default function PrivacyPage() {
         )}
         .
       </p>
-      <p className="pt-4">
-        <Link className="text-accent underline" href="/">
-          Back to the app
-        </Link>
-      </p>
     </main>
+    <PlainFooter />
+    </div>
   );
 }

@@ -15,8 +15,8 @@ export function ExportLinks({ name, report, params }: Props) {
       Object.entries({ report, ...params, format }).filter((entry): entry is [string, string] => entry[1] !== undefined),
     );
   return (
-    <p className="flex flex-wrap items-center gap-x-5">
-      <span className="text-muted">Download</span>
+    <p className="flex flex-wrap items-center gap-x-4">
+      <span className="text-muted-foreground">Download</span>
       {(["csv", "xlsx"] as const).map((format) => (
         // A plain link: the router must not try to open a file as a page.
         <a
@@ -24,7 +24,7 @@ export function ExportLinks({ name, report, params }: Props) {
           href={`/reports/export?${query(format)}`}
           download
           aria-label={`Download ${name} as ${format === "csv" ? "CSV" : "Excel"}`}
-          className="flex min-h-11 items-center text-accent underline"
+          className="link flex min-h-9 items-center pointer-coarse:min-h-11"
         >
           {format === "csv" ? "CSV" : "Excel"}
         </a>

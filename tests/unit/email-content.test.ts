@@ -61,7 +61,10 @@ it("loads nothing from anywhere and links only to the app", () => {
 
 it("uses the app's colours", () => {
   const css = readFileSync("app/globals.css", "utf8");
-  for (const [name, value] of Object.entries(emailColours)) expect(css).toContain(`--${name}: light-dark(${value},`);
+  const tokens: Record<string, string> = { muted: "text-muted", accent: "brand" };
+  for (const [name, value] of Object.entries(emailColours)) {
+    expect(css).toContain(`--${tokens[name] ?? name}: light-dark(${value},`);
+  }
 });
 
 it("runs the job once a day, which is all that Vercel's Hobby plan allows", () => {

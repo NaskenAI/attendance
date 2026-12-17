@@ -26,7 +26,7 @@ export async function addRepository(
   if (error && status === 409) return refuse("A project can have at most 20 repositories");
   if (error) return { values, message: "Not added. Check your connection and try again." };
   revalidatePath("/", "layout");
-  return { saved: `${full_name} added.` };
+  return { saved: `${full_name} added` };
 }
 
 export async function removeRepository(projectId: string, repositoryId: string) {

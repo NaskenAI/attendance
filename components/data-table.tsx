@@ -1,74 +1,175 @@
+"use client";
+
+import { cn } from "cn";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import Link from "next/link";
-import type { ComponentProps, ReactNode } from "react";
+import { useId, useState, type ComponentProps, type ReactNode } from "react";
+import { SelectField } from "@/components/field";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  tablePanelClass,
+  TableRow,
+} from "@/components/ui/table";
+import { compareCells, type SortDirection, type SortValue } from "@/lib/table-sort";
 
 export type Column = {
   label: string;
   numeric?: boolean;
   /** Takes the full width of the block on a phone. */
   wide?: boolean;
+  /** Can be sorted, this way first. Each row then needs `values`. */
+  sort?: SortDirection;
+  /** The heading is for screen readers only, as for a column of buttons. */
+  hideLabel?: boolean;
 };
 export type Row = {
   key: string;
   /** One for each column. The first names the row. */
   cells: ReactNode[];
+  /** What to sort each column by. */
+  values?: SortValue[];
   /** The whole row opens the RowLink in it. */
   opens?: boolean;
 };
 
-type Props = { caption: string; columns: Column[]; rows: Row[] };
+type Props = {
+  caption: string;
+  columns: Column[];
+  rows: Row[];
+  /** The column the rows already follow, in its own first direction. */
+  sorted?: number;
+  /** Totals, with one cell for each column. */
+  footer?: ReactNode[][];
+};
 
 /**
  * A list as a table. On a phone each row becomes a block with its labels in
  * place. The roles are spelled out because changing how a table is displayed
  * makes some browsers stop treating it as one.
  */
-export function DataTable({ caption, columns, rows }: Props) {
+export function DataTable({ caption, columns, rows, sorted, footer = [] }: Props) {
+  const id = useId();
+  const [chosen, setChosen] = useState<{ column: number; direction: SortDirection } | null>(null);
+  const current =
+    chosen ?? (sorted === undefined ? null : { column: sorted, direction: columns[sorted].sort ?? ("asc" as const) });
+  const shown = chosen
+    ? rows.toSorted((a, b) =>
+        compareCells(a.values?.[chosen.column] ?? null, b.values?.[chosen.column] ?? null, chosen.direction),
+      )
+    : rows;
+  const sortBy = (column: number) => {
+    const first = columns[column].sort ?? "asc";
+    const again = current?.column === column && current.direction === first;
+    setChosen({ column, direction: again ? (first === "asc" ? "desc" : "asc") : first });
+  };
+  const sortable = columns.flatMap(({ label, sort }, index) => (sort ? [{ value: String(index), label }] : []));
+
   return (
-    <div className="overflow-hidden rounded-lg border border-line bg-surface">
-      <table role="table" aria-label={caption} className="w-full text-left text-sm max-md:block">
-        <thead role="rowgroup" className="max-md:sr-only">
-          <tr role="row" className="border-b border-line">
-            {columns.map(({ label, numeric }) => (
-              <th
-                key={label}
-                role="columnheader"
-                scope="col"
-                className={`px-4 py-2 font-normal text-muted ${numeric ? "text-right" : ""}`}
-              >
-                {label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody role="rowgroup" className="divide-y divide-line max-md:block">
-          {rows.map(({ key, cells, opens }) => (
-            <tr
-              key={key}
-              role="row"
-              // Safari places the link's hit area by the row only when the row is transformed.
-              className={`max-md:grid max-md:grid-cols-2 max-md:gap-x-4 max-md:gap-y-3 max-md:px-4 max-md:py-3 ${opens ? "relative translate-0 hover:bg-page" : ""}`}
-            >
-              {cells.map((cell, index) => {
-                const { label, numeric, wide } = columns[index];
-                const shared = "min-w-0 align-top break-words md:px-4 md:py-2.5";
-                return index === 0 ? (
-                  <th key={label} role="rowheader" scope="row" className={`font-normal max-md:col-span-2 ${shared}`}>
-                    {cell}
-                  </th>
-                ) : (
-                  <td key={label} role="cell" className={`${shared} ${numeric ? "tabular-nums md:text-right" : ""} ${wide ? "max-md:col-span-2" : ""}`}>
-                    <span aria-hidden="true" className="block text-muted md:hidden">
-                      {label}
-                    </span>
-                    {cell}
-                  </td>
+    <div className="space-y-3">
+      {sortable.length > 1 && rows.length > 1 && (
+        // The headings, which sort on a wide screen, are not shown on a phone.
+        <div className="max-w-60 md:hidden">
+          <SelectField
+            id={id}
+            label="Sort by"
+            placeholder="As listed"
+            options={sortable}
+            value={current ? String(current.column) : ""}
+            onValueChange={(value) => setChosen({ column: Number(value), direction: columns[Number(value)].sort! })}
+          />
+        </div>
+      )}
+      <div className={tablePanelClass}>
+        <Table role="table" aria-label={caption} className="max-md:block">
+          <TableHeader role="rowgroup" className="max-md:sr-only">
+            <TableRow role="row">
+              {columns.map(({ label, numeric, sort, hideLabel }, index) => {
+                const isCurrent = current?.column === index;
+                const Arrow = current?.direction === "desc" ? ArrowDown : ArrowUp;
+                return (
+                  <TableHead
+                    key={label}
+                    role="columnheader"
+                    aria-sort={isCurrent ? (current.direction === "asc" ? "ascending" : "descending") : undefined}
+                    className={cn(numeric && "text-right")}
+                  >
+                    {sort ? (
+                      <button
+                        type="button"
+                        onClick={() => sortBy(index)}
+                        className="inline-flex cursor-pointer items-center gap-1 hover:text-foreground pointer-coarse:min-h-11"
+                      >
+                        {label}
+                        {isCurrent && <Arrow aria-hidden="true" className="size-3" />}
+                      </button>
+                    ) : (
+                      <span className={cn(hideLabel && "sr-only")}>{label}</span>
+                    )}
+                  </TableHead>
                 );
               })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+            </TableRow>
+          </TableHeader>
+          <TableBody role="rowgroup" className="divide-y divide-row-line max-md:block">
+            {shown.map((row) => (
+              <BodyRow key={row.key} row={row} columns={columns} />
+            ))}
+          </TableBody>
+          {footer.length > 0 && (
+            <TableFooter role="rowgroup" className="divide-y divide-row-line border-t max-md:block">
+              {footer.map((cells, index) => (
+                <BodyRow key={index} row={{ key: String(index), cells }} columns={columns} />
+              ))}
+            </TableFooter>
+          )}
+        </Table>
+      </div>
     </div>
+  );
+}
+
+function BodyRow({ row: { cells, opens }, columns }: { row: Row; columns: Column[] }) {
+  return (
+    <TableRow
+      role="row"
+      className={cn(
+        "max-md:grid max-md:grid-cols-2 max-md:grid-flow-dense max-md:gap-x-4 max-md:gap-y-3 max-md:px-4 max-md:py-3",
+        // Safari places the link's hit area by the row only when the row is transformed.
+        opens && "relative translate-0 hover:bg-muted",
+      )}
+    >
+      {cells.map((cell, index) => {
+        const { label, numeric, wide, hideLabel } = columns[index];
+        const shared = "min-w-0 break-words max-md:p-0";
+        if (index === 0) {
+          return (
+            <th key={label} role="rowheader" scope="row" className={cn("px-4 py-3 font-normal max-md:col-span-2", shared)}>
+              {cell}
+            </th>
+          );
+        }
+        const isEmpty = cell === null || cell === undefined || cell === "";
+        return (
+          <TableCell
+            key={label}
+            role="cell"
+            className={cn(shared, numeric && "md:text-right", wide && "max-md:col-span-2", isEmpty && "max-md:hidden")}
+          >
+            {!hideLabel && (
+              <span aria-hidden="true" className="block text-xs font-normal text-muted-foreground md:hidden">
+                {label}
+              </span>
+            )}
+            {cell}
+          </TableCell>
+        );
+      })}
+    </TableRow>
   );
 }
 
@@ -77,7 +178,7 @@ export function RowLink(props: Omit<ComponentProps<typeof Link>, "className" | "
   return (
     <Link
       prefetch={false}
-      className="font-medium text-accent underline outline-none after:absolute after:inset-0 focus-visible:after:outline-3 focus-visible:after:-outline-offset-3 focus-visible:after:outline-accent"
+      className="font-medium outline-none after:absolute after:inset-0 hover:underline focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring"
       {...props}
     />
   );

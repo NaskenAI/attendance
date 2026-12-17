@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { expectNoSidewaysScroll, signInAs } from "../helpers/browser-session";
+import { expectNoSidewaysScroll, openFromMenu, openMenu, signInAs } from "../helpers/browser-session";
 import { createAuthUser, createUserWithRole, ensureSuperAdmin, roleOf, sql } from "../helpers/supabase";
 
 test("signed-out visitors reach only sign-in and privacy", async ({ page }) => {
@@ -21,7 +21,7 @@ test("sign-in goes to Google asking only for identity scopes", async ({ page }) 
     await route.fulfill({ body: "stopped" });
   });
   await page.goto("/sign-in");
-  await page.getByRole("button", { name: "Sign in with Google" }).click();
+  await page.getByRole("button", { name: "Continue with Google" }).click();
   await expect.poll(() => authorize?.searchParams.get("provider")).toBe("google");
   expect(authorize?.searchParams.get("scopes")).toBe("openid email profile");
   expect(authorize?.searchParams.get("redirect_to")).toMatch(/\/auth\/callback$/);
@@ -48,7 +48,7 @@ test("an admin can open only the employee requests under Admins", async ({ page,
     await page.goto(path);
     await expect(page).toHaveURL("/");
   }
-  await page.getByRole("link", { name: "Admins" }).click();
+  await openFromMenu(page, "Admins");
   await expect(page.getByRole("heading", { name: "Employee requests" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Admin lists" })).toHaveCount(0);
   for (const path of ["/my/attendance", "/my/reports", "/my/files", "/my/project/files"]) {
@@ -72,36 +72,84 @@ test("request, approve, revoke and restore", async ({ page, context }) => {
   await page.getByLabel("Organisation").fill("Example College");
   await page.getByLabel("Why do you need access?").fill("I teach the networks project");
   await page.getByRole("button", { name: "Save details" }).click();
-  await expect(page.getByText("Details saved.")).toBeVisible();
+  await expect(page.getByText("Details saved")).toBeVisible();
   await expectNoSidewaysScroll(page);
 
   await signInAs(context, superAdminId);
   await page.goto("/admins");
-  const card = page.getByRole("listitem").filter({ hasText: email });
+  const card = page.getByRole("row").filter({ hasText: email });
   await expect(card).toContainText("Example College");
   await expect(card).toContainText("I teach the networks project");
   await expectNoSidewaysScroll(page);
+  const dialog = page.getByRole("alertdialog");
   await card.getByRole("button", { name: "Approve" }).click();
+  await dialog.getByRole("button", { name: "Approve" }).click();
+  // Rows are hidden from this query while a dialog is open.
+  await expect(dialog).toHaveCount(0);
   await expect(card).toHaveCount(0);
   expect(await roleOf(userId)).toBe("admin");
 
   await page.getByRole("link", { name: "Current admins" }).click();
-  const own = page.getByRole("listitem").filter({ hasText: "permanent" });
+  const own = page.getByRole("row").filter({ hasText: "permanent" });
   await expect(own).toHaveCount(1);
   await expect(own.getByRole("button")).toHaveCount(0);
 
   // Cancelling the confirmation changes nothing.
-  page.once("dialog", (dialog) => dialog.dismiss());
   await card.getByRole("button", { name: "Revoke" }).click();
+  await expect(dialog).toContainText(`${email} loses access straight away.`);
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
   expect(await roleOf(userId)).toBe("admin");
-  page.once("dialog", (dialog) => dialog.accept());
   await card.getByRole("button", { name: "Revoke" }).click();
+  await dialog.getByRole("button", { name: "Revoke" }).click();
+  await expect(dialog).toHaveCount(0);
   await expect(card).toHaveCount(0);
   expect(await roleOf(userId)).toBe("revoked");
 
   await page.getByRole("link", { name: "Rejected and revoked" }).click();
   await card.getByRole("button", { name: "Restore" }).click();
+  await dialog.getByRole("button", { name: "Restore" }).click();
+  await expect(dialog).toHaveCount(0);
   await expect(card).toHaveCount(0);
   const log = await sql("select action from public.audit_log where entity_id = $1 order by id", [userId]);
   expect(log.map((entry) => entry.action)).toEqual(["admin.approved", "admin.revoked", "admin.restored"]);
+});
+
+test("the theme is light until someone chooses, and stays as chosen", async ({ page, context }) => {
+  const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const [light, dark] = ["rgb(247, 248, 250)", "rgb(17, 20, 24)"];
+  // A device set to dark changes nothing by itself.
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/sign-in");
+  expect(await background()).toBe(light);
+  await page.getByRole("button", { name: "Match my device" }).click();
+  await expect.poll(background).toBe(dark);
+  await page.getByRole("button", { name: "Light" }).click();
+  await expect.poll(background).toBe(light);
+  const cookie = (await context.cookies()).find(({ name }) => name === "theme");
+  expect(cookie).toMatchObject({ value: "light", path: "/", sameSite: "Lax" });
+  expect(cookie!.expires).toBeGreaterThan(Date.now() / 1000 + 364 * 24 * 60 * 60);
+
+  // The account menu has the same choice.
+  await signInAs(context, await createUserWithRole("admin"));
+  await page.goto("/");
+  for (const [name, colour] of [["Dark", dark], ["Light", light]]) {
+    await openMenu(page);
+    await page.getByRole("button", { name: /Account menu/ }).click();
+    await page.getByRole("menuitemradio", { name }).click();
+    await expect.poll(background).toBe(colour);
+    await page.reload();
+    expect(await background()).toBe(colour);
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", name === "Dark" ? "#111418" : "#F7F8FA");
+  }
+});
+
+test("the theme can be chosen without JavaScript", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto("/sign-in");
+  await page.getByRole("button", { name: "Dark" }).click();
+  await page.goto("/privacy");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await context.close();
 });

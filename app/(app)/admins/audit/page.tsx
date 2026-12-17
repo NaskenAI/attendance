@@ -1,8 +1,12 @@
+import { History } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SubmitButton } from "@/components/button";
 import { ButtonLink } from "@/components/button-link";
-import { controlClass } from "@/components/field";
-import { buttonClass } from "@/components/button-styles";
+import { DataTable } from "@/components/data-table";
+import { EmptyState } from "@/components/empty-state";
+import { Field, SelectField } from "@/components/field";
+import { PageHeader } from "@/components/page-header";
 import {
   actionLabel,
   asObject,
@@ -96,95 +100,85 @@ export default async function AuditPage({ searchParams }: PageProps<"/admins/aud
 
   return (
     <>
-      <h1 className="text-2xl font-bold">Admins</h1>
+      <PageHeader
+        title="Audit log"
+        crumbs={[{ href: "/admins", label: "Admins" }]}
+        description={`Who changed what, newest first. Times and filter dates are in ${zoneName(APP_TIME_ZONE)}. A meeting's own time is in its project's timezone.`}
+      />
       <AdminTabs current="audit" />
-      <h2 className="text-lg font-semibold">Audit log</h2>
-      <form className="grid max-w-2xl grid-cols-2 gap-3">
-        <div className="col-span-2 sm:col-span-1">
-          <label htmlFor="actor" className="font-medium">
-            Who
-          </label>
-          <select id="actor" name="actor" defaultValue={filters.actor ?? ""} className={`mt-1 ${controlClass}`}>
-            <option value="">Anyone</option>
-            {people
-              .filter(({ role }) => role !== "pending" && role !== "rejected")
-              .map(({ id, email }) => (
-                <option key={id} value={id}>
-                  {email}
-                </option>
-              ))}
-            <option value="system">System</option>
-          </select>
+      <form className="flex flex-wrap items-end gap-3">
+        <div className="w-full sm:w-60">
+          <SelectField
+            id="actor"
+            name="actor"
+            label="Who"
+            defaultValue={filters.actor ?? ""}
+            options={[
+              { value: "", label: "Anyone" },
+              ...people
+                .filter(({ role }) => role !== "pending" && role !== "rejected")
+                .map(({ id, email }) => ({ value: id, label: email })),
+              { value: "system", label: "System" },
+            ]}
+          />
         </div>
-        <div className="col-span-2 sm:col-span-1">
-          <label htmlFor="action" className="font-medium">
-            Action
-          </label>
-          <select id="action" name="action" defaultValue={filters.action ?? ""} className={`mt-1 ${controlClass}`}>
-            <option value="">Any action</option>
-            {Object.entries(auditActions).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
+        <div className="w-full sm:w-60">
+          <SelectField
+            id="action"
+            name="action"
+            label="Action"
+            defaultValue={filters.action ?? ""}
+            options={[
+              { value: "", label: "Any action" },
+              ...Object.entries(auditActions).map(([value, label]) => ({ value, label })),
+            ]}
+          />
         </div>
         {(["from", "to"] as const).map((name) => (
-          <div key={name} className="min-w-0">
-            <label htmlFor={name} className="font-medium">
-              {name === "from" ? "From" : "To"}
-            </label>
-            <input
-              id={name}
-              name={name}
-              type="date"
-              defaultValue={filters[name]}
-              className={`mt-1 ${controlClass}`}
-            />
+          <div key={name} className="min-w-36 flex-1 sm:flex-none">
+            <Field name={name} label={name === "from" ? "From" : "To"} type="date" defaultValue={filters[name]} />
           </div>
         ))}
-        <div className="col-span-2 flex flex-wrap gap-3">
-          <button type="submit" className={buttonClass("primary")}>
-            Filter
-          </button>
-          {filtered && <ButtonLink href="/admins/audit">Clear filters</ButtonLink>}
-        </div>
+        <SubmitButton variant="outline">Filter</SubmitButton>
+        {filtered && (
+          <ButtonLink variant="ghost" href="/admins/audit">
+            Clear filters
+          </ButtonLink>
+        )}
       </form>
-      <p className="text-sm text-muted">
-        Newest first. “From” and “To” are days in {zoneName(APP_TIME_ZONE)}. A meeting&apos;s own time is in its project&apos;s
-        timezone.
-      </p>
 
       {entries.length === 0 ? (
-        <p className="text-muted">
-          {filtered || filters.before ? "No entries match these filters." : "Nothing has been recorded yet."}
-        </p>
+        <EmptyState
+          icon={History}
+          text={filtered || filters.before ? "No entries match these filters" : "Nothing has been recorded yet"}
+        />
       ) : (
-        <ol className="divide-y divide-line rounded-lg border border-line bg-surface">
-          {entries.map((entry) => {
+        <DataTable
+          caption="Audit log"
+          columns={[{ label: "Change", wide: true }, { label: "By" }, { label: "When" }]}
+          rows={entries.map((entry) => {
             const context = entry.related_id && names.get(entry.related_id);
-            return (
-              <li key={entry.id} className="space-y-1 px-4 py-3 break-words">
-                <p>
-                  <span className="font-semibold">{actionLabel(entry.action)}:</span> {subject(entry)}
-                  {context && <span className="text-muted"> ({context})</span>}
-                </p>
-                {describeChanges(entry.action, entry.before, entry.after).map((change) => (
-                  <p key={change} className="text-sm">
-                    {change}
-                  </p>
-                ))}
-                <p className="text-sm text-muted">
-                  {formatDateTime(entry.created_at, APP_TIME_ZONE)} by{" "}
-                  {entry.actor_id ? (emails.get(entry.actor_id) ?? "a deleted account") : "System"}
-                </p>
-              </li>
-            );
+            return {
+              key: String(entry.id),
+              cells: [
+                <div key="change">
+                  <span className="font-medium">{actionLabel(entry.action)}:</span> {subject(entry)}
+                  {context && <span className="text-muted-foreground"> ({context})</span>}
+                  {describeChanges(entry.action, entry.before, entry.after).map((change) => (
+                    <span key={change} className="block text-xs text-muted-foreground">
+                      {change}
+                    </span>
+                  ))}
+                </div>,
+                entry.actor_id ? (emails.get(entry.actor_id) ?? "A deleted account") : "System",
+                formatDateTime(entry.created_at, APP_TIME_ZONE),
+              ],
+            };
           })}
-        </ol>
+        />
       )}
       {hasOlder && (
-        <Link href={`/admins/audit?${older}`} className="inline-flex min-h-11 items-center text-accent underline">
+        <Link href={`/admins/audit?${older}`} className="link inline-flex min-h-9 items-center pointer-coarse:min-h-11">
           Older entries
         </Link>
       )}

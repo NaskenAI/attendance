@@ -86,7 +86,7 @@ export async function saveProject(
   if (error || !data) return { values, message: notSaved };
   revalidatePath("/", "layout");
   if (!id) redirect(`/projects/${data}/people`);
-  return { values, saved: "Project saved." };
+  return { values, saved: "Project saved" };
 }
 
 export async function setProjectArchived(projectId: string, archived: boolean) {

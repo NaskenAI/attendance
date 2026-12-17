@@ -20,31 +20,41 @@ export default function PrivacyPage() {
           marked counts as missed. Discussion notes and a reason for cancelling are stored if an admin writes them.
         </li>
         <li>
+          <strong>Weekly reports:</strong> what employees write about their week, and when they submit it.
+        </li>
+        <li>
           <strong>People who sign in:</strong> name and email from Google, plus the organisation and reason they enter
           when asking for admin access. Employees asking to be added enter their name, project and, if they want, their
           employee ID. If an admin rejects a request, the reason is kept with it.
         </li>
         <li>
-          <strong>Activity log:</strong> who approved admins or employees, or changed employees, meetings or attendance, and when.
+          <strong>Activity log:</strong> who approved admins or employees, or changed employees, meetings or attendance,
+          and who submitted or reopened a weekly report. Report text is not copied there.
         </li>
       </ul>
 
       <h2>Why</h2>
-      <p>To take attendance, report it by meeting, week and month, and correct mistakes. Nothing is used for adverts.</p>
+      <p>
+        To take attendance, report it by meeting, week and month, collect weekly reports, and correct mistakes. Nothing
+        is used for adverts.
+      </p>
 
       <h2>Who can see it</h2>
       <ul>
-        <li>Approved admins can see every project, its employees, meetings, notes and attendance.</li>
+        <li>
+          Approved admins can see every project, its employees, meetings, notes, attendance and submitted weekly
+          reports. They can see that a draft exists, but not what it says.
+        </li>
         <li>Approved admins can also see requests from people asking to be added as employees.</li>
         <li>The super admin can also see requests for admin access and the activity log.</li>
         <li>
-          Employees can sign in and see only their own record: name, employee ID, email, start date, project name, and the
-          meetings they attended and missed. They can change their own name. They cannot see other employees, meeting
-          notes, or notes an admin wrote about them.
+          Employees can sign in and see only their own record: name, employee ID, email, start date, project name, and
+          the meetings they attended and missed, and their own weekly reports. They can change their own name. They
+          cannot see other employees, meeting notes, or notes an admin wrote about them.
         </li>
         <li>
-          People waiting for approval can see the details they entered, and the names of active projects so that they can
-          choose theirs.
+          People waiting for approval can see the details they entered, and the names of active projects so that they
+          can choose theirs.
         </li>
       </ul>
 
@@ -59,10 +69,10 @@ export default function PrivacyPage() {
 
       <h2>Removing data</h2>
       <p>
-        Archived employees stay in past reports. When an employee is permanently deleted, their details and attendance
-        are removed, and their personal details are taken out of the activity log. If discussion notes mention them, an
-        admin has to edit those notes. Their sign-in account, with their name and email from Google, stays until they ask
-        for it to be removed.
+        Archived employees stay in past reports. When an employee is permanently deleted, their details, attendance and
+        weekly reports are removed, and their personal details are taken out of the activity log. If discussion notes
+        mention them, an admin has to edit those notes. Their sign-in account, with their name and email from Google,
+        stays until they ask for it to be removed.
       </p>
       <p>
         To see, correct or delete your data, contact{" "}

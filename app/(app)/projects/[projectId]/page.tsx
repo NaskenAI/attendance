@@ -31,6 +31,8 @@ export default async function EditProjectPage({ params }: PageProps<"/projects/[
           start_date: item.start_date ?? "",
           low_attendance_threshold: String(item.low_attendance_threshold),
           weekdays: schedule.weekdays.join(","),
+          weekly_reports: item.weekly_reports ? "on" : "",
+          report_due_weekday: String(item.report_due_weekday),
           start_time: schedule.start_time?.slice(0, 5) ?? "",
         }}
       />

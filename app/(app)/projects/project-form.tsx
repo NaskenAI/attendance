@@ -3,7 +3,7 @@
 import { useActionState, useState, useSyncExternalStore } from "react";
 import { SubmitButton } from "@/components/button";
 import { controlClass, Field, FormMessage } from "@/components/field";
-import { weekdayNames } from "@/lib/schedule";
+import { fullWeekdayNames, weekdayNames } from "@/lib/schedule";
 import { currentTimeZoneName } from "@/lib/timezones";
 import { saveProject, type ProjectFormState } from "./actions";
 
@@ -128,6 +128,40 @@ export function ProjectForm({ projectId, timeZones, initial }: Props) {
         defaultValue={values?.low_attendance_threshold ?? "75"}
         error={errors?.low_attendance_threshold?.[0]}
       />
+      {/* Redrawn after React resets the form, as above. */}
+      <fieldset key={`reports ${JSON.stringify(values)}`} className="space-y-2">
+        <legend className="font-medium">Weekly reports</legend>
+        <label className="flex min-h-11 cursor-pointer items-center gap-2">
+          <input
+            type="checkbox"
+            name="weekly_reports"
+            className="size-5 accent-accent"
+            defaultChecked={(values?.weekly_reports ?? "on") === "on"}
+          />
+          Ask employees for a report each week
+        </label>
+        <div>
+          <label htmlFor="report_due_weekday" className="font-medium">
+            Due by the end of
+          </label>
+          <p id="report-due-hint" className="text-sm text-muted">
+            In the week after the one it covers. Submitted reports keep the due date they had.
+          </p>
+          <select
+            id="report_due_weekday"
+            name="report_due_weekday"
+            defaultValue={values?.report_due_weekday ?? "1"}
+            aria-describedby="report-due-hint"
+            className={`mt-1 ${controlClass}`}
+          >
+            {fullWeekdayNames.map((name, index) => (
+              <option key={name} value={index + 1}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </div>
+      </fieldset>
       <SubmitButton pendingLabel="Saving…">{projectId ? "Save project" : "Create project"}</SubmitButton>
       <FormMessage saved={state.saved} message={state.message} />
     </form>

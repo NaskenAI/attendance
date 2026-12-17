@@ -11,6 +11,7 @@
   --on-accent: light-dark(#ffffff, #0b1120);
   --danger: light-dark(#b42318, #fda29b);
   --good: light-dark(#067647, #75e0a7);
+  --warn: light-dark(#854d0e, #fcd34d);
   /* Chart colours, checked for colour-blind readers and contrast in both modes. */
   --attended: light-dark(#1d4ed8, #5b8def);
   --missed: light-dark(#c2410c, #d9703a);
@@ -26,6 +27,7 @@
   --color-on-accent: var(--on-accent);
   --color-danger: var(--danger);
   --color-good: var(--good);
+  --color-warn: var(--warn);
   --color-attended: var(--attended);
   --color-missed: var(--missed);
 }

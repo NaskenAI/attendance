@@ -1,0 +1,15 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { requireAdmin } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+
+export async function reopenReport(reportId: string): Promise<{ message?: string }> {
+  await requireAdmin();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("reopen_report", { p_report_id: z.uuid().parse(reportId) });
+  if (error) return { message: "Not reopened. Reload the page and try again." };
+  revalidatePath("/reports", "layout");
+  return {};
+}

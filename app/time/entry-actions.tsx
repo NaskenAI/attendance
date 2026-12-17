@@ -6,11 +6,11 @@ import { SubmitButton } from "@/components/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { FormMessage } from "@/components/field";
 import { FormDialog, thenDone } from "@/components/form-dialog";
+import { SharingFields, type SharingProps } from "@/components/sharing-fields";
 import { EntriesForm } from "@/components/time-entries-form";
 import { Button } from "@/components/ui/button";
 import type { Clock, MyEntry, TimeOptions } from "@/lib/time";
 import { deleteEntry, shareEntry } from "./actions";
-import { SharingFields, type SharingProps } from "./sharing-fields";
 
 export function AddTime({ clock }: { clock: Clock }) {
   const hourAgo = new Date(Date.parse(`${clock.now}:00Z`) - 3_600_000).toISOString().slice(0, 16);

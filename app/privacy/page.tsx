@@ -56,6 +56,9 @@ export default function PrivacyPage() {
           hand or edited, their timezone, their targets, their labels and who they share with.
         </li>
         <li>
+          <strong>To-dos:</strong> the title, notes, due date, project and sharing of each one, and when it was done. Deleting one removes it for good.
+        </li>
+        <li>
           <strong>People who sign in:</strong> name and email from Google, plus the organisation and reason they enter
           when asking for manager access. Employees asking to be added enter their name, project and, if they want, their
           employee ID. If a manager rejects a request, the reason is kept with it.
@@ -121,14 +124,15 @@ export default function PrivacyPage() {
         </li>
       </ul>
 
-      <h2>Who can see time</h2>
+      <h2>Who can see time and to-dos</h2>
       <p>
         The owner, and a project&apos;s managers and tech lead, always see the time tracked on that project, with its notes. Time on a personal
-        label is seen by nobody else, the owner included, unless the person shares it. Everyone has one setting for this, and can give a single entry a setting of its own:
+        label, and every to-do, is seen by nobody else, the owner included, unless the person shares it. Putting a to-do on a project
+        doesn&apos;t share it. Everyone has one setting for time and one for to-dos, and can give a single item a setting of its own:
       </p>
       <ul>
         <li>
-          <strong>Only me:</strong> nobody else sees it, apart from the people above when it is on a project. Everyone starts with this.
+          <strong>Only me:</strong> nobody else sees it, apart from the people above when it is time on a project. Everyone starts with this.
         </li>
         <li>
           <strong>My project team:</strong> everyone on the project you are on now, its managers and tech lead, and the owner. If you move, it means your new
@@ -142,13 +146,17 @@ export default function PrivacyPage() {
         </li>
       </ul>
       <p>
-        Changing a setting takes effect at once, also for earlier time. People you share with see the times, the project and your note, and can&apos;t
+        Changing a setting takes effect at once, also for earlier items. People you share with see the times or due date, the title of a to-do, the project and your notes, and can&apos;t
         change anything. Breaks and the names of your labels are never shown to anyone else. To choose people, everyone with an account sees the
         names of the others, and an email address where two people have the same name.
       </p>
       <p>
+        The timeline shows each person their own items, what others share with them, and the meetings and report due dates of their
+        projects. It follows the same rules, so it never shows more than the other pages do.
+      </p>
+      <p>
         These rules are enforced by the database and not only by the pages. Whoever runs the database can still technically read
-        everything in it, private time included.
+        everything in it, private items included.
       </p>
 
       <h2>Where it is kept</h2>
@@ -213,7 +221,7 @@ export default function PrivacyPage() {
         Archived employees stay in past reports. When an employee is permanently deleted, their details, attendance,
         weekly reports and email records are removed from every project they were on, and their personal details are taken out of the activity log. If discussion notes
         mention them, a manager has to edit those notes. Their sign-in account, with their name and email from Google
-        and the time they tracked, stays until they ask for it to be removed.
+        and the time and to-dos they added, stays until they ask for it to be removed.
       </p>
       <p>
         To see, correct or delete your data, contact{" "}

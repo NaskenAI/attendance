@@ -7,8 +7,10 @@ import { EntryMarks } from "@/components/entry-marks";
 import { withParams } from "@/lib/addresses";
 import { requireMember } from "@/lib/auth";
 import { formatWeekday } from "@/lib/dates";
-import { formatMinutes, formatSpan, myRanges, parseRange, sharingLevels, targetKey, type MyEntry } from "@/lib/time";
-import { getClock, getMyTime, getMyToday, getPeopleToShareWith, getTimeSettings } from "@/lib/time-data";
+import { formatMinutes, formatSpan, myRanges, parseRange, targetKey, type MyEntry } from "@/lib/time";
+import { getClock, getMyTime, getMyToday } from "@/lib/time-data";
+import { getPeopleToShareWith, getSharing } from "@/lib/sharing-data";
+import { sharingLevels } from "@/lib/sharing";
 import { entryName } from "@/lib/time-tables";
 import { EntryActions } from "../entry-actions";
 import { TimeHeader } from "../time-header";
@@ -19,7 +21,7 @@ export default async function EntriesPage({ searchParams }: PageProps<"/time/ent
   const profile = await requireMember();
   const { today } = await getMyToday();
   const choice = parseRange(await searchParams, myRanges, today);
-  const [clock, time, settings, people] = await Promise.all([getClock(), getMyTime(choice), getTimeSettings(), getPeopleToShareWith()]);
+  const [clock, time, settings, people] = await Promise.all([getClock(), getMyTime(choice), getSharing("time"), getPeopleToShareWith()]);
   const names = new Map(time.things.map((thing) => [targetKey(thing), thing.name]));
   const sharing = { people, hasTeam: profile.role === "employee", follows: settings.sharing };
   const seenBy = (entry: MyEntry) => {

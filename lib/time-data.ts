@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { addDays, todayIn } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
-import { mondayOf, previousRange, type Clock, type MyTime, type ProjectEntry, type ProjectTime, type Range, type SharedEntry, type Sharing } from "@/lib/time";
+import { mondayOf, previousRange, type Clock, type MyTime, type ProjectEntry, type ProjectTime, type Range, type SharedEntry } from "@/lib/time";
 
 /** The viewer's clock, for the control on every page. */
 export const getClock = cache(async () => {
@@ -30,32 +30,15 @@ export const getThisWeek = (today: string) => getMyTime({ from: mondayOf(today),
 
 export async function getTimeSettings() {
   const supabase = await createClient();
-  const [settings, sharing] = await Promise.all([
-    supabase.from("time_settings").select("timezone, daily_minutes, weekly_minutes").maybeSingle(),
-    supabase.from("sharing_settings").select("sharing, shared_with").eq("kind", "time").maybeSingle(),
-  ]);
-  const error = settings.error ?? sharing.error;
+  const { data, error } = await supabase.from("time_settings").select("timezone, daily_minutes, weekly_minutes").maybeSingle();
   if (error) throw new Error("Could not load your time settings", { cause: error });
-  return {
-    timezone: settings.data?.timezone ?? null,
-    daily: settings.data?.daily_minutes ?? null,
-    weekly: settings.data?.weekly_minutes ?? null,
-    sharing: (sharing.data?.sharing ?? "private") as Sharing,
-    sharedWith: sharing.data?.shared_with ?? [],
-  };
+  return { timezone: data?.timezone ?? null, daily: data?.daily_minutes ?? null, weekly: data?.weekly_minutes ?? null };
 }
 
 export async function getLabels() {
   const supabase = await createClient();
   const { data, error } = await supabase.from("time_labels").select("id, name, archived").order("name");
   if (error) throw new Error("Could not load your labels", { cause: error });
-  return data;
-}
-
-export async function getPeopleToShareWith() {
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("people_to_share_with");
-  if (error) throw new Error("Could not load people", { cause: error });
   return data;
 }
 

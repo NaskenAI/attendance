@@ -114,6 +114,12 @@ const tables: Record<string, Partial<Record<"select" | "insert" | "update" | "de
     insert: [members, "insert into time_labels (name) values ('New')"],
     update: [["employeeA"], "update time_labels set name = 'Changed' where id = :label"],
   },
+  to_dos: {
+    select: [["employeeA"], "select 1 from to_dos where id = :toDo"],
+    insert: [members, "insert into to_dos (title) values ('New')"],
+    update: [["employeeA"], "update to_dos set done = true where id = :toDo"],
+    delete: [["employeeA"], "delete from to_dos where id = :toDo"],
+  },
   time_entries: { select: [onProject, "select 1 from time_entries where id = :entry"] },
   profiles: { select: [["superAdmin", "pending"], "select 1 from profiles where id = :pending"] },
   audit_log: { select: [superOnly, "select 1 from audit_log where related_id = :project"] },
@@ -149,6 +155,13 @@ const functions: Record<string, Check | Check[]> = {
     "update public.time_entries set sharing = 'everyone' where id = :entry",
   ],
   start_break: [members, "select start_break()", running("work")],
+  my_to_dos: [["employeeA"], "select jsonb_array_length(my_to_dos()) > 0 as ok"],
+  shared_to_dos: [
+    members.filter((who) => who !== "employeeA"),
+    "select shared_to_dos() @> jsonb_build_array(jsonb_build_object('id', :toDo)) as ok",
+    "update public.to_dos set sharing = 'everyone' where id = :toDo",
+  ],
+  timeline: [members, "select timeline(current_date, current_date) is not null as ok"],
   switch_work: [onProject, "select switch_work(:project)", running("work")],
   unlock_time: [managers, "select unlock_time(:entry)"],
   app_emails: [managers, "select jsonb_array_length(app_emails(:project)) > 0 as ok"],
@@ -282,6 +295,7 @@ beforeAll(async () => {
      values ($1, gen_random_uuid(), 'work', $2, now() - interval '10 days 1 hour', now() - interval '10 days')`,
     [ids.employeeA, ids.project],
   );
+  ids.toDo = await one("insert into public.to_dos (profile_id, title) values ($1, 'Print maps')", [ids.employeeA]);
   const asked = await apiClient(ids.pending).rpc("submit_employee_request", { p_full_name: "Joiner", p_project_id: ids.project });
   if (asked.error) throw asked.error;
   await sql("update public.profiles set request_notified_at = null where id = $1", [ids.pending]);

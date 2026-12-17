@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, CalendarCheck, ChevronsUpDown, Clock, FileText, FolderKanban, GitPullRequest, LayoutGrid, Lock, LogOut, Mail, Menu, ShieldCheck, UserCheck, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, CalendarCheck, CalendarRange, ChevronsUpDown, Clock, FileText, FolderKanban, GitPullRequest, LayoutGrid, ListTodo, Lock, LogOut, Mail, Menu, ShieldCheck, UserCheck, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -34,7 +34,12 @@ type Item = {
   waiting?: number;
 };
 
-const myTime: Item = { href: "/time", label: "My time", icon: Clock };
+/** For everyone, whatever their role. */
+const personal: Item[] = [
+  { href: "/time", label: "My time", icon: Clock },
+  { href: "/to-dos", label: "To-dos", icon: ListTodo },
+  { href: "/timeline", label: "Timeline", icon: CalendarRange },
+];
 
 type Section = { label?: string; items: Item[] };
 
@@ -45,7 +50,7 @@ function menuFor({ role, waiting, manages, leads }: Pick<Props, "role" | "waitin
         { href: "/", label: "My project", icon: LayoutGrid, also: ["/my/project"] },
         { href: "/my/attendance", label: "My attendance", icon: CalendarCheck },
         { href: "/my/reports", label: "My reports", icon: FileText },
-        myTime,
+        ...personal,
         { href: "/my/reviews", label: "Reviews", icon: GitPullRequest },
       ],
     };
@@ -73,7 +78,7 @@ function menuFor({ role, waiting, manages, leads }: Pick<Props, "role" | "waitin
           : manages
             ? [{ href: "/managers/requests", label: "Requests", icon: UserCheck, waiting }]
             : []),
-        myTime,
+        ...personal,
       ],
     },
   ];

@@ -9,8 +9,7 @@ import { Field, FormMessage, SelectField } from "@/components/field";
 import { FormDialog } from "@/components/form-dialog";
 import { LabelForm } from "@/components/label-form";
 import { Button } from "@/components/ui/button";
-import { saveSharing, saveTimeSettings, setLabelArchived } from "../actions";
-import { SharingFields, type SharingProps } from "../sharing-fields";
+import { saveTimeSettings, setLabelArchived } from "../actions";
 
 type SettingsProps = { timezone: string; timeZones: string[]; daily: number | null; weekly: number | null };
 
@@ -36,19 +35,6 @@ export function TimeSettingsForm({ timezone, timeZones, daily, weekly }: Setting
       </div>
       <SubmitButton variant="outline" pendingLabel="Saving…">
         Save timezone and targets
-      </SubmitButton>
-      <FormMessage state={state} />
-    </form>
-  );
-}
-
-export function SharingForm(props: Omit<SharingProps, "error">) {
-  const [state, action] = useActionState(saveSharing, {});
-  return (
-    <form action={action} className="space-y-4">
-      <SharingFields {...props} error={state.errors?.people?.[0]} />
-      <SubmitButton variant="outline" pendingLabel="Saving…">
-        Save sharing
       </SubmitButton>
       <FormMessage state={state} />
     </form>

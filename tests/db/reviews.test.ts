@@ -450,14 +450,17 @@ describe("who can read what", () => {
     expect(await Promise.all([asha, ben, chitra, elsewhere].map(({ api }) => count(api, "review_requests")))).toEqual([1, 1, 0, 0]);
   });
 
-  it("keeps each person's numbers and the grid for managers", async () => {
+  it("shows a viewer the same numbers and grid as a manager, and nobody else", async () => {
     const viewer = await createUserWithRole("admin");
     await giveAccess(viewer, projectId, "view");
-    for (const api of [asha.api, apiClient(viewer), apiClient(await createUserWithRole("admin"))]) {
+    for (const api of [asha.api, apiClient(await createUserWithRole("admin"))]) {
       expect((await api.rpc("project_reviews", { p_project_id: projectId, p_period: "30-days" })).data).toBeNull();
     }
-    expect(await count(apiClient(viewer), "pr_reviews")).toBe(0);
-    expect((await numbers()).pairs).toHaveLength(2);
+    const managers = await numbers();
+    expect(managers.pairs).toHaveLength(2);
+    expect(managers.people.find(({ name }) => name === "Ben")).toMatchObject({ waiting: 1 });
+    // The same with the tables' own rules, which decide what the function can count.
+    expect((await apiClient(viewer).rpc("project_reviews", { p_project_id: projectId, p_period: "30-days" })).data).toEqual(managers);
   });
 
   it("lets only the server write", async () => {

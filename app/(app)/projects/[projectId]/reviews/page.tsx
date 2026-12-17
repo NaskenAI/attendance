@@ -42,8 +42,8 @@ const SHOWN = 50;
 
 export default async function ProjectReviewsPage({ params, searchParams }: PageProps<"/projects/[projectId]/reviews">) {
   await requireAdmin();
-  // Someone who can view the project sees its pull requests and who merged them. The numbers for each person are for managers.
   const project = await getProject((await params).projectId);
+  // Someone who can only view the project sees all of it, without the buttons that start a sync.
   const manager = await canManage(project.id);
   const query = await searchParams;
   const choice = parseReviewPeriod(query);
@@ -63,10 +63,10 @@ export default async function ProjectReviewsPage({ params, searchParams }: PageP
   const [state, pullData, data] = await Promise.all([
     getSyncState(repositories),
     getProjectPulls(project.id, choice),
-    manager ? getProjectReviews(project.id, choice) : null,
+    getProjectReviews(project.id, choice),
   ]);
   const { pulls, people, merges } = pullReport(pullData, filter);
-  const report = data && reviewReport(data);
+  const report = reviewReport(data);
   const path = `/projects/${project.id}/reviews`;
   const exported = { project: project.id, ...choice };
   const defined = (values: Record<string, string | undefined>) =>
@@ -85,24 +85,20 @@ export default async function ProjectReviewsPage({ params, searchParams }: PageP
       </div>
       {state.updatedAt && (
         <>
-          {data && report && (
-            <>
-              <p className="max-w-[75ch] text-base">{reviewSentence(choice, data)}</p>
-              <Section title="Each person" actions={<ExportLinks name="reviews" report="reviews" params={exported} />}>
-                <PeopleTable rows={report.rows} />
-              </Section>
-              <Section
-                title="Who reviewed whom"
-                actions={report.grid.authors.length > 0 && <ExportLinks name="who reviewed whom" report="review-pairs" params={exported} />}
-              >
-                {report.grid.authors.length > 0 ? <ReviewGrid grid={report.grid} /> : <Nothing>No reviews in this period.</Nothing>}
-              </Section>
-            </>
-          )}
+          <p className="max-w-[75ch] text-base">{reviewSentence(choice, data)}</p>
+          <Section title="Each person" actions={<ExportLinks name="reviews" report="reviews" params={exported} />}>
+            <PeopleTable rows={report.rows} />
+          </Section>
+          <Section
+            title="Who reviewed whom"
+            actions={report.grid.authors.length > 0 && <ExportLinks name="who reviewed whom" report="review-pairs" params={exported} />}
+          >
+            {report.grid.authors.length > 0 ? <ReviewGrid grid={report.grid} /> : <Nothing>No reviews in this period.</Nothing>}
+          </Section>
           <Section title="Who merged whose PRs">
             {merges.authors.length > 0 ? <ReviewGrid grid={merges} kind="merges" /> : <Nothing>Nothing was merged in this period.</Nothing>}
           </Section>
-          {report && <MergedAndWaiting report={report} />}
+          <MergedAndWaiting report={report} />
           <Section title="Pull requests">
             <PullFilters
               path={path}

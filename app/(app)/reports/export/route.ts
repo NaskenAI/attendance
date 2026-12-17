@@ -30,7 +30,7 @@ async function loadTable(params: Record<string, string>): Promise<{ table: Table
   if (isReviews(kind)) {
     const project = await getProject(params.project);
     const choice = parseReviewPeriod(params);
-    // The database answers only someone who manages the project.
+    // The database answers only someone who can view the project.
     const data = await getProjectReviews(project.id, choice);
     return {
       table: reviewTables[kind](reviewReport(data)),

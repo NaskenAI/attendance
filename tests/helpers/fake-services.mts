@@ -1,0 +1,78 @@
+// Stands in for GitHub and Anthropic in the browser tests. Everything is made up.
+import { createServer } from "node:http";
+
+const PERSON = { id: 4242, node_id: "U_4242", login: "octo-example" };
+const now = new Date().toISOString();
+const oid = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
+let failNext = false;
+
+const page = (nodes: unknown[]) => ({ pageInfo: { hasNextPage: false, endCursor: null }, nodes });
+const repository = {
+  defaultBranchRef: { name: "main" },
+  refs: page([
+    {
+      name: "main",
+      target: {
+        history: page([
+          { oid, message: "Add <b>export</b> button\n\nCo-authored-by: Someone", committedDate: now, additions: 12, deletions: 3, changedFilesIfAvailable: 2 },
+        ]),
+      },
+    },
+  ]),
+  pullRequests: page([
+    {
+      number: 7, title: "Export to CSV", state: "MERGED", updatedAt: now, createdAt: now, mergedAt: now, closedAt: now,
+      bodyText: "Adds a download.", author: { databaseId: PERSON.id }, files: { nodes: [] }, reviews: { nodes: [] },
+    },
+  ]),
+};
+
+createServer(async (request, response) => {
+  request.resume(); // What was sent does not matter here.
+  const url = new URL(request.url ?? "/", "http://localhost");
+  const send = (status: number, value?: unknown) => {
+    response.writeHead(status, { "Content-Type": "application/json" });
+    response.end(value === undefined ? undefined : JSON.stringify(value));
+  };
+  const path = url.pathname;
+
+  if (path === "/ready") return send(200, {});
+  if (path === "/fail-next") {
+    failNext = true;
+    return send(200, {});
+  }
+  if (path === "/login/oauth/authorize") {
+    const back = new URL(url.searchParams.get("redirect_uri")!);
+    back.searchParams.set("code", "one-time-code");
+    back.searchParams.set("state", url.searchParams.get("state")!);
+    response.writeHead(302, { Location: back.toString() });
+    return response.end();
+  }
+  if (path === "/login/oauth/access_token") return send(200, { access_token: "made-up" });
+  if (path === "/user" || path === `/user/${PERSON.id}`) return send(200, PERSON);
+  if (path.startsWith("/applications/")) return send(204);
+  if (path.endsWith("/access_tokens")) return send(201, { token: "made-up" });
+  if (path === "/repos/NaskenAI/demo/installation") return send(200, { id: 1 });
+  if (path === "/repos/NaskenAI/demo" || path === "/repos/elsewhere/public") return send(200, {});
+  if (path === "/graphql") {
+    if (failNext) {
+      failNext = false;
+      return send(502, {});
+    }
+    await new Promise((done) => setTimeout(done, 1500)); // Long enough to see "Collecting".
+    return send(200, { data: { repository } });
+  }
+  if (path === "/anthropic/v1/messages") {
+    const text = JSON.stringify({
+      bullets: [
+        { text: "Added a button that downloads the report.", ids: [oid.slice(0, 10), "NaskenAI/demo#7"] },
+        { text: "Rewrote everything.", ids: ["made-up-id"] },
+      ],
+    });
+    return send(200, {
+      id: "msg_1", type: "message", role: "assistant", model: "claude-haiku-5-5", stop_reason: "end_turn",
+      stop_sequence: null, content: [{ type: "text", text }], usage: { input_tokens: 1, output_tokens: 1 },
+    });
+  }
+  send(404, {});
+}).listen(Number(process.argv[2]), "localhost");

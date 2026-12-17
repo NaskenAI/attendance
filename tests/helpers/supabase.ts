@@ -5,7 +5,7 @@ import pg from "pg";
 import type { Database } from "@/lib/database.types";
 
 // Everything here talks to the local Supabase stack only.
-type LocalStack = { API_URL: string; DB_URL: string; PUBLISHABLE_KEY: string; JWT_SECRET: string };
+type LocalStack = { API_URL: string; DB_URL: string; PUBLISHABLE_KEY: string; SECRET_KEY: string; JWT_SECRET: string };
 
 export const stack: LocalStack = JSON.parse(
   execFileSync("npx", ["supabase", "status", "-o", "json"], {

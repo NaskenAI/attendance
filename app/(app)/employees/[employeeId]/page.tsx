@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { updateEmployee } from "../actions";
 import { EmployeeForm } from "../employee-form";
 import { DeleteForm } from "./delete-form";
+import { DisconnectGitHub } from "@/components/disconnect-github";
 import { StatusForm } from "./status-form";
 
 export const metadata: Metadata = { title: "Edit employee" };
@@ -29,7 +30,7 @@ export default async function EmployeePage({ params }: PageProps<"/employees/[em
     supabase
       .from("employees")
       .select(
-        "id, full_name, employee_id, email, start_date, phone, notes, status, project:projects!inner(id, name), attendance(count)",
+        "id, full_name, employee_id, email, start_date, phone, notes, status, github:github_accounts(login), project:projects!inner(id, name), attendance(count)",
       )
       .eq("id", id.data)
       .maybeSingle(),
@@ -59,6 +60,15 @@ export default async function EmployeePage({ params }: PageProps<"/employees/[em
           <span className="font-medium text-text">Sign-in:</span> {signInNotes[signIn.data]}
         </p>
       )}
+      <div className="max-w-xl space-y-2">
+        <p className="text-muted">
+          <span className="font-medium text-text">GitHub:</span>{" "}
+          {employee.github
+            ? `connected as ${employee.github.login}.`
+            : "not connected. Only the employee can connect it, on their own page."}
+        </p>
+        {employee.github && <DisconnectGitHub employeeId={employee.id} />}
+      </div>
       <EmployeeForm
         save={updateEmployee.bind(null, employee.id)}
         submitLabel="Save employee"

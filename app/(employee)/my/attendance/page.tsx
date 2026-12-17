@@ -8,6 +8,7 @@ import { formatDay } from "@/lib/dates";
 import { getMyAccount, getMyAttendance } from "@/lib/my-account";
 import { parsePeriod } from "@/lib/periods";
 import { describePeriod, historyTable, type Table } from "@/lib/report-tables";
+import { GitHubSection } from "./github-section";
 import { NameForm } from "./name-form";
 
 export const metadata: Metadata = { title: "My attendance" };
@@ -20,7 +21,8 @@ function attendanceSecond(table: Table): Table {
 
 export default async function MyAttendancePage({ searchParams }: PageProps<"/my/attendance">) {
   await requireEmployee();
-  const choice = parsePeriod({ period: "all", ...(await searchParams) });
+  const params = await searchParams;
+  const choice = parsePeriod({ period: "all", ...params });
   const [account, report] = await Promise.all([getMyAccount(), getMyAttendance(choice)]);
   const [employee] = report.employees;
 
@@ -60,6 +62,7 @@ export default async function MyAttendancePage({ searchParams }: PageProps<"/my/
         <p className="text-sm text-muted">If any of these are wrong, ask an admin to change them.</p>
         <NameForm name={account.full_name} />
       </section>
+      <GitHubSection result={params.github} />
     </div>
   );
 }

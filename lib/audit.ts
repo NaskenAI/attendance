@@ -16,6 +16,10 @@ export const auditActions = {
   "employee.unlinked": "Unlinked sign-in account",
   "employee_request.approved": "Approved employee request",
   "employee_request.rejected": "Rejected employee request",
+  "github.connected": "Connected GitHub account",
+  "github.disconnected": "Disconnected GitHub account",
+  "repository.added": "Added GitHub repository",
+  "repository.removed": "Removed GitHub repository",
   "report.submitted": "Submitted weekly report",
   "report.reopened": "Reopened weekly report",
   "attendance.marked": "Marked as attended",
@@ -85,6 +89,10 @@ export function describeChanges(action: string, beforeJson: Json, afterJson: Jso
     return Object.entries(employeeFields)
       .filter(([key]) => before[key] !== after[key])
       .map(([key, label]) => `${label}: ${show(before[key])} → ${show(after[key])}`);
+  }
+  if (action.startsWith("github.") || action.startsWith("repository.")) {
+    const details = after ?? before;
+    return details ? [show(details.login ?? details.full_name)] : [];
   }
   if (action.startsWith("report.") && after) {
     return [`Week of ${formatWeek(String(after.week_start))}${after.late ? ", late" : ""}`];

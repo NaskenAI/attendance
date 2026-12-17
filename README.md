@@ -12,7 +12,7 @@ A web app for recording who attends project meetings, with Google sign-in and ad
 | --- | --- |
 | `super_admin` | Everything, including approving admins, reading the audit log and permanently deleting employees. One permanent account. |
 | `admin` | Manage every project, employee, meeting and attendance record, and read submitted weekly reports. |
-| `employee` | See their own attendance and reports, and change their own name. Nothing else. |
+| `employee` | See their own attendance and reports, connect their own GitHub account, and change their own name. Nothing else. |
 | `pending` | Ask to be added as an employee, or ask for admin access. |
 | `rejected`, `revoked` | See a "not approved" page. |
 
@@ -68,6 +68,18 @@ Each employee writes one report for each week, Monday to Sunday in the project's
 - **Late** is decided the first time a report is submitted. Reopening it later, or changing the due day, does not change that.
 - **Missing** covers only full weeks: after the person's start date, and after reports were turned on. The week someone joins or leaves is optional. Turning reports off and on again, or archiving and restoring the project, starts afresh, so earlier weeks without a report stop showing as missing.
 - The grid is under **Reports > Weekly reports**, with CSV and Excel downloads. Downloads have the statuses, not the report text.
+
+### GitHub activity
+
+When an employee submits a report, the app can save what they did on GitHub that week with it. It is off until you [set it up](#github-activity-optional).
+
+- List each project's repositories under **Projects > Edit**. Each shows whether the app can read it.
+- Employees connect GitHub on their own page. GitHub confirms who they are, so nobody can type someone else's username. Admins can disconnect an account but cannot connect one.
+- **What is saved:** commits on any branch, pull requests the person opened, merged or closed, and reviews they gave on other people's. People are matched by GitHub account number, so a new username changes nothing. Code is never requested or saved.
+- The report is saved first and never waits for GitHub. If collecting fails, it says **Not collected** with a **Retry** button. A report can be collected again five times.
+- Commits count on the date git recorded them on the branch, so a rebased commit counts in the week of the rebase. Commits on a branch deleted before the report was submitted are not found. Anything left out because of size is listed.
+- **Only the server can write this record.** Employees and admins can read it, but not change it, even through the Supabase API. The server uses the Supabase secret key for this in one file, `lib/privileged.ts`, and a test checks which files use it.
+- With an Anthropic API key, a short AI summary appears above the list. Each point links to the commits or pull requests it came from, and a point citing anything else is dropped.
 
 ## How reports count
 
@@ -162,8 +174,8 @@ In the [Google Cloud console](https://console.cloud.google.com), create a projec
    | `PRODUCTION_SUPABASE_PROJECT_REF` | `<production-ref>` | `<production-ref>` (the same) |
    | `PRIVACY_CONTACT_EMAIL` (optional) | a public contact address | the same |
 
-   The publishable key is in Supabase under **Project Settings > API Keys**. Do not add a secret or `service_role` key.
-   If you connected Supabase through Vercel's integration, it also adds secret keys and `POSTGRES_*` variables. Delete them: the app uses only the variables above.
+   The publishable key is in Supabase under **Project Settings > API Keys**. A secret key is needed only for [GitHub activity](#github-activity-optional).
+   If you connected Supabase through Vercel's integration, it also adds secret keys and `POSTGRES_*` variables. Delete them: the app uses only the variables named in this README.
 4. On the **Environment Variables** page, tick **Enable access to System Environment Variables**. Builds stop without it, because the app could not tell a preview from production.
 5. **Opt out of AI model training** in your Vercel team settings before adding real employees. On Hobby, [Vercel's terms](https://vercel.com/legal/terms) allow it to train AI models on your content, and to share it with others for that, unless you opt out.
 6. Deploy. Environment variable changes apply only to new deployments.
@@ -209,6 +221,44 @@ Without this, new requests appear only under **Admins**. To get one email for ea
    | `ACCESS_REQUEST_EMAIL_FROM` | a sender on that domain, such as `Attendance <attendance@example.com>` |
 
 The email goes to the super admin and contains the person's name and address. The privacy page mentions it once it is on.
+
+### GitHub activity (optional)
+
+Without this, project and report pages say that GitHub isn't connected, and everything else works.
+
+1. **Create the GitHub App.** As an owner of the NaskenAI organisation on GitHub, open the organisation's **Settings > Developer settings > GitHub Apps** and choose **New GitHub App**.
+
+   | Setting | Value |
+   | --- | --- |
+   | GitHub App name | any free name, such as `NaskenAI Attendance` |
+   | Homepage URL | `https://<your-production-domain>` |
+   | Callback URL | `https://<your-production-domain>/my/github/callback` |
+   | Expire user authorization tokens | on |
+   | Request user authorization (OAuth) during installation | **off** |
+   | Enable Device Flow | off |
+   | Webhook: Active | **off** |
+   | Repository permissions | **Contents: Read-only** and **Pull requests: Read-only**. Metadata: Read-only is added by itself. Nothing else. |
+   | Where can this GitHub App be installed? | **Only on this account** |
+
+2. On the app's page, note the **App ID** and **Client ID**. Generate a **client secret** and a **private key**. The key downloads as a `.pem` file.
+3. **Install it.** Choose **Install App** in the app's menu, then NaskenAI, then **Only select repositories**, and pick the ones your projects use. The number at the end of the address of the page you land on (`.../settings/installations/<number>`) is the installation ID.
+4. **Create a Supabase secret key** in the production project under **Project Settings > API Keys**, in the section for secret keys. Use it for this app only, so that you can delete it without affecting anything else.
+5. In Vercel, add these for **Production** only, mark everything except the IDs and model as sensitive, then redeploy:
+
+   | Name | Value |
+   | --- | --- |
+   | `GITHUB_APP_ID` | the App ID |
+   | `GITHUB_APP_INSTALLATION_ID` | the number from step 3 |
+   | `GITHUB_APP_CLIENT_ID` | the Client ID, which is not the App ID |
+   | `GITHUB_APP_CLIENT_SECRET` | the client secret |
+   | `GITHUB_APP_PRIVATE_KEY` | everything in the `.pem` file, including the first and last lines |
+   | `SUPABASE_SECRET_KEY` | the key from step 4 |
+   | `ANTHROPIC_API_KEY` (optional) | turns on AI summaries |
+   | `ANTHROPIC_MODEL` (optional) | a model to use in place of `claude-haiku-5-5` |
+
+6. Delete the `.pem` file from your computer. You can generate a new one at any time.
+
+To read a repository that belongs to another GitHub account or organisation, change the app to allow **Any account**. An owner over there then has to install it and choose the repository.
 
 ### Updating the hosted database
 

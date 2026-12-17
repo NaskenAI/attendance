@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireEmployee } from "@/lib/auth";
+import { startCollecting } from "@/lib/collect-activity";
 import { createClient } from "@/lib/supabase/server";
 import { MAX_REPORT_TEXT, type ReportText } from "@/lib/weekly-reports";
 
@@ -22,7 +23,7 @@ export async function saveReport(week: string, report: ReportText, submit: boole
 
   // The database checks that the week is theirs to write and not already submitted.
   const supabase = await createClient();
-  const { error, status } = await supabase.rpc("save_my_report", {
+  const { data: reportId, error, status } = await supabase.rpc("save_my_report", {
     p_week_start: parsed.data.week,
     p_done: parsed.data.report.done,
     p_next_steps: parsed.data.report.next_steps,
@@ -31,6 +32,8 @@ export async function saveReport(week: string, report: ReportText, submit: boole
   });
   if (status === 409) return { error: "This report was already submitted, perhaps in another tab. Reload the page." };
   if (error) return { error: "Not saved. Check your connection and try again." };
+  // The report is safe by now. Whatever happens with GitHub does not change that.
+  if (submit) await startCollecting(reportId);
   // Also for drafts: going back in the browser must not bring up an older copy.
   revalidatePath("/my/reports", "layout");
   return {};

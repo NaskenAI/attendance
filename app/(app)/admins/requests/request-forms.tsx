@@ -3,13 +3,36 @@
 import { useActionState } from "react";
 import { SubmitButton } from "@/components/button";
 import { Field, FormMessage } from "@/components/field";
+import { FormDialog, thenDone } from "@/components/form-dialog";
 import { ProjectSelect } from "@/components/project-select";
+import { Button } from "@/components/ui/button";
 import { approveRequest, rejectRequest, type ApproveState, type RejectState } from "./actions";
 
-type Props = { id: string; projects: { id: string; name: string }[]; initial: ApproveState["values"] };
+type ApproveProps = { id: string; projects: { id: string; name: string }[]; initial: ApproveState["values"] };
 
-export function ApproveForm({ id, projects, initial }: Props) {
-  const [state, action] = useActionState<ApproveState, FormData>(approveRequest.bind(null, id), { values: initial });
+/** Opens the details to check, and approves from there. */
+export function ApproveRequest(props: ApproveProps) {
+  const name = props.initial?.full_name;
+  return (
+    <FormDialog
+      trigger={
+        <Button variant="outline" aria-label={`Approve ${name}`}>
+          Approve
+        </Button>
+      }
+      title={`Approve ${name}`}
+      description="Check the details. They are added to the project as an employee."
+    >
+      {(close) => <ApproveForm {...props} onDone={close} />}
+    </FormDialog>
+  );
+}
+
+function ApproveForm({ id, projects, initial, onDone }: ApproveProps & { onDone: () => void }) {
+  const [state, action] = useActionState<ApproveState, FormData>(
+    thenDone(approveRequest.bind(null, id), onDone, "Employee approved"),
+    { values: initial },
+  );
   const { values, errors } = state;
   const shared = (name: "full_name" | "employee_id" | "start_date") => ({
     name,
@@ -34,35 +57,54 @@ export function ApproveForm({ id, projects, initial }: Props) {
         hint="Blank means today. Meetings before this date never count as missed."
         type="date"
       />
-      <SubmitButton pendingLabel="Approving…" aria-label={`Approve ${initial?.full_name}`}>
-        Approve
-      </SubmitButton>
-      <FormMessage message={state.message} />
+      <FormMessage state={state} />
+      <div className="flex justify-end">
+        <SubmitButton pendingLabel="Approving…">Approve employee</SubmitButton>
+      </div>
     </form>
   );
 }
 
-export function RejectForm({ id, name }: { id: string; name: string }) {
-  const [state, action] = useActionState<RejectState, FormData>(rejectRequest.bind(null, id), {});
+type RejectProps = { id: string; name: string };
+
+export function RejectRequest(props: RejectProps) {
   return (
-    <details>
-      <summary className="flex min-h-11 cursor-pointer items-center text-accent underline">Reject instead</summary>
-      <form action={action} className="space-y-4 pt-2" noValidate>
-        <Field
-          name="reason"
-          id={`${id}-reason`}
-          label="Reason (optional)"
-          hint="They will see this, and can ask again."
-          maxLength={300}
-          autoComplete="off"
-          defaultValue={state.values?.reason}
-          error={state.errors?.reason?.[0]}
-        />
-        <SubmitButton variant="danger" pendingLabel="Rejecting…" aria-label={`Reject ${name}`}>
+    <FormDialog
+      trigger={
+        <Button variant="outline" aria-label={`Reject ${props.name}`}>
           Reject
+        </Button>
+      }
+      title={`Reject ${props.name}?`}
+      description="They get no access. They can correct their details and ask again."
+    >
+      {(close) => <RejectForm {...props} onDone={close} />}
+    </FormDialog>
+  );
+}
+
+function RejectForm({ id, onDone }: RejectProps & { onDone: () => void }) {
+  const [state, action] = useActionState<RejectState, FormData>(
+    thenDone(rejectRequest.bind(null, id), onDone, "Request rejected"),
+    {},
+  );
+  return (
+    <form action={action} className="space-y-4" noValidate>
+      <Field
+        name="reason"
+        label="Reason (optional)"
+        hint="They will see this."
+        maxLength={300}
+        autoComplete="off"
+        defaultValue={state.values?.reason}
+        error={state.errors?.reason?.[0]}
+      />
+      <FormMessage state={state} />
+      <div className="flex justify-end">
+        <SubmitButton variant="destructive" pendingLabel="Rejecting…">
+          Reject request
         </SubmitButton>
-        <FormMessage message={state.message} />
-      </form>
-    </details>
+      </div>
+    </form>
   );
 }

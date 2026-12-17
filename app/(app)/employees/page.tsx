@@ -1,5 +1,7 @@
+import { Users } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { Tabs } from "@/components/tabs";
 import { movedToProject } from "@/lib/addresses";
@@ -22,7 +24,8 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/employ
     <>
       <PageHeader title="People" description="Everyone in every project. To add someone, open their project and choose People." />
       <Tabs
-        label="Employee lists"
+        label="People lists"
+        look="switch"
         tabs={[
           { href: "/employees", label: "Active", current: !archived },
           { href: "/employees?show=archived", label: "Archived", current: archived },
@@ -31,7 +34,7 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/employ
       {employees.length > 0 ? (
         <EmployeeList key={String(archived)} caption="People in every project" employees={employees} showProject />
       ) : (
-        <p className="text-muted">{archived ? "No archived employees." : "No active employees."}</p>
+        <EmptyState icon={Users} text={archived ? "No archived employees" : "No active employees"} />
       )}
     </>
   );

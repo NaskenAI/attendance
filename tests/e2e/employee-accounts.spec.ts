@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { expectNoSidewaysScroll, signInAs } from "../helpers/browser-session";
+import { choose, expectNoSidewaysScroll, openFromMenu, openMenu, signInAs } from "../helpers/browser-session";
 import { addEmployeeRow, addMeetingRow, addProjectRow, tick, uniqueCode } from "../helpers/project-data";
 import { createAuthUser, createUserWithRole, ensureSuperAdmin, roleOf, sql, uniqueEmail } from "../helpers/supabase";
 
@@ -26,15 +26,16 @@ test("an employee sees their own attendance and no admin page", async ({ page, c
   await expect(page.getByText("Weekly attendance")).toBeVisible();
   await expect(page.getByRole("row", { name: /Kickoff/ })).toContainText("Attended");
   await expect(page.getByRole("row", { name: /Second/ })).toContainText("Missed");
-  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText(["My project", "My attendance", "My reports"]);
   await expectNoSidewaysScroll(page);
 
   await page.getByLabel("Your name").fill("Viewer Renamed");
   await page.getByRole("button", { name: "Save name" }).click();
-  await expect(page.getByText("Name saved.")).toBeVisible();
+  await expect(page.getByText("Name saved")).toBeVisible();
   expect(await sql("select full_name from public.employees where id = $1", [employeeId])).toEqual([{ full_name: "Viewer Renamed" }]);
 
-  await page.getByRole("link", { name: "My reports" }).click();
+  const menu = await openMenu(page);
+  await expect(menu.getByRole("link")).toHaveText(["My project", "My attendance", "My reports"]);
+  await menu.getByRole("link", { name: "My reports" }).click();
   await expect(page.getByRole("heading", { name: "My reports" })).toBeVisible();
 
   const direct = [`/employees/${employeeId}`, `/employees/${colleague}`, `/reports/employees/${employeeId}`, `/meetings/${attended}`];
@@ -43,7 +44,7 @@ test("an employee sees their own attendance and no admin page", async ({ page, c
   for (const path of [...adminPaths, ...direct, ...hubs]) {
     await page.goto(path);
     await expect(page, path).toHaveURL(path.startsWith("/?") ? path : "/");
-    await expect(page.getByRole("link", { name: "My project" }), path).toBeVisible();
+    await expect(page.getByText("Attendance this month"), path).toBeVisible();
     const text = await page.content();
     expect(text).not.toContain("Hidden");
   }
@@ -75,27 +76,28 @@ test("ask to join, get rejected, ask again and be approved", async ({ page, cont
   await page.getByRole("button", { name: "Send request" }).click();
   await expect(page.getByText("Choose a project", { exact: true }).last()).toBeVisible();
   await expectNoSidewaysScroll(page);
-  await page.getByLabel("Project").selectOption(`Wrong ${project}`);
+  await choose(page, "Project", `Wrong ${project}`);
   await page.getByRole("button", { name: "Send request" }).click();
   await expect(page.getByRole("heading", { name: "Request sent, waiting for approval" })).toBeVisible();
   await expect(page.getByText(`Wrong ${project}`)).toBeVisible();
 
   await signInAs(context, adminId);
   await page.goto("/");
-  await page.getByRole("link", { name: "Admins" }).click();
-  const card = page.getByRole("listitem").filter({ hasText: email });
+  await openFromMenu(page, "Admins");
+  const card = page.getByRole("row").filter({ hasText: email });
   await expect(card).toContainText(`Possible duplicate: ${listed} is already in ${project}`);
   await expectNoSidewaysScroll(page);
-  await card.getByText("Reject instead").click();
-  await card.getByLabel("Reason").fill("Please choose the other project");
   await card.getByRole("button", { name: "Reject" }).click();
+  await page.getByLabel("Reason").fill("Please choose the other project");
+  await page.getByRole("button", { name: "Reject request" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(card).toHaveCount(0);
 
   await signInAs(context, userId);
   await page.goto("/pending");
   await expect(page.getByText("Reason: Please choose the other project")).toBeVisible();
   await page.getByRole("link", { name: "I'm an employee" }).click();
-  await page.getByLabel("Project").selectOption(project);
+  await choose(page, "Project", project);
   await page.getByRole("button", { name: "Send request" }).click();
   await expect(page.getByRole("heading", { name: "Request sent, waiting for approval" })).toBeVisible();
 
@@ -104,18 +106,20 @@ test("ask to join, get rejected, ask again and be approved", async ({ page, cont
   await page.goto("/admins");
   await expect(card).toHaveCount(0);
   await page.getByRole("link", { name: "Employee requests" }).click();
-  await card.getByLabel("Full name").fill("Asha Corrected");
   await card.getByRole("button", { name: "Approve" }).click();
+  await page.getByLabel("Full name").fill("Asha Corrected");
+  await page.getByRole("button", { name: "Approve employee" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(card).toHaveCount(0);
   expect(await roleOf(userId)).toBe("employee");
 
   await page.goto("/admins/audit?action=employee_request.approved");
-  await expect(page.getByRole("main").getByRole("listitem").first()).toContainText(`Approved employee request: Asha Corrected (${project})`);
+  await expect(page.getByRole("table", { name: "Audit log" }).getByRole("rowheader").first()).toContainText(`Approved employee request: Asha Corrected (${project})`);
 
   await signInAs(context, userId);
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: project })).toBeVisible();
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "My attendance" }).click();
+  await openFromMenu(page, "My attendance");
   await expect(page.getByText("No meetings count for you in this period.")).toBeVisible();
 });
 

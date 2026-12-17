@@ -24,14 +24,14 @@ describe("describeChanges", () => {
   it("lists only the employee details that changed", () => {
     const before = { full_name: "Asha", phone: null, updated_at: "1" };
     const after = { full_name: "Asha Rao", phone: "123", updated_at: "2" };
-    expect(describeChanges("employee.edited", before, after)).toEqual(["Name: Asha → Asha Rao", "Phone: empty → 123"]);
+    expect(describeChanges("employee.edited", before, after)).toEqual(["Name: Asha changed to Asha Rao", "Phone: empty changed to 123"]);
   });
 
   it("describes edited and deleted meetings", () => {
     const meeting = { meeting_date: "2026-12-03", start_time: "09:30:00", name: "Planning", status: "held" };
     expect(describeChanges("meeting.edited", { ...meeting, status: "cancelled" }, { ...meeting, name: "Review", start_time: "14:00:00" })).toEqual([
-      "Name: Planning → Review",
-      "Time: 3 Dec 2026, 9:30 am → 3 Dec 2026, 2:00 pm",
+      "Name: Planning changed to Review",
+      "Time: 3 Dec 2026, 9:30 am changed to 3 Dec 2026, 2:00 pm",
       "Changed from cancelled to held",
     ]);
     expect(describeChanges("meeting.deleted", { ...meeting, attended: 4 }, null)).toEqual([

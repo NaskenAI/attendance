@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { CalendarCheck } from "lucide-react";
 import Link from "next/link";
 import { describeToday } from "@/app/(app)/meetings/today";
+import { EmptyState } from "@/components/empty-state";
 import { NewestFiles } from "@/components/newest-files";
 import { Register } from "@/components/register";
 import { Status } from "@/components/status";
@@ -23,18 +25,18 @@ export default async function ProjectOverviewPage({ params }: PageProps<"/projec
   return (
     <div className="space-y-8">
       {!project.archived && (
-        <section className="space-y-2">
-          <h2 className="text-lg font-semibold">Today</h2>
+        <section className="space-y-3">
+          <h2 className="text-base font-medium">Today</h2>
           <p className="max-w-[75ch]">{describeToday(overview)}</p>
         </section>
       )}
       {!project.archived && <NeedsAttention items={needsAttention(register, grid, weeks)} />}
-      <section className="space-y-2">
-        <h2 className="text-lg font-semibold">Register</h2>
+      <section className="space-y-3">
+        <h2 className="text-base font-medium">Register</h2>
         {register.meetings.length > 0 ? (
           <Register register={register} caption={`Register for ${project.name}`} link />
         ) : (
-          <p className="text-muted">No meetings have been held yet.</p>
+          <EmptyState icon={CalendarCheck} text="No meetings have been held yet" />
         )}
       </section>
       <NewestFiles projectId={project.id} timeZone={project.timezone} path={`${path}/files`} />
@@ -62,16 +64,16 @@ const SHOWN = 6;
 function NeedsAttention({ items }: { items: AttentionItem[] }) {
   const rest = items.slice(SHOWN);
   return (
-    <section className="space-y-2">
-      <h2 className="text-lg font-semibold">Needs attention</h2>
+    <section className="space-y-3">
+      <h2 className="text-base font-medium">Needs attention</h2>
       {items.length === 0 ? (
-        <p className="text-muted">Nothing needs attention.</p>
+        <p className="text-muted-foreground">Nothing needs attention.</p>
       ) : (
-        <div className="divide-y divide-line rounded-lg border border-line bg-surface">
+        <div className="divide-y divide-row-line rounded-lg border bg-card">
           <AttentionList items={items.slice(0, SHOWN)} />
           {rest.length > 0 && (
             <details>
-              <summary className="flex min-h-11 cursor-pointer items-center px-4 text-accent underline">
+              <summary className="flex min-h-11 link cursor-pointer items-center px-4">
                 Show {rest.length} more
               </summary>
               <AttentionList items={rest} />
@@ -85,10 +87,10 @@ function NeedsAttention({ items }: { items: AttentionItem[] }) {
 
 function AttentionList({ items }: { items: AttentionItem[] }) {
   return (
-    <ul className="divide-y divide-line">
+    <ul className="divide-y divide-row-line">
       {items.map(({ key, name, reason, href, tone }) => (
-        <li key={key} className="flex flex-wrap items-baseline gap-x-4 px-4 py-2.5 sm:grid sm:grid-cols-[14rem_1fr]">
-          <Link href={href} prefetch={false} className="min-w-0 font-medium break-words text-accent underline">
+        <li key={key} className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 hover:bg-muted sm:grid sm:grid-cols-[14rem_1fr]">
+          <Link href={href} prefetch={false} className="inline-flex min-w-0 items-center font-medium break-words hover:underline pointer-coarse:min-h-11">
             {name}
           </Link>
           <Status tone={tone}>{reason}</Status>

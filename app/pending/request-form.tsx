@@ -27,7 +27,7 @@ export function RequestForm({ initial }: { initial: RequestState["values"] }) {
         />
       ))}
       <SubmitButton pendingLabel="Saving…">Save details</SubmitButton>
-      <FormMessage saved={state.saved} message={state.message} />
+      <FormMessage state={state} />
     </form>
   );
 }

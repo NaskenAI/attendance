@@ -1,9 +1,11 @@
+import { CalendarCheck, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { startMeeting } from "@/app/(app)/meetings/actions";
-import { MeetingForm } from "@/app/(app)/meetings/meeting-form";
 import { CancelScheduled } from "@/app/(app)/meetings/scheduled-actions";
+import { StartMeetingDialog } from "@/app/(app)/meetings/start-meeting";
 import { describeToday } from "@/app/(app)/meetings/today";
+import { ButtonLink } from "@/components/button-link";
+import { EmptyState } from "@/components/empty-state";
 import { requireAdmin } from "@/lib/auth";
 import { getProjectOverview } from "@/lib/project-home";
 import { getProject } from "@/lib/projects";
@@ -19,7 +21,7 @@ export default async function ProjectMeetingsPage({
 }: PageProps<"/projects/[projectId]/meetings">) {
   await requireAdmin();
   const project = await getProject((await params).projectId);
-  const { meetings: shown, start } = await searchParams;
+  const { meetings: shown } = await searchParams;
   const all = shown === "all";
   const [overview, found] = await Promise.all([
     getProjectOverview(project.id),
@@ -28,52 +30,45 @@ export default async function ProjectMeetingsPage({
   ]);
   const meetings = all ? found : found.slice(0, RECENT);
 
+  const path = `/projects/${project.id}/meetings`;
+  const canStart = !project.archived && overview.people > 0;
+
   return (
     <>
       {project.archived ? (
-        <p className="text-muted">You can still open past meetings.</p>
-      ) : overview.people === 0 ? (
-        <p className="text-muted">
-          No employees yet.{" "}
-          <Link href={`/employees/import?project=${project.id}`} className="text-accent underline">
-            Add employees
-          </Link>{" "}
-          before starting a meeting.
-        </p>
+        <p className="text-muted-foreground">You can still open past meetings.</p>
       ) : (
-        <>
-          <div>
+        canStart && (
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <p className="max-w-[75ch]">{describeToday(overview)}</p>
-            {overview.today?.status === "not_started" && (
-              <CancelScheduled projectId={project.id} date={overview.day} about="today's meeting" />
-            )}
-          </div>
-          <details className="max-w-xl rounded-lg border border-line bg-surface" open={start === "meeting" || overview.weekdays.length === 0}>
-            <summary className="flex min-h-12 cursor-pointer items-center px-4 font-medium text-accent underline">
-              Start an unscheduled meeting
-            </summary>
-            <div className="border-t border-line p-4">
-              <MeetingForm
-                save={startMeeting.bind(null, project.id)}
-                submitLabel="Start meeting"
-                pendingLabel="Opening…"
-                timeZone={project.timezone}
-                renderedAt={await renderTime()}
-              />
+            <div className="flex flex-wrap gap-2">
+              {overview.today?.status === "not_started" && (
+                <CancelScheduled projectId={project.id} date={overview.day} about="today's meeting" />
+              )}
+              {/* Without a meeting today, the button at the top of the page opens the same form. */}
+              {overview.today && <ButtonLink href={`${path}?start=meeting`}>Start an unscheduled meeting</ButtonLink>}
             </div>
-          </details>
-        </>
+            <StartMeetingDialog projectId={project.id} timeZone={project.timezone} renderedAt={await renderTime()} />
+          </div>
+        )
       )}
       {meetings.length > 0 ? (
         <MeetingTable project={project} meetings={meetings} today={overview.day} />
+      ) : overview.people === 0 && !project.archived ? (
+        <EmptyState
+          icon={Users}
+          text="Add people before starting a meeting"
+          action={<ButtonLink href={`/employees/import?project=${project.id}`}>Add people</ButtonLink>}
+        />
       ) : (
-        <p className="text-muted">No meetings yet.</p>
+        <EmptyState
+          icon={CalendarCheck}
+          text="No meetings yet"
+          action={canStart && <ButtonLink href={`${path}?start=meeting`}>Start meeting</ButtonLink>}
+        />
       )}
       {found.length > meetings.length && (
-        <Link
-          href={`/projects/${project.id}/meetings?meetings=all`}
-          className="inline-flex min-h-11 items-center text-accent underline"
-        >
+        <Link href={`${path}?meetings=all`} className="link inline-flex min-h-9 items-center pointer-coarse:min-h-11">
           Show all meetings
         </Link>
       )}

@@ -2,8 +2,9 @@
 
 import { useActionState } from "react";
 import { SubmitButton } from "@/components/button";
-import type { ButtonSize, ButtonVariant } from "@/components/button-styles";
 import { Field, FormMessage } from "@/components/field";
+import { FormDialog, thenDone } from "@/components/form-dialog";
+import { Button, type ButtonStyle } from "@/components/ui/button";
 import { cancelScheduled, startScheduled } from "./actions";
 
 type Scheduled = {
@@ -21,53 +22,67 @@ export function StartScheduled({
   date,
   label,
   about,
-  variant = "secondary",
-  size,
-}: Scheduled & { variant?: ButtonVariant; size?: ButtonSize }) {
+  variant = "outline",
+}: Scheduled & Pick<ButtonStyle, "variant">) {
   const [started, start] = useActionState(startScheduled.bind(null, projectId, date), {});
   return (
     <form action={start}>
-      <SubmitButton variant={variant} size={size} pendingLabel="Opening…" aria-label={`${label}: ${about}`}>
+      <SubmitButton variant={variant} pendingLabel="Opening…" aria-label={`${label}: ${about}`}>
         {label}
       </SubmitButton>
-      <FormMessage message={started.error} />
+      <FormMessage state={{ message: started.error }} />
     </form>
   );
 }
 
+type CancelProps = Omit<Scheduled, "label">;
+
 /** Cancels a scheduled meeting with a reason. */
-export function CancelScheduled({ projectId, date, about }: Omit<Scheduled, "label">) {
-  const [cancelled, cancel] = useActionState(cancelScheduled.bind(null, projectId, date), {});
+export function CancelScheduled(props: CancelProps) {
   return (
-    <details>
-      <summary aria-label={`Mark as cancelled: ${about}`} className="inline-flex min-h-11 cursor-pointer items-center text-sm text-accent underline">
-        Mark as cancelled
-      </summary>
-      <form action={cancel} className="space-y-3 pb-2" noValidate>
-        <Field
-          name="reason"
-          id={`reason-${projectId}-${date}`}
-          label="Reason"
-          hint="For example, holiday."
-          required
-          maxLength={200}
-          autoComplete="off"
-          defaultValue={cancelled.values?.reason}
-          error={cancelled.errors?.reason?.[0]}
-        />
-        <SubmitButton variant="secondary" pendingLabel="Saving…">
-          Cancel this meeting
-        </SubmitButton>
-        <FormMessage message={cancelled.message} />
-      </form>
-    </details>
+    <FormDialog
+      trigger={
+        <Button variant="ghost" aria-label={`Mark as cancelled: ${props.about}`}>
+          Mark as cancelled
+        </Button>
+      }
+      title="Cancel this meeting?"
+      description="Nobody is counted as missing it. The reason shows in the list of meetings."
+    >
+      {(close) => <CancelForm {...props} onDone={close} />}
+    </FormDialog>
+  );
+}
+
+function CancelForm({ projectId, date, onDone }: CancelProps & { onDone: () => void }) {
+  const [state, action] = useActionState(
+    thenDone(cancelScheduled.bind(null, projectId, date), onDone, "Meeting cancelled"),
+    {},
+  );
+  return (
+    <form action={action} className="space-y-4" noValidate>
+      <Field
+        name="reason"
+        label="Reason"
+        hint="For example, holiday."
+        required
+        maxLength={200}
+        autoComplete="off"
+        defaultValue={state.values?.reason}
+        error={state.errors?.reason?.[0]}
+      />
+      <FormMessage state={{ message: state.message }} />
+      <div className="flex justify-end">
+        <SubmitButton pendingLabel="Saving…">Cancel this meeting</SubmitButton>
+      </div>
+    </form>
   );
 }
 
 /** Records a past date late, or says that it was cancelled. */
 export function ScheduledActions(meeting: Scheduled) {
   return (
-    <div className="space-y-1">
+    <div className="flex flex-wrap items-center gap-2">
       <StartScheduled {...meeting} />
       <CancelScheduled {...meeting} />
     </div>

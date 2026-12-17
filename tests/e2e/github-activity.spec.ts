@@ -13,7 +13,6 @@ test("connect GitHub, submit a report and see its activity", async ({ page, cont
   const employeeId = await addEmployeeRow(projectId, "Coder Example", { email, start: addDays(week, -7) });
   const userId = await createAuthUser(email);
   const adminId = await createUserWithRole("admin");
-  page.on("dialog", (dialog) => dialog.accept());
 
   // An admin lists the repositories and sees which can be read.
   await signInAs(context, adminId);
@@ -25,9 +24,9 @@ test("connect GitHub, submit a report and see its activity", async ({ page, cont
   ]) {
     await page.getByLabel("Add a repository").fill(typed);
     await page.getByRole("button", { name: "Add repository" }).click();
-    await expect(page.getByText(`${saved} added.`)).toBeVisible();
+    await expect(page.getByText(`${saved} added`)).toBeVisible();
   }
-  const repository = (name: string) => page.getByRole("listitem").filter({ hasText: name });
+  const repository = (name: string) => page.getByRole("main").getByRole("listitem").filter({ hasText: name });
   await expect(repository("NaskenAI/demo")).toContainText("Readable");
   await expect(repository("elsewhere/public")).toContainText("App not installed on this repo");
   await expect(repository("elsewhere/public")).toContainText("An owner of elsewhere on GitHub has to install the app");
@@ -41,7 +40,7 @@ test("connect GitHub, submit a report and see its activity", async ({ page, cont
   await page.goto("/my/github/callback?code=stolen&state=made-up");
   await expect(page.getByText("GitHub was not connected. Try again.")).toBeVisible();
   await page.getByRole("button", { name: "Connect GitHub" }).click();
-  await expect(page.getByText("✓ GitHub connected.")).toBeVisible();
+  await expect(page.getByText("GitHub connected.")).toBeVisible();
   await expect(page.getByText("Connected as octo-example")).toBeVisible();
   await expect(page.getByText("won't appear")).toBeVisible();
   await expectNoSidewaysScroll(page);
@@ -50,6 +49,7 @@ test("connect GitHub, submit a report and see its activity", async ({ page, cont
   await page.goto(`/my/reports/${week}`);
   await page.getByLabel("What I did").fill("Export");
   await page.getByRole("button", { name: "Submit report" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Submit report" }).click();
   await expect(page.getByText("It is locked.")).toBeVisible();
   await expect(page.getByText("Collecting GitHub activity…")).toBeVisible();
   await expect(page.getByRole("link", { name: "a1b2c3d" }).first()).toBeVisible({ timeout: 15_000 });

@@ -45,7 +45,7 @@ export function MeetingForm({ save, submitLabel, pendingLabel, timeZone, rendere
   const name = chosenName ?? (date && time ? meetingName(date, time) : "");
 
   return (
-    <form action={action} className="max-w-xl space-y-4" noValidate>
+    <form action={action} className="space-y-4" noValidate>
       <div className="grid grid-cols-2 items-end gap-3">
         <Field
           name="meeting_date"
@@ -75,8 +75,10 @@ export function MeetingForm({ save, submitLabel, pendingLabel, timeZone, rendere
         onChange={(event) => setName(event.currentTarget.value)}
         error={state.errors?.name?.[0]}
       />
-      <SubmitButton pendingLabel={pendingLabel}>{submitLabel}</SubmitButton>
-      <FormMessage saved={state.saved} message={state.message} />
+      <FormMessage state={{ message: state.message }} />
+      <div className="flex justify-end">
+        <SubmitButton pendingLabel={pendingLabel}>{submitLabel}</SubmitButton>
+      </div>
     </form>
   );
 }

@@ -29,7 +29,7 @@ export async function saveFile(
     if (error) return { values, message: "Not added. Reload the page and try again." };
   }
   revalidatePath("/", "layout");
-  return { saved: ids.file ? "Link saved." : "Link added." };
+  return { saved: ids.file ? "Link saved" : "Link added" };
 }
 
 export async function deleteFile(fileId: string): Promise<{ message?: string }> {

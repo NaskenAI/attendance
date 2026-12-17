@@ -5,11 +5,8 @@ import { getProject } from "@/lib/projects";
 
 export const metadata: Metadata = { title: "Files" };
 
-export default async function ProjectFilesPage({
-  params,
-  searchParams,
-}: PageProps<"/projects/[projectId]/files">) {
+export default async function ProjectFilesPage({ params }: PageProps<"/projects/[projectId]/files">) {
   await requireAdmin();
   const project = await getProject((await params).projectId);
-  return <ProjectFiles projectId={project.id} timeZone={project.timezone} adding={(await searchParams).add === "link"} />;
+  return <ProjectFiles projectId={project.id} timeZone={project.timezone} />;
 }

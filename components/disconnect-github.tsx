@@ -9,11 +9,11 @@ export function DisconnectGitHub({ employeeId }: { employeeId: string }) {
   const [state, action] = useActionState(() => disconnectGitHub(employeeId), {});
   return (
     <form action={action} className="space-y-2">
-      <SubmitButton variant="secondary" pendingLabel="Disconnecting…">
+      <SubmitButton variant="outline" pendingLabel="Disconnecting…">
         Disconnect GitHub
       </SubmitButton>
-      <p className="text-sm text-muted">Activity already saved with reports stays there.</p>
-      <FormMessage message={state.message} />
+      <p className="text-xs text-muted-foreground">Activity already saved with reports stays there.</p>
+      <FormMessage state={state} />
     </form>
   );
 }

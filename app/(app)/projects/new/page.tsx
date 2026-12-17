@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageHeader } from "@/components/page-header";
 import { requireAdmin } from "@/lib/auth";
 import { isReportEmailReady } from "@/lib/report-emails";
 import { timeZoneNames } from "@/lib/timezones";
@@ -10,7 +11,11 @@ export default async function NewProjectPage() {
   await requireAdmin();
   return (
     <>
-      <h1 className="text-2xl font-bold">New project</h1>
+      <PageHeader
+        title="New project"
+        crumbs={[{ href: "/", label: "Projects" }]}
+        description="You can change all of this later, in the project's settings."
+      />
       <ProjectForm projectId={null} timeZones={timeZoneNames()} emailReady={isReportEmailReady()} />
     </>
   );

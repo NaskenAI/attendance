@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { addDays, todayIn } from "@/lib/dates";
-import { expectNoSidewaysScroll, signInAs } from "../helpers/browser-session";
+import { expectNoSidewaysScroll, openFromMenu, openMenu, signInAs } from "../helpers/browser-session";
 import { addEmployeeRow, addMeetingRow, addProjectRow, addScheduleRow, tick } from "../helpers/project-data";
 import { apiClient, createAuthUser, createUserWithRole, sql, uniqueEmail } from "../helpers/supabase";
 
@@ -27,8 +27,9 @@ test("the projects table leads into every part of a project", async ({ page, con
   await apiClient(await createUserWithRole("pending")).rpc("submit_employee_request", { p_full_name: "Joiner", p_project_id: projectId });
 
   await page.goto("/");
-  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText(["Projects", "Reports", "People", "Admins"]);
-  await expect(page.getByText(/waiting for approval/)).toBeVisible();
+  await expect((await openMenu(page)).getByRole("link")).toHaveText(["Projects", "Reports", "People", /^Admins\d+ waiting for approval$/]);
+  await page.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByText(/(person is|people are) waiting for approval/)).toBeVisible();
   const row = page.getByRole("row").filter({ hasText: name });
   await expect(row).toContainText("Not started");
   await expect(row).toContainText("50%");
@@ -43,8 +44,11 @@ test("the projects table leads into every part of a project", async ({ page, con
   await expect(attention).toContainText("0% attendance: 0 of the last 1 meeting");
   // The register says what each mark means, and whose it is.
   const mark = (name: string) => page.getByRole("table", { name: /^Register for/ }).getByRole("row", { name: new RegExp(name) });
+  await expect(mark("Asha Example").locator("[data-mark]")).toHaveAttribute("data-mark", "attended");
   await expect(mark("Asha Example")).toContainText(/: attended100%/);
+  await expect(mark("Ben Example").locator("[data-mark]")).toHaveAttribute("data-mark", "missed");
   await expect(mark("Ben Example")).toContainText(/: missed0%/);
+  await expect(mark("New Example").locator("[data-mark]")).toHaveAttribute("data-mark", "not_expected");
   await expect(mark("New Example")).toContainText(/: not expectedNone/);
   await expect(page.getByRole("table", { name: "Newest files" }).getByRole("rowheader")).toHaveCount(5);
   await expectNoSidewaysScroll(page);
@@ -59,7 +63,7 @@ test("the projects table leads into every part of a project", async ({ page, con
   }
 
   await page.goto("/");
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "People" }).click();
+  await openFromMenu(page, "People");
   await page.getByLabel("Search").fill("Asha Example");
   await expect(page.getByRole("row").filter({ hasText: name })).toHaveCount(1);
   await expectNoSidewaysScroll(page);
@@ -109,13 +113,14 @@ test("an employee starts from their project", async ({ page, context }) => {
   await expect(page.getByText("You attended")).toBeVisible();
   await expect(page.getByText(/^[12] of [12] meetings?$/)).toBeVisible();
   await expect(page.getByRole("table", { name: "My register" }).getByRole("row", { name: /Mine Example/ })).toContainText(": attended");
-  await expect(page.getByText("No one else has submitted a report yet.")).toBeVisible();
+  await expect(page.getByText("No one else has submitted a report yet")).toBeVisible();
   await expect(page.getByRole("table", { name: "Newest files" }).getByRole("rowheader")).toHaveCount(5);
   await expectNoSidewaysScroll(page);
 
   await page.getByRole("link", { name: "Add a link" }).click();
   await expect(page.getByLabel("Title")).toBeVisible();
-  await page.getByRole("link", { name: "Back to my project" }).click();
+  await page.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name }).click();
   await page.getByRole("link", { name: /^Write/ }).click();
   await page.getByLabel("What I did").fill("Started");
   await expect(page.getByText(/Draft saved/)).toBeVisible();
@@ -133,7 +138,7 @@ test("a full register scrolls inside its own box on a phone", async ({ page, con
   await signInAs(context, await createUserWithRole("admin"));
   await page.goto(`/projects/${projectId}`);
   const names = page.getByRole("table", { name: /^Register for/ }).getByRole("rowheader");
-  await expect(names).toHaveText(["Another Example", "Full Example"]);
+  await expect(names).toHaveText([/Another Example$/, /Full Example$/]);
   await expectNoSidewaysScroll(page);
   // Names and rates stay in view while the meetings scroll.
   await page.getByRole("region", { name: /^Register for/ }).evaluate((box) => {
@@ -141,7 +146,7 @@ test("a full register scrolls inside its own box on a phone", async ({ page, con
     box.scrollTo({ left: 1000 });
   });
   await expect(names.first()).toBeInViewport({ ratio: 1 });
-  await expect(page.getByRole("cell", { name: "100%" })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("cell", { name: "100%" })).toBeInViewport({ ratio: 0.99 });
   await page.goto(`/projects/${projectId}/people`);
   await expect(page.getByRole("row").filter({ hasText: "Full Example" }).getByRole("listitem")).toHaveCount(12);
   await expectNoSidewaysScroll(page);

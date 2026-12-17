@@ -1,5 +1,6 @@
 import { DataTable, RowLink } from "@/components/data-table";
-import { WeekChip } from "@/components/week-chip";
+import { Person } from "@/components/person";
+import { WeekStatus } from "@/components/week-status";
 import type { getTeamReports } from "@/lib/team-reports";
 
 type Props = { caption: string; reports: Awaited<ReturnType<typeof getTeamReports>> };
@@ -9,15 +10,16 @@ export function TeamReportTable({ caption, reports }: Props) {
   return (
     <DataTable
       caption={caption}
-      columns={[{ label: "Name" }, { label: "Report" }]}
+      columns={[{ label: "Name", sort: "asc" }, { label: "Report" }]}
       rows={reports.map((report) => ({
         key: report.report_id,
         opens: true,
+        values: [report.full_name],
         cells: [
-          <RowLink key="name" href={`/my/reports/team/${report.report_id}`}>
-            {report.full_name}
-          </RowLink>,
-          <WeekChip key="status" status={report.late ? "late" : "submitted"} />,
+          <Person key="name" name={report.full_name}>
+            <RowLink href={`/my/reports/team/${report.report_id}`}>{report.full_name}</RowLink>
+          </Person>,
+          <WeekStatus key="status" status={report.late ? "late" : "submitted"} />,
         ],
       }))}
     />

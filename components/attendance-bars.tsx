@@ -19,7 +19,7 @@ export function AttendanceBars({ employees, showProject, link }: Props) {
                 <Link
                   href={`/reports/employees/${employee.id}`}
                   prefetch={false}
-                  className="inline-block py-1 text-accent underline"
+                  className="inline-flex items-center hover:underline pointer-coarse:min-h-11"
                 >
                   {employee.full_name}
                 </Link>
@@ -27,18 +27,18 @@ export function AttendanceBars({ employees, showProject, link }: Props) {
                 employee.full_name
               )}
               {employee.archived && " (archived)"}
-              {showProject && <span className="text-sm text-muted"> · {employee.project_name}</span>}
+              {showProject && <span className="text-xs text-muted-foreground"> ({employee.project_name})</span>}
             </span>
-            <span className="text-sm tabular-nums">
+            <span className="text-muted-foreground">
               {employee.attended} attended, {employee.missed} missed
             </span>
           </div>
-          <div aria-hidden="true" className="flex h-3 gap-0.5">
+          <div aria-hidden="true" className="flex h-1.5 gap-px">
             {employee.attended > 0 && (
-              <div className="rounded-r bg-attended" style={{ width: `${(employee.attended / longest) * 100}%` }} />
+              <div className="rounded-full bg-primary" style={{ width: `${(employee.attended / longest) * 100}%` }} />
             )}
             {employee.missed > 0 && (
-              <div className="rounded-r bg-missed" style={{ width: `${(employee.missed / longest) * 100}%` }} />
+              <div className="rounded-full bg-destructive" style={{ width: `${(employee.missed / longest) * 100}%` }} />
             )}
           </div>
         </li>
@@ -47,25 +47,20 @@ export function AttendanceBars({ employees, showProject, link }: Props) {
   );
 
   return (
-    <figure className="space-y-3 rounded-lg border border-line bg-surface p-4">
-      <figcaption className="font-medium">Meetings attended and missed</figcaption>
-      <p aria-hidden="true" className="flex gap-5 text-sm text-muted">
-        <span className="flex items-center gap-2">
-          <span className="size-3 rounded-sm bg-attended" /> Attended
-        </span>
-        <span className="flex items-center gap-2">
-          <span className="size-3 rounded-sm bg-missed" /> Missed
-        </span>
-      </p>
+    <figure className="space-y-3">
+      <figcaption className="text-base font-medium">Meetings attended and missed</figcaption>
       {list(employees.slice(0, SHOWN))}
       {employees.length > SHOWN && (
         <details>
-          <summary className="flex min-h-11 cursor-pointer items-center text-accent underline">
+          <summary className="flex min-h-11 link cursor-pointer items-center">
             Show the other {employees.length - SHOWN}
           </summary>
           <div className="pt-2">{list(employees.slice(SHOWN))}</div>
         </details>
       )}
+      <p className="text-xs text-muted-foreground">
+        Teal is attended, red is missed.{employees.length > 1 && " A longer bar means more meetings were expected."}
+      </p>
     </figure>
   );
 }

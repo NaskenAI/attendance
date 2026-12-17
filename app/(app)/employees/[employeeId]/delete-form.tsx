@@ -17,10 +17,10 @@ export function DeleteForm({ id, name }: { id: string; name: string }) {
         defaultValue={state.values?.confirmation ?? ""}
         error={state.errors?.confirmation?.[0]}
       />
-      <SubmitButton variant="danger" pendingLabel="Deleting…">
+      <SubmitButton variant="destructive" pendingLabel="Deleting…">
         Delete permanently
       </SubmitButton>
-      <FormMessage message={state.message} />
+      <FormMessage state={state} />
     </form>
   );
 }

@@ -128,6 +128,13 @@ Each project has a list of links to its files, such as a spec in Google Drive. T
 
 Figures come from one SQL function, `attendance_report`. The register needs cancelled meetings too, so it has its own, `meeting_register`, and a test checks that both give the same rates.
 
+## Design
+
+- **Colours, type and shape** are set once, in `app/globals.css`. A unit test checks the contrast of every colour pair in light and dark.
+- **Components** in `components/ui` come from [shadcn/ui](https://ui.shadcn.com), on Radix primitives, and use those colours. Icons are from Lucide.
+- **Theme:** light unless someone chooses Dark or Match my device, from the account menu or the foot of the sign-in page. The choice is kept in a cookie and read on the server, so the page never flashes the wrong colours.
+- **Logo:** replace `public/logo.svg` with a square SVG, then run `npm run icons` to remake the browser and phone icons from it.
+
 ## Run it on your computer
 
 You need Node.js 22.18 or later (CI uses 24) and Docker.

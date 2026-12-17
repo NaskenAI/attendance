@@ -11,8 +11,8 @@ it("formats dates the Indian way in the given timezone", () => {
 });
 
 it("names the timezone with every time", () => {
-  expect(formatDateTime("2026-12-31T19:00:00Z", "Asia/Kolkata")).toBe("1 Jan 2027, 00:30 Kolkata time");
-  expect(formatDateTime("2026-12-31T19:00:00Z", "America/New_York")).toBe("31 Dec 2026, 14:00 New York time");
+  expect(formatDateTime("2026-12-31T19:00:00Z", "Asia/Kolkata")).toBe("1 Jan 2027, 12:30 am Kolkata time");
+  expect(formatDateTime("2026-12-31T19:00:00Z", "America/New_York")).toBe("31 Dec 2026, 2:00 pm New York time");
   expect(zoneName("America/Argentina/Buenos_Aires")).toBe("Buenos Aires time");
   expect(zoneName("UTC")).toBe("UTC");
 });

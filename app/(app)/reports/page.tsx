@@ -1,6 +1,9 @@
+import { BarChart3 } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
+import { ButtonLink } from "@/components/button-link";
+import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
 import { ProjectPicker } from "@/components/project-picker";
 import { movedToProject } from "@/lib/addresses";
 import { requireAdmin } from "@/lib/auth";
@@ -26,15 +29,13 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
 
   return (
     <>
-      <h1 className="text-2xl font-bold">Reports</h1>
+      <PageHeader title="Reports" description="Attendance and weekly reports across every project. Choose a project to see only its own." />
       {projects.length === 0 ? (
-        <p className="text-muted">
-          No projects yet.{" "}
-          <Link href="/projects/new" className="text-accent underline">
-            Create a project
-          </Link>{" "}
-          to start.
-        </p>
+        <EmptyState
+          icon={BarChart3}
+          text="Reports appear once there is a project"
+          action={<ButtonLink href="/projects/new">New project</ButtonLink>}
+        />
       ) : (
         <>
           <ProjectPicker projects={projects} selected="all" path="/reports" withAll keep={{ ...choice, view: current }}>

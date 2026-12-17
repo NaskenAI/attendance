@@ -1,4 +1,4 @@
-import type { ChipTone } from "@/components/status-chip";
+import type { StatusTone } from "@/components/status";
 import { formatWeek } from "@/lib/dates";
 import { byName } from "@/lib/employee-sort";
 import type { Table } from "@/lib/report-tables";
@@ -15,15 +15,15 @@ export type ReportText = Record<keyof typeof reportBoxes, string>;
 
 /** What became of a week. The SQL function report_weeks decides which. */
 export const weekStatuses = {
-  submitted: { label: "Submitted", tone: "good", icon: "✓" },
-  late: { label: "Late", tone: "warn", icon: "!" },
-  missing: { label: "Missing", tone: "missed", icon: "✕" },
-  draft: { label: "Draft", tone: "neutral", icon: "✎" },
-  reopened: { label: "Reopened", tone: "warn", icon: "↺" },
-  due: { label: "Not written yet", tone: "neutral", icon: "○" },
+  submitted: { label: "Submitted", tone: "good" },
+  late: { label: "Late", tone: "danger" },
+  missing: { label: "Missing", tone: "danger" },
+  draft: { label: "Draft", tone: "neutral" },
+  reopened: { label: "Reopened", tone: "warn" },
+  due: { label: "Not written yet", tone: "neutral" },
   // The week someone joined or left, or reports were turned on.
-  optional: { label: "Optional", tone: "neutral", icon: "–" },
-} as const satisfies Record<string, { label: string; tone: ChipTone; icon: string }>;
+  optional: { label: "Optional", tone: "neutral" },
+} as const satisfies Record<string, { label: string; tone: StatusTone }>;
 export type WeekStatus = keyof typeof weekStatuses;
 
 export type ReportWeek = {

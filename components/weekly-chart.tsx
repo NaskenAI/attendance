@@ -35,12 +35,12 @@ export function WeeklyChart({ weeks, threshold }: { weeks: ReportGroup[]; thresh
     .join(" ");
 
   return (
-    <figure className="space-y-2 rounded-lg border border-line bg-surface p-4">
-      <figcaption className="font-medium">Weekly attendance</figcaption>
-      <p className="text-sm text-muted">
+    <figure className="space-y-2">
+      <figcaption className="text-base font-medium">Weekly attendance</figcaption>
+      <p className="text-xs text-muted-foreground">
         {formatWeek(shown.start)}: {shown.percent === null ? "no attendance" : `${shown.percent}%`}
       </p>
-      <div aria-hidden="true" className="grid grid-cols-[auto_1fr] gap-x-2 py-2 text-xs text-muted">
+      <div aria-hidden="true" className="grid grid-cols-[auto_1fr] gap-x-2 py-2 text-xs text-muted-foreground">
         <div className="relative h-36 w-8">
           {[100, 50, 0].map((tick) => (
             <span key={tick} className="absolute right-0 translate-y-1/2" style={{ bottom: `${tick}%` }}>
@@ -48,28 +48,24 @@ export function WeeklyChart({ weeks, threshold }: { weeks: ReportGroup[]; thresh
             </span>
           ))}
         </div>
-        <div className="relative h-36 border-b border-line" onPointerLeave={() => setChosen(null)}>
+        <div className="relative h-36 border-b border-border" onPointerLeave={() => setChosen(null)}>
           {[100, 50].map((tick) => (
-            <div key={tick} className="absolute inset-x-0 border-t border-line/60" style={{ bottom: `${tick}%` }} />
+            <div key={tick} className="absolute inset-x-0 border-t border-row-line" style={{ bottom: `${tick}%` }} />
           ))}
           {threshold !== undefined && (
             <div
-              className="absolute inset-x-0 border-t-2 border-dashed border-muted"
+              className="absolute inset-x-0 border-t border-dashed border-status-neutral"
               style={{ bottom: `${threshold}%` }}
             />
           )}
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
-            <path d={path} fill="none" strokeWidth={2} vectorEffect="non-scaling-stroke" className="stroke-attended" />
+            <path d={path} fill="none" strokeWidth={1.5} vectorEffect="non-scaling-stroke" className="stroke-primary" />
           </svg>
-          {all.map(
-            ({ start, percent }, index) =>
-              percent !== null && (
-                <span
-                  key={start}
-                  className={`absolute -translate-x-1/2 translate-y-1/2 rounded-full bg-attended ring-2 ring-surface ${start === shown.start ? "size-3" : "size-2"}`}
-                  style={{ left: `${x(index)}%`, bottom: `${percent}%` }}
-                />
-              ),
+          {shown.percent !== null && (
+            <span
+              className="absolute size-2 -translate-x-1/2 translate-y-1/2 rounded-full bg-primary"
+              style={{ left: `${x(all.findIndex(({ start }) => start === shown.start))}%`, bottom: `${shown.percent}%` }}
+            />
           )}
           <div className="absolute inset-0 flex">
             {all.map(({ start }) => (
@@ -88,7 +84,8 @@ export function WeeklyChart({ weeks, threshold }: { weeks: ReportGroup[]; thresh
           {all.length > 1 && <span className="text-right">{formatWeek(all[all.length - 1].start)}</span>}
         </div>
       </div>
-      <p className="text-sm text-muted">
+      <p className="text-xs text-muted-foreground">
+        The teal line is the attendance rate each week.{" "}
         {threshold !== undefined && `The dashed line is the project threshold, ${threshold}%. `}
         {all.length === MAX_WEEKS && `Showing the latest ${MAX_WEEKS} weeks.`}
       </p>

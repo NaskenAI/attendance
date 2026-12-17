@@ -91,13 +91,13 @@ export function describeChanges(action: string, beforeJson: Json, afterJson: Jso
   if (action === "employee.edited" && before && after) {
     return Object.entries(employeeFields)
       .filter(([key]) => before[key] !== after[key])
-      .map(([key, label]) => `${label}: ${show(before[key])} → ${show(after[key])}`);
+      .map(([key, label]) => `${label}: ${show(before[key])} changed to ${show(after[key])}`);
   }
   if (action.startsWith("file.")) {
     if (!before || !after) return [`Link: ${show((after ?? before)?.url)}`];
     const changes = [["Title", "title"], ["Type", "kind"], ["Link", "url"]]
       .filter(([, key]) => before[key] !== after[key])
-      .map(([label, key]) => `${label}: ${show(before[key])} → ${show(after[key])}`);
+      .map(([label, key]) => `${label}: ${show(before[key])} changed to ${show(after[key])}`);
     return changes.length ? changes : ["Changed what it is for"];
   }
   if (action.startsWith("github.")) {
@@ -109,8 +109,8 @@ export function describeChanges(action: string, beforeJson: Json, afterJson: Jso
   }
   if (action === "meeting.edited" && before && after) {
     return [
-      ...(before.name === after.name ? [] : [`Name: ${show(before.name)} → ${show(after.name)}`]),
-      ...(meetingTime(before) === meetingTime(after) ? [] : [`Time: ${meetingTime(before)} → ${meetingTime(after)}`]),
+      ...(before.name === after.name ? [] : [`Name: ${show(before.name)} changed to ${show(after.name)}`]),
+      ...(meetingTime(before) === meetingTime(after) ? [] : [`Time: ${meetingTime(before)} changed to ${meetingTime(after)}`]),
       ...(before.status === after.status ? [] : ["Changed from cancelled to held"]),
     ];
   }

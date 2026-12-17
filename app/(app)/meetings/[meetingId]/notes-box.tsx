@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { buttonClass } from "@/components/button-styles";
-import { controlClass } from "@/components/field";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { MAX_NOTES } from "@/lib/notes";
 import { ReplyError, send } from "@/lib/send";
 
@@ -16,8 +16,8 @@ const messages: Record<Status, string> = {
   idle: "",
   waiting: "Saving…",
   saving: "Saving…",
-  saved: "✓ Saved",
-  failed: "! Not saved",
+  saved: "Saved",
+  failed: "Not saved",
 };
 
 /** Saves by itself after a pause in typing, and never overwrites someone else's notes. */
@@ -127,17 +127,17 @@ export function NotesBox({ meetingId, initial }: { meetingId: string; initial: N
   return (
     <section className="space-y-2">
       <div className="flex items-end justify-between gap-3">
-        <label htmlFor="notes" className="text-lg font-semibold">
+        <label htmlFor="notes" className="text-base font-medium">
           Discussion notes
         </label>
-        <p role="status" className={`text-sm ${status === "failed" ? "font-medium text-danger" : "text-muted"}`}>
+        <p role="status" className={`text-xs ${status === "failed" ? "font-medium text-destructive" : "text-muted-foreground"}`}>
           {messages[status]}
         </p>
       </div>
-      <p id="notes-hint" className="text-sm text-muted">
+      <p id="notes-hint" className="text-xs text-muted-foreground">
         What was discussed. Notes save by themselves.
       </p>
-      <textarea
+      <Textarea
         id="notes"
         rows={8}
         maxLength={MAX_NOTES}
@@ -145,31 +145,30 @@ export function NotesBox({ meetingId, initial }: { meetingId: string; initial: N
         onChange={(event) => change(event.currentTarget.value)}
         onBlur={() => void flush()}
         aria-describedby="notes-hint notes-count"
-        className={controlClass}
       />
-      <p id="notes-count" className="text-sm text-muted">
+      <p id="notes-count" className="text-xs text-muted-foreground">
         {text.length >= NEARLY_FULL &&
           `${text.length.toLocaleString("en-IN")} of ${MAX_NOTES.toLocaleString("en-IN")} characters used`}
       </p>
       {status === "failed" && !conflict && (
-        <button type="button" className={buttonClass("danger")} onClick={() => void flush()}>
+        <Button variant="outline" onClick={() => void flush()}>
           Retry saving notes
-        </button>
+        </Button>
       )}
       {conflict && (
-        <div role="alert" className="space-y-3 rounded-lg border border-danger p-4">
-          <p className="font-medium text-danger">
+        <div role="alert" className="space-y-3 rounded-lg border border-destructive bg-card p-4">
+          <p className="font-medium text-destructive">
             Someone else changed these notes while you were typing. Yours are not saved yet.
           </p>
-          <p className="text-sm font-medium">Their version:</p>
-          <p className="max-h-60 overflow-y-auto text-sm break-words whitespace-pre-wrap">{conflict.notes || "(empty)"}</p>
+          <p className="font-medium">Their version:</p>
+          <p className="max-h-60 overflow-y-auto break-words whitespace-pre-wrap">{conflict.notes || "(empty)"}</p>
           <div className="flex flex-wrap gap-3">
-            <button type="button" className={buttonClass("secondary")} onClick={() => resolve(false)}>
+            <Button variant="outline" onClick={() => resolve(false)}>
               Use theirs
-            </button>
-            <button type="button" className={buttonClass("secondary")} onClick={() => resolve(true)}>
+            </Button>
+            <Button variant="outline" onClick={() => resolve(true)}>
               Replace with mine
-            </button>
+            </Button>
           </div>
         </div>
       )}

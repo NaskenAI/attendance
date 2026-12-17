@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PageHeader } from "@/components/page-header";
 import { ReportTextView } from "@/components/report-text";
-import { WeekChip } from "@/components/week-chip";
+import { WeekStatus } from "@/components/week-status";
 import { requireEmployee } from "@/lib/auth";
 import { formatWeek } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
@@ -19,15 +19,16 @@ export default async function TeamReportPage({ params }: PageProps<"/my/reports/
   if (!author) notFound();
 
   return (
-    <div className="max-w-2xl space-y-5">
-      <div className="space-y-2">
-        <Link href="/my/reports/team" className="inline-flex min-h-11 items-center text-accent underline">
-          Back to team reports
-        </Link>
-        <h1 className="text-2xl font-bold break-words">{author}</h1>
-        <p className="text-lg">{formatWeek(report.week_start)}</p>
-        <WeekChip status={report.late ? "late" : "submitted"} />
-      </div>
+    <div className="max-w-2xl space-y-6">
+      <PageHeader
+        title={author}
+        crumbs={[
+          { href: "/my/reports", label: "My reports" },
+          { href: "/my/reports/team", label: "Team reports" },
+        ]}
+        description={`Report for ${formatWeek(report.week_start)}.`}
+      />
+      <WeekStatus status={report.late ? "late" : "submitted"} />
       <ReportTextView report={report} />
     </div>
   );

@@ -10,10 +10,10 @@ export function CollectButton({ reportId, label }: { reportId: string; label: st
   const [state, action] = useActionState(() => collectAgain(reportId), {});
   return (
     <form action={action} className="space-y-2">
-      <SubmitButton variant="secondary" pendingLabel="Starting…">
+      <SubmitButton variant="outline" pendingLabel="Starting…">
         {label}
       </SubmitButton>
-      <FormMessage message={state.message} />
+      <FormMessage state={state} />
     </form>
   );
 }
@@ -34,7 +34,7 @@ export function Collecting() {
     return () => clearTimeout(timer);
   }, [checks, router]);
   return (
-    <p role="status" className="text-muted">
+    <p role="status" className="text-muted-foreground">
       {checks < STOP_AFTER ? "Collecting GitHub activity…" : "This is taking longer than usual. Reload the page later."}
     </p>
   );

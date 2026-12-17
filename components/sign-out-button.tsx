@@ -4,7 +4,7 @@ import { SubmitButton } from "./button";
 export function SignOutButton() {
   return (
     <form action={signOut}>
-      <SubmitButton variant="secondary" pendingLabel="Signing out…">
+      <SubmitButton variant="outline" pendingLabel="Signing out…">
         Sign out
       </SubmitButton>
     </form>

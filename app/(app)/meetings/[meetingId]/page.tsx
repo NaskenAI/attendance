@@ -1,15 +1,16 @@
+import { Users } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { ButtonLink } from "@/components/button-link";
+import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
+import { Status } from "@/components/status";
 import { requireAdmin } from "@/lib/auth";
 import { formatDay, meetingName, zoneName } from "@/lib/dates";
 import { byName } from "@/lib/employee-sort";
 import { getProject } from "@/lib/projects";
-import type { Checklist } from "@/lib/report";
 import { getChecklist } from "@/lib/report-data";
-import { editMeeting } from "../actions";
-import { MeetingForm } from "../meeting-form";
 import { AttendanceChecklist } from "./checklist";
-import { DeleteMeeting } from "./delete-meeting";
+import { DeleteMeeting, EditMeeting } from "./edit-meeting";
 import { NotesBox } from "./notes-box";
 import { StatusButton } from "./status-button";
 
@@ -20,88 +21,81 @@ export default async function MeetingPage({ params }: PageProps<"/meetings/[meet
   const meeting = await getChecklist((await params).meetingId);
   const project = await getProject(meeting.project_id);
   const when = meetingName(meeting.meeting_date, meeting.start_time);
+  const zone = zoneName(project.timezone);
+  const cancelled = meeting.status === "cancelled";
 
   return (
-    <div className="max-w-xl space-y-5">
-      <div>
-        <Link
-          href={`/projects/${meeting.project_id}/meetings`}
-          className="inline-flex min-h-11 items-center break-words text-accent underline"
-        >
-          All meetings for {meeting.project_name}
-        </Link>
-        <h1 className="text-2xl font-bold break-words">{meeting.name}</h1>
-        <p className="text-muted">
-          {meeting.name !== when && `${when} `}
-          {zoneName(project.timezone)}
-        </p>
-      </div>
-      {meeting.status === "cancelled" ? (
+    <div className="max-w-2xl space-y-6">
+      <PageHeader
+        title={meeting.name}
+        crumbs={[
+          { href: "/", label: "Projects" },
+          { href: `/projects/${project.id}`, label: project.name },
+          { href: `/projects/${project.id}/meetings`, label: "Meetings" },
+        ]}
+        description={meeting.name === when ? `Times are in ${zone}.` : `${when} ${zone}.`}
+        actions={
+          !cancelled && (
+            <>
+              <EditMeeting
+                key={`${meeting.meeting_date} ${meeting.start_time} ${meeting.name}`}
+                id={meeting.id}
+                timeZone={project.timezone}
+                initial={{ date: meeting.meeting_date, time: meeting.start_time, name: meeting.name }}
+              />
+              <StatusButton
+                id={meeting.id}
+                change={meeting.finished ? "reopen" : "done"}
+                label={meeting.finished ? "Reopen meeting" : "Mark meeting as done"}
+                variant={meeting.finished ? "outline" : "default"}
+              />
+            </>
+          )
+        }
+      />
+      {cancelled ? (
         <section className="space-y-4">
-          <p className="break-words">
-            <strong>Cancelled:</strong> {meeting.cancel_reason}
-          </p>
-          <p className="text-muted">Nobody is counted as missing it.</p>
-          <div className="flex flex-wrap gap-3">
-            <StatusButton id={meeting.id} change="held" label="It was held: take attendance" />
+          <div className="space-y-1">
+            <p className="break-words">
+              <Status tone="neutral">Cancelled: {meeting.cancel_reason}</Status>
+            </p>
+            <p className="text-muted-foreground">Nobody is counted as missing it.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <StatusButton id={meeting.id} change="held" label="It was held, take attendance" />
             <DeleteMeeting id={meeting.id} name={meeting.name} cancelled />
           </div>
         </section>
       ) : (
-        <HeldMeeting meeting={meeting} timeZone={project.timezone} />
+        <>
+          {meeting.finished && <Status tone="good">Done. You can still change anything.</Status>}
+          {meeting.employees.length === 0 ? (
+            <EmptyState
+              icon={Users}
+              text={`Nobody was in this project on ${formatDay(meeting.meeting_date)}. People count from the day they are added.`}
+              action={<ButtonLink href={`/projects/${project.id}/people`}>See people</ButtonLink>}
+            />
+          ) : (
+            // A new date can change who is expected, so the list starts afresh.
+            <AttendanceChecklist
+              key={`${meeting.id} ${meeting.meeting_date}`}
+              meetingId={meeting.id}
+              employees={meeting.employees.toSorted(byName)}
+              finished={meeting.finished}
+            />
+          )}
+          <NotesBox
+            key={meeting.id}
+            meetingId={meeting.id}
+            initial={{ notes: meeting.notes, version: meeting.notes_version }}
+          />
+          <section className="space-y-3 border-t pt-6">
+            <h2 className="text-base font-medium">Delete meeting</h2>
+            <p className="text-muted-foreground">Its attendance and notes go with it.</p>
+            <DeleteMeeting id={meeting.id} name={meeting.name} />
+          </section>
+        </>
       )}
     </div>
-  );
-}
-
-function HeldMeeting({ meeting, timeZone }: { meeting: Checklist; timeZone: string }) {
-  return (
-    <>
-      {meeting.employees.length === 0 ? (
-        <p className="text-muted">
-          Nobody was in this project on {formatDay(meeting.meeting_date)}. Employees count from the day they are added.{" "}
-          <Link href={`/projects/${meeting.project_id}/people`} className="text-accent underline">
-            See employees
-          </Link>
-        </p>
-      ) : (
-        // A new date can change who is expected, so the list starts afresh.
-        <AttendanceChecklist
-          key={`${meeting.id} ${meeting.meeting_date}`}
-          meetingId={meeting.id}
-          employees={meeting.employees.toSorted(byName)}
-        />
-      )}
-      <div className="flex flex-wrap items-center gap-3">
-        {meeting.finished && <p className="font-medium text-good">✓ Done. You can still change anything.</p>}
-        <StatusButton
-          id={meeting.id}
-          change={meeting.finished ? "reopen" : "done"}
-          label={meeting.finished ? "Reopen meeting" : "Mark meeting as done"}
-        />
-      </div>
-      <NotesBox
-        key={meeting.id}
-        meetingId={meeting.id}
-        initial={{ notes: meeting.notes, version: meeting.notes_version }}
-      />
-      <details className="rounded-lg border border-line bg-surface">
-        <summary className="flex min-h-12 cursor-pointer items-center px-4 font-medium text-accent underline">
-          Edit or delete this meeting
-        </summary>
-        <div className="space-y-5 border-t border-line p-4">
-          <MeetingForm
-            key={`${meeting.meeting_date} ${meeting.start_time} ${meeting.name}`}
-            save={editMeeting.bind(null, meeting.id)}
-            submitLabel="Save meeting"
-            pendingLabel="Saving…"
-            timeZone={timeZone}
-            renderedAt={0}
-            initial={{ date: meeting.meeting_date, time: meeting.start_time, name: meeting.name }}
-          />
-          <DeleteMeeting id={meeting.id} name={meeting.name} />
-        </div>
-      </details>
-    </>
   );
 }

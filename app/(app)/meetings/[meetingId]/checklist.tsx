@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { buttonClass } from "@/components/button-styles";
+import { PersonAvatar } from "@/components/person";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import type { ChecklistEmployee } from "@/lib/report";
 import { send } from "@/lib/send";
 
@@ -9,7 +11,14 @@ type Entry = { attended: boolean; save: "idle" | "saving" | "saved" | "failed" }
 
 const REFRESH_MS = 15_000;
 
-export function AttendanceChecklist({ meetingId, employees }: { meetingId: string; employees: ChecklistEmployee[] }) {
+type Props = {
+  meetingId: string;
+  employees: ChecklistEmployee[];
+  /** Marked as done, so anyone not ticked has missed it. */
+  finished: boolean;
+};
+
+export function AttendanceChecklist({ meetingId, employees, finished }: Props) {
   const url = `/meetings/${meetingId}/attendance`;
   const [entries, setEntries] = useState<Record<string, Entry>>(() =>
     Object.fromEntries(employees.map(({ id, attended }) => [id, { attended, save: "idle" }])),
@@ -105,81 +114,69 @@ export function AttendanceChecklist({ meetingId, employees }: { meetingId: strin
   const missed = employees.length - attended;
 
   return (
-    <div className="space-y-4">
-      <div className="sticky top-0 z-10 -mx-4 space-y-2 border-b border-line bg-page px-4 py-3">
-        <p role="status" className="flex flex-wrap gap-x-4 font-medium">
-          <span className="text-good">Attended {attended}</span>
-          <span>Expected {employees.length}</span>
-          <span className="text-danger">Missed {missed}</span>
-        </p>
+    <section aria-label="Attendance" className="space-y-3">
+      {/* Stays in view while a long list scrolls. */}
+      <div className="sticky top-0 z-10 space-y-2 bg-background py-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <p role="status">
+            {attended} attended, {missed} missed, {employees.length} expected.
+          </p>
+          <Button variant="outline" disabled={marking || missed === 0} onClick={markEveryone}>
+            {marking ? "Marking…" : missed === 0 ? "Everyone attended" : "Mark everyone attended"}
+          </Button>
+        </div>
         {failed.length > 0 && (
-          <div role="alert" className="flex flex-wrap items-center gap-3 font-medium text-danger">
+          <div role="alert" className="flex flex-wrap items-center gap-3 text-destructive">
             {failed.length} not saved. Check your connection.
-            <button
-              type="button"
-              className={buttonClass("danger")}
-              onClick={() => failed.forEach(({ id }) => void save(id, entries[id].attended))}
-            >
+            <Button variant="outline" onClick={() => failed.forEach(({ id }) => void save(id, entries[id].attended))}>
               Retry all
-            </button>
+            </Button>
           </div>
         )}
+        <p aria-live="polite" className="text-destructive empty:hidden">
+          {markingFailed && "Not everyone was marked. Try again."}
+        </p>
       </div>
 
-      <button
-        type="button"
-        disabled={marking || missed === 0}
-        className={`${buttonClass("secondary")} w-full`}
-        onClick={markEveryone}
-      >
-        {marking ? "Marking…" : missed === 0 ? "✓ Everyone attended" : "Mark everyone attended"}
-      </button>
-      <p aria-live="polite" className="font-medium text-danger empty:hidden">
-        {markingFailed && "Not everyone was marked. Try again."}
-      </p>
-
-      <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+      <ul className="divide-y divide-row-line rounded-lg border bg-card">
         {employees.map(({ id, full_name, employee_id }) => {
           const entry = entries[id];
           return (
             <li key={id}>
               {/* The whole row is the label, so the tap target is large. */}
-              <label className="flex min-h-14 cursor-pointer touch-manipulation items-center gap-3 px-4 py-2">
-                <input
-                  type="checkbox"
-                  className="size-6 shrink-0 accent-good"
-                  checked={entry.attended}
-                  onChange={(event) => void save(id, event.currentTarget.checked)}
-                />
+              <label className="flex min-h-12 cursor-pointer touch-manipulation items-center gap-3 px-4 py-2 hover:bg-muted">
+                <Checkbox checked={entry.attended} onCheckedChange={(checked) => void save(id, checked === true)} />
+                <PersonAvatar name={full_name} />
                 <span className="min-w-0 flex-1 break-words">
-                  <span className="font-medium">{full_name}</span>
-                  {employee_id && <span className="block text-sm text-muted">{employee_id}</span>}
+                  {full_name}
+                  {employee_id && <span className="block text-xs text-muted-foreground">{employee_id}</span>}
                 </span>
-                <span aria-hidden="true" className="shrink-0 text-right text-sm">
-                  <span className={`block ${entry.attended ? "font-bold text-good" : "text-muted"}`}>
-                    {entry.attended ? "Attended" : "Missed"}
-                  </span>
-                  {entry.save === "saving" && <span className="block text-muted">Saving…</span>}
-                  {entry.save === "saved" && <span className="block text-muted">✓ Saved</span>}
+                <span aria-hidden="true" className="flex shrink-0 items-baseline gap-3">
+                  {entry.save === "saving" && <span className="text-xs text-muted-foreground">Saving…</span>}
+                  {entry.save === "saved" && <span className="text-xs text-muted-foreground">Saved</span>}
+                  {entry.attended ? (
+                    <span className="font-medium text-primary">Attended</span>
+                  ) : (
+                    finished && <span className="text-destructive">Missed</span>
+                  )}
                 </span>
               </label>
               {entry.save === "failed" && (
-                <p className="flex items-center justify-between gap-3 px-4 pb-3 text-sm font-medium text-danger">
-                  ! Not saved
-                  <button
-                    type="button"
+                <p className="flex items-center justify-between gap-3 px-4 pb-3 text-destructive">
+                  Not saved
+                  <Button
+                    variant="outline"
                     aria-label={`Retry saving ${full_name}`}
-                    className={buttonClass("danger")}
                     onClick={() => void save(id, entry.attended)}
                   >
                     Retry
-                  </button>
+                  </Button>
                 </p>
               )}
             </li>
           );
         })}
       </ul>
-    </div>
+    </section>
   );
 }

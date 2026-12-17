@@ -38,7 +38,7 @@ export async function submitAccessRequest(_previous: RequestState, formData: For
     };
   }
   revalidatePath("/pending");
-  return { saved: "Details saved.", values: parsed.data };
+  return { saved: "Details saved", values: parsed.data };
 }
 
 const employeeFields = ["full_name", "employee_id", "project_id"] as const;

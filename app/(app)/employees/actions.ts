@@ -59,7 +59,7 @@ export async function addEmployee(
   if (duplicate) return { values, errors: duplicate };
   if (error) return { values, message: notSaved };
   revalidatePath("/", "layout");
-  return { saved: `${parsed.data.full_name} added. You can add another.` };
+  return { saved: `${parsed.data.full_name} added` };
 }
 
 export async function updateEmployee(
@@ -80,7 +80,7 @@ export async function updateEmployee(
   if (duplicate) return { values, errors: duplicate };
   if (error || data.length === 0) return { values, message: notSaved };
   revalidatePath("/", "layout");
-  return { values, saved: "Employee saved." };
+  return { values, saved: "Employee saved" };
 }
 
 export async function setEmployeeStatus(

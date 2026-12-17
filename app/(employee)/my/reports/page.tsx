@@ -1,7 +1,11 @@
+import { FileText } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ButtonLink } from "@/components/button-link";
-import { WeekChip } from "@/components/week-chip";
+import { DataTable, RowLink } from "@/components/data-table";
+import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
+import { WeekStatus } from "@/components/week-status";
 import { requireEmployee } from "@/lib/auth";
 import { formatDay, formatWeek } from "@/lib/dates";
 import { getMyAccount } from "@/lib/my-account";
@@ -19,53 +23,53 @@ export default async function MyReportsPage() {
   const thisIsOpen = thisWeek && isWritable(thisWeek.status);
 
   return (
-    <div className="max-w-xl space-y-5">
-      <h1 className="text-2xl font-bold">My reports</h1>
+    <div className="max-w-3xl space-y-6">
+      <PageHeader
+        title="My reports"
+        description="A week runs from Monday to Sunday. Only you can read a draft."
+        actions={
+          <>
+            {thisIsOpen && (
+              <ButtonLink variant={lastIsOpen ? "outline" : "default"} href={`/my/reports/${thisWeek.week_start}`}>
+                Write this week&apos;s report
+              </ButtonLink>
+            )}
+            {lastIsOpen && (
+              <ButtonLink variant="default" href={`/my/reports/${lastWeek.week_start}`}>
+                Write the report for {formatWeek(lastWeek.week_start)}
+              </ButtonLink>
+            )}
+          </>
+        }
+      />
       {account.share_reports && (
         <p>
           Reports you submit can be read by everyone in {account.project_name}.{" "}
-          <Link href="/my/reports/team" className="text-accent underline">
+          <Link href="/my/reports/team" className="link">
             Read the team&apos;s reports
           </Link>
         </p>
       )}
       {weeks.length === 0 ? (
-        <p className="text-muted">Your project does not use weekly reports.</p>
+        <EmptyState icon={FileText} text="Your project does not use weekly reports" />
       ) : (
-        <>
-          <div className="flex flex-wrap gap-3">
-            {thisIsOpen && (
-              <ButtonLink variant={lastIsOpen ? "secondary" : "primary"} href={`/my/reports/${thisWeek.week_start}`}>
-                Write this week&apos;s report
-              </ButtonLink>
-            )}
-            {lastIsOpen && (
-              <ButtonLink variant="primary" href={`/my/reports/${lastWeek.week_start}`}>
-                Write the report for {formatWeek(lastWeek.week_start)}
-              </ButtonLink>
-            )}
-          </div>
-          <p className="text-sm text-muted">A week runs from Monday to Sunday. Only you can read a draft.</p>
-          <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
-            {weeks.map((week) => (
-              <li key={week.week_start} className="flex flex-wrap items-center justify-between gap-x-4 px-4 py-2">
-                <div>
-                  <Link
-                    href={`/my/reports/${week.week_start}`}
-                    prefetch={false}
-                    className="inline-flex min-h-11 items-center text-accent underline"
-                  >
-                    {formatWeek(week.week_start)}
-                  </Link>
-                  {isWritable(week.status) && week.status !== "optional" && (
-                    <p className="text-sm text-muted">Due by the end of {formatDay(week.due_on)}</p>
-                  )}
-                </div>
-                <WeekChip status={week.status} />
-              </li>
-            ))}
-          </ul>
-        </>
+        <DataTable
+          caption="My reports"
+          sorted={0}
+          columns={[{ label: "Week", sort: "desc" }, { label: "Status" }, { label: "Due by the end of" }]}
+          rows={weeks.map((week) => ({
+            key: week.week_start,
+            opens: true,
+            values: [week.week_start],
+            cells: [
+              <RowLink key="week" href={`/my/reports/${week.week_start}`}>
+                {formatWeek(week.week_start)}
+              </RowLink>,
+              <WeekStatus key="status" status={week.status} />,
+              isWritable(week.status) && week.status !== "optional" ? formatDay(week.due_on) : null,
+            ],
+          }))}
+        />
       )}
     </div>
   );

@@ -1,8 +1,11 @@
+import { Archive, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmployeeList } from "@/app/(app)/employees/employee-list";
 import { ButtonLink } from "@/components/button-link";
+import { EmptyState } from "@/components/empty-state";
 import { Tabs } from "@/components/tabs";
+import { ToastFromAddress } from "@/components/toast-from-address";
 import { requireAdmin } from "@/lib/auth";
 import { listEmployees } from "@/lib/employees";
 import { getRegister } from "@/lib/project-home";
@@ -20,50 +23,47 @@ export default async function PeoplePage({ params, searchParams }: PageProps<"/p
   const employees = all.filter((employee) => (employee.status === "archived") === archived);
   const path = `/projects/${project.id}/people`;
 
+  const open = !project.archived;
+
   return (
     <>
-      {added > 0 && (
-        <p role="status" className="font-medium">
-          {added} {added === 1 ? "employee" : "employees"} added.
-        </p>
-      )}
-      {project.archived ? (
-        <p className="text-muted">
-          <Link href={`/projects/${project.id}/settings`} className="text-accent underline">
+      {added > 0 && <ToastFromAddress message={`${added} ${added === 1 ? "person" : "people"} added`} />}
+      {!open && (
+        <p className="text-muted-foreground">
+          <Link href={`/projects/${project.id}/settings`} className="link">
             Restore the project
           </Link>{" "}
-          to add employees.
+          to add people.
         </p>
-      ) : (
-        <div className="flex flex-wrap gap-3">
-          <ButtonLink href={`/employees/new?project=${project.id}`}>Add employee</ButtonLink>
-          <ButtonLink href={`/employees/import?project=${project.id}`}>Add many</ButtonLink>
-        </div>
       )}
-      <Tabs
-        label="Employee lists"
-        tabs={[
-          { href: path, label: "Active", current: !archived },
-          { href: `${path}?show=archived`, label: "Archived", current: archived },
-        ]}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <Tabs
+          label="People lists"
+          look="switch"
+          tabs={[
+            { href: path, label: "Active", current: !archived },
+            { href: `${path}?show=archived`, label: "Archived", current: archived },
+          ]}
+        />
+        {open && (
+          <div className="flex flex-wrap gap-2">
+            <ButtonLink href={`/employees/import?project=${project.id}`}>Add many</ButtonLink>
+            <ButtonLink href={`/employees/new?project=${project.id}`}>Add employee</ButtonLink>
+          </div>
+        )}
+      </div>
       {employees.length > 0 ? (
         <EmployeeList key={String(archived)} caption={`People in ${project.name}`} employees={employees} register={register} />
+      ) : archived ? (
+        <EmptyState icon={Archive} text="No archived employees" />
+      ) : all.length > 0 || !open ? (
+        <EmptyState icon={Users} text="No active employees" />
       ) : (
-        <p className="text-muted">
-          {archived ? (
-            "No archived employees."
-          ) : project.archived || all.length > 0 ? (
-            "No active employees."
-          ) : (
-            <>
-              No employees yet.{" "}
-              <Link href={`/employees/import?project=${project.id}`} className="text-accent underline">
-                Add employees
-              </Link>
-            </>
-          )}
-        </p>
+        <EmptyState
+          icon={Users}
+          text="No employees yet"
+          action={<ButtonLink href={`/employees/import?project=${project.id}`}>Add employees</ButtonLink>}
+        />
       )}
     </>
   );

@@ -1,13 +1,28 @@
 import type { ReactNode } from "react";
-import { AppShell } from "@/components/app-shell";
-import { AdminMenu, EmployeeMenu } from "@/components/menus";
-import type { Role } from "@/lib/auth";
+import { MobileBar, Sidebar } from "@/components/sidebar";
+import type { requireMember } from "@/lib/auth";
+import { getTheme } from "@/lib/theme-cookie";
+import { countWaiting } from "@/lib/waiting";
+
+type Props = { profile: Awaited<ReturnType<typeof requireMember>>; children: ReactNode };
 
 /** Every signed-in page, with the menu for the viewer's role. */
-export function MemberShell({ role, children }: { role: Role; children: ReactNode }) {
+export async function MemberShell({ profile: { role, full_name, email }, children }: Props) {
+  const [waiting, theme] = await Promise.all([countWaiting(role), getTheme()]);
+  const viewer = { role, name: full_name ?? email, email, waiting, theme };
   return (
-    <AppShell menu={role === "employee" ? <EmployeeMenu /> : <AdminMenu superAdmin={role === "super_admin"} />}>
-      {children}
-    </AppShell>
+    <div className="md:flex">
+      <a
+        href="#content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2"
+      >
+        Skip to content
+      </a>
+      <Sidebar {...viewer} />
+      <MobileBar {...viewer} />
+      <main id="content" className="min-w-0 flex-1 px-4 py-6 md:px-8">
+        <div className="max-w-[1100px] space-y-6">{children}</div>
+      </main>
+    </div>
   );
 }

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GitHubActivity } from "@/components/github-activity";
+import { PageHeader } from "@/components/page-header";
 import { ReportTextView } from "@/components/report-text";
-import { WeekChip } from "@/components/week-chip";
+import { WeekStatus } from "@/components/week-status";
 import { requireEmployee } from "@/lib/auth";
 import { formatDateTime, formatDay, formatWeek } from "@/lib/dates";
 import { getMyAccount } from "@/lib/my-account";
@@ -21,21 +21,21 @@ export default async function MyReportPage({ params }: PageProps<"/my/reports/[w
   const report = week.report_id ? await getWeeklyReport(week.report_id) : null;
 
   return (
-    <div className="max-w-2xl space-y-5">
-      <div className="space-y-2">
-        <Link href="/my/reports" className="inline-flex min-h-11 items-center text-accent underline">
-          Back to my reports
-        </Link>
-        <h1 className="text-2xl font-bold">{formatWeek(week.week_start)}</h1>
-        <WeekChip status={week.status} />
-      </div>
+    <div className="max-w-2xl space-y-6">
+      <PageHeader
+        title={formatWeek(week.week_start)}
+        crumbs={[{ href: "/my/reports", label: "My reports" }]}
+        description={
+          isWritable(week.status) && week.status !== "optional" && week.status !== "reopened"
+            ? `What you did this week. Due by the end of ${formatDay(week.due_on)}.`
+            : "What you did this week."
+        }
+      />
+      <WeekStatus status={week.status} />
       {isWritable(week.status) ? (
         <>
           {week.status === "reopened" && (
             <p>An admin reopened this report. Change what you need to, then submit it again.</p>
-          )}
-          {week.status !== "optional" && week.status !== "reopened" && (
-            <p className="text-muted">Due by the end of {formatDay(week.due_on)}.</p>
           )}
           <ReportEditor
             // Reopening starts the editor afresh. Saving a first draft must not: it would lose later typing.
@@ -53,7 +53,7 @@ export default async function MyReportPage({ params }: PageProps<"/my/reports/[w
       ) : (
         report && (
           <>
-            <p className="text-muted">
+            <p className="text-muted-foreground">
               Submitted {report.submitted_at && formatDateTime(report.submitted_at, account.timezone)}. It is locked.
               If something is wrong, ask an admin to reopen it.
             </p>

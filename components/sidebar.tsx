@@ -1,12 +1,13 @@
 "use client";
 
-import { BarChart3, CalendarCheck, ChevronsUpDown, FileText, FolderKanban, GitPullRequest, LayoutGrid, Lock, LogOut, Mail, Menu, ShieldCheck, UserCheck, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, CalendarCheck, ChevronsUpDown, Clock, FileText, FolderKanban, GitPullRequest, LayoutGrid, Lock, LogOut, Mail, Menu, ShieldCheck, UserCheck, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useTransition } from "react";
 import { signOut } from "@/app/auth/actions";
 import { saveTheme } from "@/app/theme/actions";
 import { Brand } from "@/components/brand";
+import { ClockControl } from "@/components/clock";
 import { PersonAvatar } from "@/components/person";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,6 +34,8 @@ type Item = {
   waiting?: number;
 };
 
+const myTime: Item = { href: "/time", label: "My time", icon: Clock };
+
 type Section = { label?: string; items: Item[] };
 
 function menuFor({ role, waiting, manages, leads }: Pick<Props, "role" | "waiting" | "manages" | "leads">): Section[] {
@@ -42,6 +45,7 @@ function menuFor({ role, waiting, manages, leads }: Pick<Props, "role" | "waitin
         { href: "/", label: "My project", icon: LayoutGrid, also: ["/my/project"] },
         { href: "/my/attendance", label: "My attendance", icon: CalendarCheck },
         { href: "/my/reports", label: "My reports", icon: FileText },
+        myTime,
         { href: "/my/reviews", label: "Reviews", icon: GitPullRequest },
       ],
     };
@@ -69,6 +73,7 @@ function menuFor({ role, waiting, manages, leads }: Pick<Props, "role" | "waitin
           : manages
             ? [{ href: "/managers/requests", label: "Requests", icon: UserCheck, waiting }]
             : []),
+        myTime,
       ],
     },
   ];
@@ -91,7 +96,7 @@ type Props = {
 export function Sidebar(props: Props) {
   return (
     <div className="sticky top-0 hidden h-dvh w-60 shrink-0 border-r md:block">
-      <SidebarContent {...props} />
+      <SidebarContent {...props} clock />
     </div>
   );
 }
@@ -119,11 +124,11 @@ export function MobileBar(props: Props) {
   );
 }
 
-function SidebarContent({ onNavigate, ...props }: Props & { onNavigate?: () => void }) {
+function SidebarContent({ onNavigate, clock, ...props }: Props & { onNavigate?: () => void; clock?: boolean }) {
   const pathname = usePathname();
   const isWithin = (path: string) => pathname === path || (path !== "/" && pathname.startsWith(`${path}/`));
   return (
-    <div className="flex h-full flex-col gap-6 p-3">
+    <div className="flex h-full flex-col gap-6 overflow-y-auto p-3">
       <Link href="/" onClick={onNavigate} className="rounded-md px-2 py-1">
         <Brand />
       </Link>
@@ -155,6 +160,7 @@ function SidebarContent({ onNavigate, ...props }: Props & { onNavigate?: () => v
           </div>
         ))}
       </nav>
+      {clock && <ClockControl place="side" />}
       <AccountMenu {...props} onNavigate={onNavigate} />
     </div>
   );

@@ -60,9 +60,12 @@ export function formatWeekday(date: string) {
 }
 
 /** Formats the week starting on a Monday as "14–20 Dec 2026". */
-export function formatWeek(monday: string) {
-  const first = formatDay(monday).split(" ");
-  const last = formatDay(addDays(monday, 6));
+export const formatWeek = (monday: string) => formatRange(monday, addDays(monday, 6));
+
+/** Formats two dates as "14–20 Dec 2026", without repeating what they share. */
+export function formatRange(from: string, to: string) {
+  const first = formatDay(from).split(" ");
+  const last = formatDay(to);
   const [, month, year] = last.split(" ");
   if (first[2] !== year) return `${first.join(" ")} – ${last}`;
   if (first[1] !== month) return `${first[0]} ${first[1]} – ${last}`;

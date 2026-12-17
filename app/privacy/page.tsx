@@ -51,6 +51,11 @@ export default function PrivacyPage() {
           opens or copies the file.
         </li>
         <li>
+          <strong>Time:</strong> for people who clock in or add time by hand, when each piece of work and each break started and
+          ended, the project or personal label it counts against, and a note if they write one. Also whether it was added by
+          hand or edited, their timezone, their targets, their labels and who they share with.
+        </li>
+        <li>
           <strong>People who sign in:</strong> name and email from Google, plus the organisation and reason they enter
           when asking for manager access. Employees asking to be added enter their name, project and, if they want, their
           employee ID. If a manager rejects a request, the reason is kept with it.
@@ -60,13 +65,14 @@ export default function PrivacyPage() {
           someone to another project, or changed access, employees, meetings or attendance,
           and who submitted or reopened a weekly report. Report text is not copied there. It also records when a GitHub
           account is connected or disconnected, with its username, and the address of each file link added, changed or
-          deleted.
+          deleted. When someone adds, edits or deletes time by hand, or a manager unlocks an entry, it records the project
+          and the times. For labels and breaks it records only that something changed.
         </li>
       </ul>
 
       <h2>Why</h2>
       <p>
-        To take attendance, report it by meeting, week and month, collect weekly reports, and correct mistakes. Nothing
+        To take attendance, report it by meeting, week and month, collect weekly reports, let people see where their time goes, and correct mistakes. Nothing
         is used for adverts.
       </p>
 
@@ -114,6 +120,36 @@ export default function PrivacyPage() {
           can choose theirs.
         </li>
       </ul>
+
+      <h2>Who can see time</h2>
+      <p>
+        The owner, and a project&apos;s managers and tech lead, always see the time tracked on that project, with its notes. Time on a personal
+        label is seen by nobody else, the owner included, unless the person shares it. Everyone has one setting for this, and can give a single entry a setting of its own:
+      </p>
+      <ul>
+        <li>
+          <strong>Only me:</strong> nobody else sees it, apart from the people above when it is on a project. Everyone starts with this.
+        </li>
+        <li>
+          <strong>My project team:</strong> everyone on the project you are on now, its managers and tech lead, and the owner. If you move, it means your new
+          team.
+        </li>
+        <li>
+          <strong>Chosen people:</strong> only the people you pick, for as long as they have access to this app.
+        </li>
+        <li>
+          <strong>Everyone at Nasken:</strong> everyone with an active account.
+        </li>
+      </ul>
+      <p>
+        Changing a setting takes effect at once, also for earlier time. People you share with see the times, the project and your note, and can&apos;t
+        change anything. Breaks and the names of your labels are never shown to anyone else. To choose people, everyone with an account sees the
+        names of the others, and an email address where two people have the same name.
+      </p>
+      <p>
+        These rules are enforced by the database and not only by the pages. Whoever runs the database can still technically read
+        everything in it, private time included.
+      </p>
 
       <h2>Where it is kept</h2>
       <p>
@@ -176,8 +212,8 @@ export default function PrivacyPage() {
       <p>
         Archived employees stay in past reports. When an employee is permanently deleted, their details, attendance,
         weekly reports and email records are removed from every project they were on, and their personal details are taken out of the activity log. If discussion notes
-        mention them, a manager has to edit those notes. Their sign-in account, with their name and email from Google,
-        stays until they ask for it to be removed.
+        mention them, a manager has to edit those notes. Their sign-in account, with their name and email from Google
+        and the time they tracked, stays until they ask for it to be removed.
       </p>
       <p>
         To see, correct or delete your data, contact{" "}

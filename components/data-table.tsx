@@ -88,7 +88,8 @@ export function DataTable({ caption, columns, rows, sorted, footer = [], wide }:
           />
         </div>
       )}
-      <div className={cn(tablePanelClass, wide && "overflow-x-auto")}>
+      {/* "relative" keeps the hidden words in the table inside its box. Without it they widen the whole page. */}
+      <div className={cn(tablePanelClass, wide && "relative overflow-x-auto")}>
         <Table role="table" aria-label={caption} className="max-md:block">
           <TableHeader role="rowgroup" className="max-md:sr-only">
             <TableRow role="row">
@@ -162,7 +163,7 @@ function BodyRow({ row: { cells, opens }, columns }: { row: Row; columns: Column
           <TableCell
             key={key ?? label}
             role="cell"
-            className={cn(shared, numeric && "md:text-right", wide && "max-md:col-span-2", isEmpty && "max-md:hidden")}
+            className={cn(shared, numeric && "md:text-right md:whitespace-nowrap", wide && "max-md:col-span-2", isEmpty && "max-md:hidden")}
           >
             {!hideLabel && (
               <span aria-hidden="true" className="block text-xs font-normal text-muted-foreground md:hidden">

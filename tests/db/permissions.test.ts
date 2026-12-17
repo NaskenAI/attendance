@@ -19,6 +19,16 @@ const pending: Who[] = ["pending"];
 /** Their own settings: anyone who can be sent an email. */
 const members: Who[] = [...viewers, "managerB", "employeeA"];
 
+/** On project A themselves, or able to see it. */
+const onProject: Who[] = [...viewers, "employeeA"];
+
+const signedIn = everyone.filter((who) => who !== "signedOut" && who !== "pending").map((who) => `:${who}`).join(", ");
+/** A clock that everyone started this minute, or earlier. Other tests may have left one running. */
+const running = (kind: "work" | "break", since = "date_trunc('minute', now())") =>
+  `delete from public.time_entries where profile_id in (${signedIn}) and id <> :entry;
+   insert into public.time_entries (profile_id, shift_id, kind, project_id, started_at)
+   select id, gen_random_uuid(), '${kind}', ${kind === "work" ? ":toProject" : "null"}, ${since} from public.profiles where id in (${signedIn})`;
+
 /** SQL with names such as :project for the rows made below. It counts as allowed when it gives a row and `ok`, if there, is true. */
 type Check = [allowed: Who[], statement: string, setup?: string];
 
@@ -88,11 +98,59 @@ const tables: Record<string, Partial<Record<"select" | "insert" | "update" | "de
     insert: [members, "insert into email_settings (profile_id) values (auth.uid())", "delete from public.email_settings"],
     update: [members, "update email_settings set digests = false where profile_id = auth.uid()"],
   },
+  sharing_settings: {
+    select: [members, "select 1 from sharing_settings where profile_id = auth.uid()"],
+    insert: [members, "insert into sharing_settings (kind) values ('time')", "delete from public.sharing_settings"],
+    update: [members, "update sharing_settings set sharing = 'everyone' where profile_id = auth.uid()"],
+  },
+  time_settings: {
+    select: [members, "select 1 from time_settings where profile_id = auth.uid()"],
+    insert: [members, "insert into time_settings (daily_minutes) values (60)", "delete from public.time_settings"],
+    update: [members, "update time_settings set daily_minutes = 60 where profile_id = auth.uid()"],
+  },
+  // The owner of the site included, nobody sees another person's label.
+  time_labels: {
+    select: [["employeeA"], "select 1 from time_labels where id = :label"],
+    insert: [members, "insert into time_labels (name) values ('New')"],
+    update: [["employeeA"], "update time_labels set name = 'Changed' where id = :label"],
+  },
+  time_entries: { select: [onProject, "select 1 from time_entries where id = :entry"] },
   profiles: { select: [["superAdmin", "pending"], "select 1 from profiles where id = :pending"] },
   audit_log: { select: [superOnly, "select 1 from audit_log where related_id = :project"] },
 };
 
 const functions: Record<string, Check | Check[]> = {
+  answer_forgotten_clock: [
+    members,
+    "select answer_forgotten_clock((now() - interval '12 hours') at time zone 'Asia/Kolkata')",
+    running("work", "date_trunc('minute', now()) - interval '13 hours'"),
+  ],
+  clock_in: [onProject, "select clock_in(:project)"],
+  clock_out: [members, "select clock_out()", running("work")],
+  // The entry is 10 days old, so it has to be unlocked first.
+  delete_time: [["employeeA"], "select delete_time(:entry)", "update public.time_entries set unlocked_until = now() + interval '1 day' where id = :entry"],
+  end_break: [onProject, "select end_break(:project)", running("break")],
+  my_clock: [members, "select my_clock() is not null as ok"],
+  my_time: [members, "select my_time(current_date, current_date) is not null as ok"],
+  people_to_share_with: [members, "select 1 from people_to_share_with()"],
+  project_time: [viewers, "select jsonb_array_length(project_time(current_date - 12, current_date, :project) -> 'days') > 0 as ok"],
+  project_time_entries: [viewers, "select jsonb_array_length(project_time_entries(current_date - 12, current_date, :project)) > 0 as ok"],
+  report_minutes: [onProject, "select report_minutes(:employee, '2026-11-30') is not null as ok"],
+  save_time: [
+    onProject,
+    `select save_time(jsonb_build_array(jsonb_build_object('kind', 'work', 'project_id', :project,
+       'start', (now() - interval '2 days') at time zone 'Asia/Kolkata', 'end', (now() - interval '47 hours') at time zone 'Asia/Kolkata')))`,
+  ],
+  set_clock_note: [members, "select set_clock_note('x')", running("work")],
+  share_time: [["employeeA"], "select share_time(:entry, 'everyone')"],
+  shared_time: [
+    members.filter((who) => who !== "employeeA"),
+    "select shared_time(current_date - 12, current_date) @> jsonb_build_array(jsonb_build_object('id', :entry)) as ok",
+    "update public.time_entries set sharing = 'everyone' where id = :entry",
+  ],
+  start_break: [members, "select start_break()", running("work")],
+  switch_work: [onProject, "select switch_work(:project)", running("work")],
+  unlock_time: [managers, "select unlock_time(:entry)"],
   app_emails: [managers, "select jsonb_array_length(app_emails(:project)) > 0 as ok"],
   approve_employee_request: [admins, "select approve_employee_request(:pending, 'Joiner', :project)"],
   attendance_report: [viewers, "select attendance_report(:project) is not null as ok"],
@@ -214,6 +272,16 @@ beforeAll(async () => {
   const email = await one("insert into public.emails (conversation_id, direction, from_address, subject) values ($1, 'sent', 'x@example.com', 'Hello')", [ids.conversation]);
   await sql("insert into public.email_recipients (email_id, address, employee_id) values ($1, 'x@example.com', $2)", [email, ids.employee]);
   for (const who of new Set(members)) await sql("insert into public.email_settings (profile_id) values ($1) on conflict do nothing", [ids[who]]);
+  for (const who of new Set(members)) {
+    await sql("insert into public.sharing_settings (profile_id, kind) values ($1, 'time') on conflict do nothing", [ids[who]]);
+    await sql("insert into public.time_settings (profile_id) values ($1) on conflict do nothing", [ids[who]]);
+  }
+  ids.label = await one("insert into public.time_labels (profile_id, name) values ($1, 'Planning')", [ids.employeeA]);
+  ids.entry = await one(
+    `insert into public.time_entries (profile_id, shift_id, kind, project_id, started_at, ended_at)
+     values ($1, gen_random_uuid(), 'work', $2, now() - interval '10 days 1 hour', now() - interval '10 days')`,
+    [ids.employeeA, ids.project],
+  );
   const asked = await apiClient(ids.pending).rpc("submit_employee_request", { p_full_name: "Joiner", p_project_id: ids.project });
   if (asked.error) throw asked.error;
   await sql("update public.profiles set request_notified_at = null where id = $1", [ids.pending]);
@@ -226,7 +294,7 @@ async function isAllowed(who: Who, [, statement, setup]: Check) {
   const fill = (text: string) => text.replace(/(?<!:):([a-zA-Z]+)\b/g, (_, name: string) => `'${ids[name]}'::uuid`);
   try {
     await client.query("begin");
-    if (setup) await client.query(setup);
+    if (setup) await client.query(fill(setup));
     await client.query("set local search_path = public");
     const claims = who === "signedOut" ? { role: "anon" } : { sub: ids[who], role: "authenticated" };
     await client.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify(claims)]);
@@ -293,7 +361,7 @@ describe("the lists above are complete", () => {
        select proname from pg_proc where pronamespace in ('public'::regnamespace, 'private'::regnamespace) and prosrc like '%is_admin()%'`,
     );
     expect(uses.map(({ name }) => name).toSorted()).toEqual([
-      "can_decide_requests", "people manage their own email settings", "sees_projects",
+      "can_decide_requests", "is_member", "people manage their own email settings", "sees_projects", "unlock_time",
     ]);
   });
 });

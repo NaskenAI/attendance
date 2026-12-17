@@ -208,7 +208,7 @@ export default async function EmployeePage({ params, searchParams }: PageProps<"
           <h2 className="text-base font-medium">Delete permanently</h2>
           <p className="text-muted-foreground">
             Deletes the employee and {marks === 1 ? "1 attendance mark" : `${marks} attendance marks`}, and removes
-            their details from the audit log.{moves && " Their records in the projects they moved from are deleted too."} This cannot be undone.
+            their details from the audit log.{moves && " Their records in the projects they moved from are deleted too."} Time they tracked stays in the project&apos;s totals. This cannot be undone.
           </p>
           <DeleteForm id={employee.id} name={employee.full_name} />
         </section>

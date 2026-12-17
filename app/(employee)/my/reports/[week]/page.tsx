@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { GitHubActivity } from "@/components/github-activity";
 import { PageHeader } from "@/components/page-header";
 import { ReportTextView } from "@/components/report-text";
+import { TrackedTime } from "@/components/tracked-time";
 import { WeekStatus } from "@/components/week-status";
 import { requireEmployee } from "@/lib/auth";
 import { formatDateTime, formatDay, formatWeek } from "@/lib/dates";
@@ -32,6 +33,7 @@ export default async function MyReportPage({ params }: PageProps<"/my/reports/[w
         }
       />
       <WeekStatus status={week.status} />
+      <TrackedTime employeeId={report?.employee_id ?? account.id} week={week.week_start} />
       {isWritable(week.status) ? (
         <>
           {week.status === "reopened" && (

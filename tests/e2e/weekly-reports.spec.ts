@@ -49,10 +49,19 @@ test("write, submit, reopen and submit a weekly report again", async ({ page, co
   await page.reload();
   await expect(page.getByLabel("What I did")).toHaveValue("Line one\n<b>Line two</b>");
   // Going away and back with the browser brings up the latest draft, not an older one.
+  // Saving is slow here, so they are back before it has finished.
+  await page.route("**/my/reports**", async (route) => {
+    if (route.request().method() === "POST") await new Promise((done) => setTimeout(done, 1500));
+    await route.continue();
+  });
   await page.getByLabel("Blockers").fill("Waiting for access");
   await page.getByRole("link", { name: "Back to my reports" }).click();
   await expect(weeks.nth(1)).toContainText("Draft");
   await page.goBack();
+  await expect(page.getByLabel("Blockers")).toHaveValue("Waiting for access");
+  await expect(page.getByText("✓ Draft saved")).toBeVisible({ timeout: 10_000 });
+  await page.unroute("**/my/reports**");
+  await page.reload();
   await expect(page.getByLabel("Blockers")).toHaveValue("Waiting for access");
 
   // The admin sees that there is a draft, but cannot open it.

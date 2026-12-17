@@ -6,14 +6,25 @@ import { toCsv, toXlsx } from "@/lib/export";
 import { parsePeriod } from "@/lib/periods";
 import { getProject } from "@/lib/projects";
 import { getEmployeeReport, getReport } from "@/lib/report-data";
+import { getReportGrid } from "@/lib/weekly-report-data";
+import { weeklyReportsTable } from "@/lib/weekly-reports";
 import { describePeriod, reportTables, type ReportKind, type Table } from "@/lib/report-tables";
 
 const isReport = (kind: string): kind is ReportKind => Object.hasOwn(reportTables, kind);
 
 async function loadTable(params: Record<string, string>): Promise<{ table: Table; name: string }> {
   const kind = params.report ?? "";
-  if (!isReport(kind)) notFound();
   const choice = parsePeriod(params);
+  if (kind === "weekly-reports") {
+    const project = params.project === undefined || params.project === "all" ? undefined : await getProject(params.project);
+    const grid = await getReportGrid({ ...choice, projectId: project?.id });
+    const period = describePeriod(choice.period, { ...grid, project: project ? { ...project, threshold: 0 } : null });
+    return {
+      table: weeklyReportsTable(grid, !project),
+      name: `${project?.name ?? "All projects"} weekly reports ${period.replace("All meetings", "All weeks")}`,
+    };
+  }
+  if (!isReport(kind)) notFound();
   if (kind === "history") {
     const { report, employee } = await getEmployeeReport(params.employee, choice);
     return {

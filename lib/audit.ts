@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Json } from "@/lib/database.types";
-import { meetingName } from "@/lib/dates";
+import { formatWeek, meetingName } from "@/lib/dates";
 
 export const auditActions = {
   "admin.approved": "Approved admin",
@@ -16,6 +16,8 @@ export const auditActions = {
   "employee.unlinked": "Unlinked sign-in account",
   "employee_request.approved": "Approved employee request",
   "employee_request.rejected": "Rejected employee request",
+  "report.submitted": "Submitted weekly report",
+  "report.reopened": "Reopened weekly report",
   "attendance.marked": "Marked as attended",
   "attendance.cleared": "Marked as missed",
   "meeting.cancelled": "Cancelled meeting",
@@ -83,6 +85,9 @@ export function describeChanges(action: string, beforeJson: Json, afterJson: Jso
     return Object.entries(employeeFields)
       .filter(([key]) => before[key] !== after[key])
       .map(([key, label]) => `${label}: ${show(before[key])} → ${show(after[key])}`);
+  }
+  if (action.startsWith("report.") && after) {
+    return [`Week of ${formatWeek(String(after.week_start))}${after.late ? ", late" : ""}`];
   }
   if (action === "meeting.edited" && before && after) {
     return [

@@ -3,7 +3,7 @@ import type { ReportKind } from "@/lib/report-tables";
 type Props = {
   /** What is being downloaded, for screen readers. */
   name: string;
-  report: ReportKind;
+  report: ReportKind | "weekly-reports";
   /** Project or employee, and the period. */
   params: Record<string, string | undefined>;
 };

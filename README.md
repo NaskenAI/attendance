@@ -11,7 +11,7 @@ A web app for recording who attends project meetings, with Google sign-in and ad
 | Role | Can do |
 | --- | --- |
 | `super_admin` | Everything, including approving admins, reading the audit log and permanently deleting employees. One permanent account. |
-| `admin` | Manage every project, employee, meeting and attendance record. |
+| `admin` | Manage every project, employee, meeting and attendance record, and read submitted weekly reports. |
 | `employee` | See their own attendance and reports, and change their own name. Nothing else. |
 | `pending` | Ask to be added as an employee, or ask for admin access. |
 | `rejected`, `revoked` | See a "not approved" page. |
@@ -57,6 +57,17 @@ The attendance list has everyone who was active in the project on the meeting da
 - Ticks by other admins appear within about 15 seconds. If two admins change the same person, the later tap wins.
 - **Discussion notes** save by themselves as plain text. If someone else changed them while you were typing, the app shows both versions and asks which to keep.
 - **Mark meeting as done** only changes the status on the Today list. Everything can still be edited.
+
+## Weekly reports
+
+Each employee writes one report for each week, Monday to Sunday in the project's timezone: what they did, what is next, and blockers.
+
+- Set the due day, or turn reports off, under **Projects > Edit**. The default is the end of Monday for the week before.
+- A draft saves by itself, and only its author can read it. Admins see only that it exists.
+- A submitted report is locked. An admin can reopen it, and the employee then submits it again.
+- **Late** is decided the first time a report is submitted. Reopening it later, or changing the due day, does not change that.
+- **Missing** covers only full weeks: after the person's start date, and after reports were turned on. The week someone joins or leaves is optional. Turning reports off and on again, or archiving and restoring the project, starts afresh, so earlier weeks without a report stop showing as missing.
+- The grid is under **Reports > Weekly reports**, with CSV and Excel downloads. Downloads have the statuses, not the report text.
 
 ## How reports count
 

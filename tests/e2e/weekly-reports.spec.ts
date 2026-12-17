@@ -1,0 +1,138 @@
+import { readFile } from "node:fs/promises";
+import { expect, test } from "@playwright/test";
+import { addDays, formatWeek } from "@/lib/dates";
+import { expectNoSidewaysScroll, signInAs } from "../helpers/browser-session";
+import { addEmployeeRow, addProjectRow } from "../helpers/project-data";
+import { createAuthUser, createUserWithRole, sql, uniqueEmail } from "../helpers/supabase";
+
+test("write, submit, reopen and submit a weekly report again", async ({ page, context }) => {
+  const [{ monday }] = await sql<{ monday: string }>(
+    "select date_trunc('week', now() at time zone 'Asia/Kolkata')::date::text as monday",
+  );
+  const lastWeek = addDays(monday, -7);
+  const name = `Weekly ${Date.now()}`;
+  const projectId = await addProjectRow(name);
+  // Due on Sunday, so last week's report is on time whatever day the test runs.
+  await sql("update public.projects set reports_from = '2020-01-01', report_due_weekday = 7 where id = $1", [projectId]);
+  const email = uniqueEmail("weekly");
+  const employee = `=Writer ${Date.now()}`;
+  await addEmployeeRow(projectId, employee, { email, start: addDays(monday, -14) });
+  const userId = await createAuthUser(email);
+  const adminId = await createUserWithRole("admin");
+
+  await signInAs(context, userId);
+  await page.goto("/my/reports");
+  await expect(page.getByRole("link", { name: "Write this week's report" })).toBeVisible();
+  const weeks = page.getByRole("main").getByRole("listitem");
+  await expect(weeks).toHaveCount(3);
+  await expect(weeks.nth(2)).toContainText("Missing");
+  await expectNoSidewaysScroll(page);
+
+  // A draft saves by itself and survives a reload.
+  await page.getByRole("link", { name: `Write the report for ${formatWeek(lastWeek)}` }).click();
+  await page.getByRole("button", { name: "Submit report" }).click();
+  await expect(page.getByText("Write what you did before submitting")).toBeVisible();
+  // Typing goes on while the first draft is being saved, and none of it is lost.
+  let typed = "";
+  await page.route("**/my/reports/**", async (route) => {
+    if (route.request().method() === "POST") await new Promise((done) => setTimeout(done, 600));
+    await route.continue();
+  });
+  for (const part of ["Line", " one", "\n<b>Line", " two</b>"]) {
+    typed += part;
+    await page.getByLabel("What I did").pressSequentially(part, { delay: 30 });
+    await page.waitForTimeout(1100);
+  }
+  await expect(page.getByLabel("What I did")).toHaveValue(typed);
+  await expect(page.getByText("✓ Draft saved")).toBeVisible();
+  await page.unroute("**/my/reports/**");
+  await page.reload();
+  await expect(page.getByLabel("What I did")).toHaveValue("Line one\n<b>Line two</b>");
+  // Going away and back with the browser brings up the latest draft, not an older one.
+  // Saving is slow here, so they are back before it has finished.
+  await page.route("**/my/reports**", async (route) => {
+    if (route.request().method() === "POST") await new Promise((done) => setTimeout(done, 1500));
+    await route.continue();
+  });
+  await page.getByLabel("Blockers").fill("Waiting for access");
+  await page.getByRole("link", { name: "Back to my reports" }).click();
+  await expect(weeks.nth(1)).toContainText("Draft");
+  await page.goBack();
+  await expect(page.getByLabel("Blockers")).toHaveValue("Waiting for access");
+  await expect(page.getByText("✓ Draft saved")).toBeVisible({ timeout: 10_000 });
+  await page.unroute("**/my/reports**");
+  await page.reload();
+  await expect(page.getByLabel("Blockers")).toHaveValue("Waiting for access");
+
+  // The admin sees that there is a draft, but cannot open it.
+  await signInAs(context, adminId);
+  const gridUrl = `/reports?project=${projectId}&period=all&view=weekly-reports`;
+  await page.goto(gridUrl);
+  const row = page.getByRole("row", { name: new RegExp(employee) });
+  await expect(row.getByText("Draft")).toBeVisible();
+  await expect(row.getByRole("link")).toHaveCount(0);
+
+  await signInAs(context, userId);
+  await page.goto(`/my/reports/${lastWeek}`);
+  page.on("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Submit report" }).click();
+  await expect(page.getByText("It is locked.")).toBeVisible();
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+  await expect(page.getByText("<b>Line two</b>")).toBeVisible();
+  await expectNoSidewaysScroll(page);
+
+  await signInAs(context, adminId);
+  await page.goto("/reports");
+  await page.getByLabel("Project").selectOption(projectId);
+  await page.getByLabel("Period").selectOption("all");
+  await expect(page.getByRole("heading", { name: "All meetings" })).toBeVisible();
+  await page.getByRole("link", { name: "Weekly reports" }).click();
+  await expect(page.getByRole("heading", { name: "All weeks" })).toBeVisible();
+  await expect(row.getByText("Missing")).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  const [file] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("link", { name: "Download weekly reports as CSV" }).click(),
+  ]);
+  expect(file.suggestedFilename()).toBe(`${name.replace(" ", "-")}-weekly-reports-All-weeks.csv`);
+  expect(await readFile(await file.path(), "utf8")).toContain(`'${employee},,Missing,Submitted,Not written yet\r\n`);
+  const excel = await page.request.get(`/reports/export?report=weekly-reports&project=all&period=all&format=xlsx`);
+  expect((await excel.body()).subarray(0, 2).toString()).toBe("PK");
+
+  await row.getByRole("link", { name: formatWeek(lastWeek) }).click();
+  await expect(page.getByText("Waiting for access")).toBeVisible();
+  const reportUrl = page.url();
+  await page.getByRole("button", { name: "Reopen report" }).click();
+  await expect(page.getByText("The employee is changing this report.")).toBeVisible();
+
+  await signInAs(context, userId);
+  await page.goto(reportUrl);
+  await expect(page).toHaveURL("/my/attendance");
+  await page.goto("/my/reports");
+  await expect(weeks.nth(1)).toContainText("Reopened");
+  await page.goto(`/my/reports/${lastWeek}`);
+  await page.getByLabel("What I did").fill("Corrected");
+  await page.getByRole("button", { name: "Submit again" }).click();
+  await expect(page.getByText("It is locked.")).toBeVisible();
+  await expect(page.getByText("Corrected")).toBeVisible();
+});
+
+test("weekly reports can be set up for a project and turned off", async ({ page, context }) => {
+  const projectId = await addProjectRow(`Report settings ${Date.now()}`);
+  const email = uniqueEmail("off");
+  await addEmployeeRow(projectId, "No Reports", { email });
+  await signInAs(context, await createUserWithRole("admin"));
+  await page.goto(`/projects/${projectId}`);
+  await expect(page.getByLabel("Ask employees for a report")).toBeChecked();
+  await expect(page.getByLabel("Due by the end of")).toHaveValue("1");
+  await page.getByLabel("Ask employees for a report").uncheck();
+  await page.getByLabel("Due by the end of").selectOption("Wednesday");
+  await page.getByRole("button", { name: "Save project" }).click();
+  await expect(page.getByText("Project saved.")).toBeVisible();
+  await expect(page.getByLabel("Ask employees for a report")).not.toBeChecked();
+  await expect(page.getByLabel("Due by the end of")).toHaveValue("3");
+
+  await signInAs(context, await createAuthUser(email));
+  await page.goto("/my/reports");
+  await expect(page.getByText("Your project does not use weekly reports.")).toBeVisible();
+});

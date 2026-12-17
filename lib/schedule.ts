@@ -3,6 +3,8 @@ import { formatTime } from "@/lib/dates";
 /** Weekdays by number, Monday first, as the database stores them. */
 export const weekdayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 
+export const fullWeekdayNames = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
+
 /** Describes a schedule, such as "Mon–Fri, 9:30 am" or "Mon/Wed/Fri, 4:00 pm". */
 export function describeSchedule(weekdays: number[], startTime: string | null) {
   if (weekdays.length === 0 || !startTime) return "No regular meetings";

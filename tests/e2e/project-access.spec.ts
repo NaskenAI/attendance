@@ -170,4 +170,5 @@ test("the super admin gives access, and it counts at once", async ({ page, conte
   expect(await levels()).toEqual(["manage"]);
   await page.goto("/admins/audit?action=access.changed");
   await expect(page.getByRole("table", { name: "Audit log" }).getByRole("rowheader").first()).toContainText("View changed to Manage");
+  await sql("delete from public.projects where name like 'Old %'");
 });

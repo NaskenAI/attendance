@@ -12,7 +12,7 @@ A web app for recording who attends project meetings, with Google sign-in and ad
 | --- | --- |
 | `super_admin` | Everything, including approving admins, reading the audit log and permanently deleting employees. One permanent account. |
 | `admin` | Manage every project, employee, meeting and attendance record, and read submitted weekly reports. |
-| `employee` | See their own attendance and reports, connect their own GitHub account, and change their own name. Nothing else. |
+| `employee` | See their own attendance and reports, connect their own GitHub account, change their own name, and see and add links to their project's files. Nothing else. |
 | `pending` | Ask to be added as an employee, or ask for admin access. |
 | `rejected`, `revoked` | See a "not approved" page. |
 
@@ -80,6 +80,15 @@ When an employee submits a report, the app can save what they did on GitHub that
 - Commits count on the date git recorded them on the branch, so a rebased commit counts in the week of the rebase. Commits on a branch deleted before the report was submitted are not found. Anything left out because of size is listed.
 - **Only the server can write this record.** Employees and admins can read it, but not change it, even through the Supabase API. The server uses the Supabase secret key for this in one file, `lib/privileged.ts`, and a test checks which files use it.
 - With an Anthropic API key, a short AI summary appears above the list. Each point links to the commits or pull requests it came from, and a point citing anything else is dropped.
+
+## Project files
+
+Each project has a list of links to its files, such as a spec in Google Drive. The app keeps only the link and never opens it.
+
+- **Links don't give access.** Share the file or folder itself with the people who need it.
+- Admins see the list under **Projects > Edit** and can change any link. Employees see it under **Files**, can add links, and can change only their own.
+- Links must start with `https://`. The real domain is shown next to each title.
+- The audit log keeps the address of every link added, changed or deleted.
 
 ## How reports count
 

@@ -169,6 +169,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"project_files": {
+                  Row: {
+                    "added_by": string | null,"created_at": string,"id": string,"kind": Database["public"]['Enums']["file_kind"],"project_id": string,"purpose": string,"title": string,"updated_at": string,"url": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "added_by"?: string | null,"created_at"?: string,"id"?: string,"kind": Database["public"]['Enums']["file_kind"],"project_id": string,"purpose": string,"title": string,"updated_at"?: string,"url": string
+                  }
+                  Update: {
+                    "added_by"?: string | null,"created_at"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["file_kind"],"project_id"?: string,"purpose"?: string,"title"?: string,"updated_at"?: string,"url"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "project_files_added_by_fkey"
+      columns: ["added_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "project_files_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"project_repositories": {
                   Row: {
                     "created_at": string,"full_name": string,"id": string,"project_id": string
@@ -327,6 +353,11 @@ isOneToOne: false
               "due_on": string,"late": boolean,"report_id": string,"status": string,"week_start": string
             }[]
                            },
+"project_file_list":
+{ Args: { "p_project_id"?: string }; Returns: {
+              "added_by_name": string,"can_edit": boolean,"created_at": string,"id": string,"kind": Database["public"]['Enums']["file_kind"],"purpose": string,"title": string,"url": string
+            }[]
+                           },
 "project_meetings":
 { Args: { "p_limit"?: number,"p_project_id": string }; Returns: Json
                            },
@@ -373,7 +404,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "access_decision": "approve"|"reject"|"revoke"|"restore","activity_status": "collecting"|"collected"|"failed","employee_request_status": "open"|"rejected","employee_status": "active"|"archived","meeting_status": "held"|"cancelled","report_status": "draft"|"submitted"|"reopened","user_role": "super_admin"|"admin"|"pending"|"rejected"|"revoked"|"employee"
+            "access_decision": "approve"|"reject"|"revoke"|"restore","activity_status": "collecting"|"collected"|"failed","employee_request_status": "open"|"rejected","employee_status": "active"|"archived","file_kind": "spec"|"design"|"meeting_notes"|"data"|"contract"|"other","meeting_status": "held"|"cancelled","report_status": "draft"|"submitted"|"reopened","user_role": "super_admin"|"admin"|"pending"|"rejected"|"revoked"|"employee"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -489,7 +520,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "access_decision": ["approve", "reject", "revoke", "restore"],"activity_status": ["collecting", "collected", "failed"],"employee_request_status": ["open", "rejected"],"employee_status": ["active", "archived"],"meeting_status": ["held", "cancelled"],"report_status": ["draft", "submitted", "reopened"],"user_role": ["super_admin", "admin", "pending", "rejected", "revoked", "employee"]
+            "access_decision": ["approve", "reject", "revoke", "restore"],"activity_status": ["collecting", "collected", "failed"],"employee_request_status": ["open", "rejected"],"employee_status": ["active", "archived"],"file_kind": ["spec", "design", "meeting_notes", "data", "contract", "other"],"meeting_status": ["held", "cancelled"],"report_status": ["draft", "submitted", "reopened"],"user_role": ["super_admin", "admin", "pending", "rejected", "revoked", "employee"]
           }
         }
 } as const

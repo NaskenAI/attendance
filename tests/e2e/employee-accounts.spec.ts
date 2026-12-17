@@ -25,7 +25,7 @@ test("an employee sees their own attendance and no admin page", async ({ page, c
   await expect(page.getByText("Weekly attendance")).toBeVisible();
   await expect(page.getByRole("row", { name: /Kickoff/ })).toContainText("Attended");
   await expect(page.getByRole("row", { name: /Second/ })).toContainText("Missed");
-  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText(["My attendance", "My reports"]);
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText(["My attendance", "My reports", "Files"]);
   await expectNoSidewaysScroll(page);
 
   await page.getByLabel("Your name").fill("Viewer Renamed");

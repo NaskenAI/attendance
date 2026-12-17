@@ -10,6 +10,7 @@ export type MyAccount = {
   employee_id: string | null;
   email: string;
   start_date: string;
+  project_id: string;
   project_name: string;
 };
 

@@ -29,6 +29,10 @@ export default function PrivacyPage() {
           of pull requests they opened, merged or closed, and reviews they gave. It never saves code.
         </li>
         <li>
+          <strong>Project files:</strong> links only, with a title, what each is for, who added it and when. The app never
+          opens or copies the file.
+        </li>
+        <li>
           <strong>People who sign in:</strong> name and email from Google, plus the organisation and reason they enter
           when asking for admin access. Employees asking to be added enter their name, project and, if they want, their
           employee ID. If an admin rejects a request, the reason is kept with it.
@@ -36,7 +40,8 @@ export default function PrivacyPage() {
         <li>
           <strong>Activity log:</strong> who approved admins or employees, or changed employees, meetings or attendance,
           and who submitted or reopened a weekly report. Report text is not copied there. It also records when a GitHub
-          account is connected or disconnected, with its username.
+          account is connected or disconnected, with its username, and the address of each file link added, changed or
+          deleted.
         </li>
       </ul>
 
@@ -58,6 +63,10 @@ export default function PrivacyPage() {
           Employees can sign in and see only their own record: name, employee ID, email, start date, project name, and
           the meetings they attended and missed, and their own weekly reports and GitHub activity. They can change their own name. They
           cannot see other employees, meeting notes, or notes an admin wrote about them.
+        </li>
+        <li>
+          Employees also see their own project&apos;s file links, with the name of whoever added each one. They can change
+          only links they added.
         </li>
         <li>
           People waiting for approval can see the details they entered, and the names of active projects so that they

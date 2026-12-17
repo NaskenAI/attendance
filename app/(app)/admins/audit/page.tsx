@@ -82,6 +82,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/admins/aud
   const subject = (entry: Entry) => {
     if (entry.entity === "profile") return emails.get(entry.entity_id) ?? "Deleted account";
     if (entry.entity === "meeting") return names.get(entry.entity_id) ?? "Deleted meeting";
+    if (entry.entity === "file") return String(asObject(entry.after ?? entry.before)?.title);
     const recorded = asObject(entry.after)?.full_name ?? asObject(entry.before)?.full_name;
     // The project itself is shown beside it.
     if (entry.entity === "project") return String(recorded);

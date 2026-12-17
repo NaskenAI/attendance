@@ -31,7 +31,9 @@ const repository = {
 
 /** The copy for the Reviews pages: two of the person's own, one of them merged by someone else. */
 const day = 86_400_000;
-const before = (days: number) => new Date(Date.now() - days * day).toISOString();
+// One moment for them all: a millisecond more would turn "1 day" between two of them into 23 hours.
+const started = Date.now();
+const before = (days: number) => new Date(started - days * day).toISOString();
 const me = { login: PERSON.login, databaseId: PERSON.id };
 const other = { login: "outside-example", databaseId: 99 };
 const synced = (number: number, title: string, values: object) => ({

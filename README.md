@@ -185,6 +185,40 @@ Projects with [GitHub](#github-activity-optional) set up get a **Reviews** tab f
 
 It needs no GitHub permission beyond the ones below. Emails need a `RESEND_API_KEY` that can send from `updates.nasken.ai`.
 
+## Time tracking
+
+Everyone with an account can track time. The clock is in the sidebar on every page, and at the top on phones.
+
+- **Clock in, Start break, End break, Clock out.** Changing **Working on** starts a new entry from that moment. Breaks never count as work.
+- After clocking out, the day's entries are shown so that the split can be fixed. The clock has already stopped by then.
+- The database's clock decides, never the device's. Times are whole minutes. A second clock-in is refused, on any device.
+- **Forgotten clocks:** 12 hours after clocking in, or at the next 3 am, the clock stops counting. The person's next visit asks when they stopped. Until they answer, the extra time is not counted.
+- **Changes:** people can add, edit and delete their own time for 7 days. After that an entry is locked. A manager with Edit on the project can unlock its entries, each for another 7 days. A tech lead can unlock their team's, but not their own. Entries show **Added by hand** or **Edited**, and the changes are in the audit log. Entries can never overlap.
+- **What it counts against:** a project the person is on or can view, or a personal label such as "Planning".
+- **Timezone:** the one under **My time > Settings**, or else the project's. It decides which day time falls on, so work past midnight is split over two days.
+
+| Page | Shows |
+| --- | --- |
+| My time | Your totals, averages, targets, a chart for each day, and CSV downloads |
+| Reports > Time | For managers and tech leads: time on their projects, for each person by day, week and month, with CSV and Excel downloads |
+| A weekly report | The hours tracked on that project in that week, read-only |
+
+How the figures count:
+
+- An average per week uses only whole weeks that are over, Monday to Sunday. The difference from the weekly target does too. The difference from the daily target counts the days worked.
+- A shift belongs to the day it started for average start and finish times.
+- A range that is still running is compared with as many days of the range before it.
+- Manager reports use each project's own timezone, and count time once it has ended.
+
+Who can see it:
+
+- The owner, and a project's managers and tech lead, always see the time on it. They never see breaks or labels.
+- Each person chooses who else sees their time: **Only me** (the default), **My project team**, **Chosen people** or **Everyone at Nasken**. One entry can have its own setting. A label's name is never shown to anyone else.
+- Deleting an employee leaves their time in place, so that the project's totals stay right.
+- Row Level Security enforces this, for the owner too. Whoever runs the database can technically read everything, and the privacy page says so.
+
+Phones can add the app to the home screen, where it opens without the browser around it.
+
 ## Project files
 
 Each project has a list of links to its files, such as a spec in Google Drive. The app keeps only the link and never opens it.

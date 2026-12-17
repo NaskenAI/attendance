@@ -579,6 +579,98 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"sharing_settings": {
+                  Row: {
+                    "kind": string,"profile_id": string,"shared_with": (string)[],"sharing": Database["public"]['Enums']["sharing_level"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "kind": string,"profile_id"?: string,"shared_with"?: (string)[],"sharing"?: Database["public"]['Enums']["sharing_level"]
+                  }
+                  Update: {
+                    "kind"?: string,"profile_id"?: string,"shared_with"?: (string)[],"sharing"?: Database["public"]['Enums']["sharing_level"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sharing_settings_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"time_entries": {
+                  Row: {
+                    "created_at": string,"edited_at": string | null,"ended_at": string | null,"id": string,"kind": string,"label_id": string | null,"manual": boolean,"note": string | null,"profile_id": string,"project_id": string | null,"shared_with": (string)[],"sharing": Database["public"]['Enums']["sharing_level"] | null,"shift_id": string,"started_at": string,"unlocked_until": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"edited_at"?: string | null,"ended_at"?: string | null,"id"?: string,"kind": string,"label_id"?: string | null,"manual"?: boolean,"note"?: string | null,"profile_id": string,"project_id"?: string | null,"shared_with"?: (string)[],"sharing"?: Database["public"]['Enums']["sharing_level"] | null,"shift_id": string,"started_at": string,"unlocked_until"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"edited_at"?: string | null,"ended_at"?: string | null,"id"?: string,"kind"?: string,"label_id"?: string | null,"manual"?: boolean,"note"?: string | null,"profile_id"?: string,"project_id"?: string | null,"shared_with"?: (string)[],"sharing"?: Database["public"]['Enums']["sharing_level"] | null,"shift_id"?: string,"started_at"?: string,"unlocked_until"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "time_entries_label_id_profile_id_fkey"
+      columns: ["label_id","profile_id"]
+isOneToOne: false
+      referencedRelation: "time_labels"
+      referencedColumns: ["id","profile_id"]
+    },{
+      foreignKeyName: "time_entries_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "time_entries_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"time_labels": {
+                  Row: {
+                    "archived": boolean,"created_at": string,"id": string,"name": string,"profile_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived"?: boolean,"created_at"?: string,"id"?: string,"name": string,"profile_id"?: string
+                  }
+                  Update: {
+                    "archived"?: boolean,"created_at"?: string,"id"?: string,"name"?: string,"profile_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "time_labels_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"time_settings": {
+                  Row: {
+                    "daily_minutes": number | null,"profile_id": string,"timezone": string | null,"weekly_minutes": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "daily_minutes"?: number | null,"profile_id"?: string,"timezone"?: string | null,"weekly_minutes"?: number | null
+                  }
+                  Update: {
+                    "daily_minutes"?: number | null,"profile_id"?: string,"timezone"?: string | null,"weekly_minutes"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "time_settings_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"weekly_reports": {
                   Row: {
                     "blockers": string,"created_at": string,"done": string,"due_on": string | null,"employee_id": string,"id": string,"late": boolean | null,"next_steps": string,"reopened_at": string | null,"status": Database["public"]['Enums']["report_status"],"submitted_at": string | null,"updated_at": string,"week_start": string
@@ -605,7 +697,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "app_emails":
+            "answer_forgotten_clock":
+{ Args: { "p_stopped": string }; Returns: undefined
+                           },
+"app_emails":
 { Args: { "p_project_id": string }; Returns: Json
                            },
 "approve_employee_request":
@@ -637,11 +732,20 @@ isOneToOne: false
               "recipient": string,"requester_email": string,"requester_name": string
             }[]
                            },
+"clock_in":
+{ Args: { "p_label_id"?: string,"p_project_id"?: string }; Returns: undefined
+                           },
+"clock_out":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "connect_github":
 { Args: { "p_github_user_id": number,"p_login": string,"p_profile_id": string }; Returns: undefined
                            },
 "decide_access":
 { Args: { "p_decision": Database["public"]['Enums']["access_decision"],"p_profile_id": string }; Returns: Database["public"]['Enums']["user_role"]
+                           },
+"delete_time":
+{ Args: { "p_entry_id": string }; Returns: undefined
                            },
 "digest_content":
 { Args: { "p_now"?: string,"p_project_id": string,"p_week_start": string }; Returns: Json
@@ -660,6 +764,9 @@ isOneToOne: false
                            },
 "employee_sign_in":
 { Args: { "p_employee_id": string }; Returns: string
+                           },
+"end_break":
+{ Args: { "p_label_id"?: string,"p_project_id"?: string }; Returns: undefined
                            },
 "hold_email":
 { Args: { "p_recipient_id": string }; Returns: undefined
@@ -691,6 +798,9 @@ isOneToOne: false
 "my_attendance":
 { Args: { "p_from"?: string,"p_period"?: string,"p_to"?: string }; Returns: Json
                            },
+"my_clock":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "my_github":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -714,6 +824,14 @@ isOneToOne: false
 "my_reviews":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"my_time":
+{ Args: { "p_from": string,"p_to": string }; Returns: Json
+                           },
+"people_to_share_with":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "id": string,"name": string
+            }[]
+                           },
 "project_conversations":
 { Args: { "p_project_id": string }; Returns: Json
                            },
@@ -733,6 +851,12 @@ isOneToOne: false
                            },
 "project_reviews":
 { Args: { "p_from"?: string,"p_period": string,"p_project_id": string,"p_to"?: string }; Returns: Json
+                           },
+"project_time":
+{ Args: { "p_from": string,"p_project_id"?: string,"p_to": string }; Returns: Json
+                           },
+"project_time_entries":
+{ Args: { "p_from": string,"p_person_id"?: string,"p_project_id"?: string,"p_to": string }; Returns: Json
                            },
 "projects_overview":
 { Args: { "p_archived"?: boolean,"p_project_id"?: string }; Returns: Json
@@ -769,6 +893,9 @@ isOneToOne: false
 "reply_address_owner":
 { Args: { "p_token": string }; Returns: string
                            },
+"report_minutes":
+{ Args: { "p_employee_id": string,"p_week": string }; Returns: number
+                           },
 "repositories_to_sync":
 { Args: Record<PropertyKey, never>; Returns: string[]
                            },
@@ -787,14 +914,29 @@ isOneToOne: false
 "save_scheduled_meeting":
 { Args: { "p_cancel_reason"?: string,"p_date": string,"p_project_id": string }; Returns: string
                            },
+"save_time":
+{ Args: { "p_entries": Json }; Returns: undefined
+                           },
 "set_attended":
 { Args: { "p_attended": boolean,"p_employee_id": string,"p_meeting_id": string }; Returns: undefined
+                           },
+"set_clock_note":
+{ Args: { "p_note": string }; Returns: undefined
                            },
 "set_my_name":
 { Args: { "p_full_name": string }; Returns: undefined
                            },
 "set_project_access":
 { Args: { "p_level"?: Database["public"]['Enums']["access_level"],"p_profile_id": string,"p_project_id": string }; Returns: undefined
+                           },
+"share_time":
+{ Args: { "p_entry_id": string,"p_people"?: (string)[],"p_sharing"?: Database["public"]['Enums']["sharing_level"] }; Returns: undefined
+                           },
+"shared_time":
+{ Args: { "p_from": string,"p_to": string }; Returns: Json
+                           },
+"start_break":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "stop_pull_sync":
 { Args: { "p_run": string,"p_status": string }; Returns: undefined
@@ -804,6 +946,9 @@ isOneToOne: false
                            },
 "submit_employee_request":
 { Args: { "p_employee_id"?: string,"p_full_name": string,"p_project_id": string }; Returns: undefined
+                           },
+"switch_work":
+{ Args: { "p_label_id"?: string,"p_project_id"?: string }; Returns: undefined
                            },
 "team_report_author":
 { Args: { "p_report_id": string }; Returns: string
@@ -816,12 +961,15 @@ isOneToOne: false
 "today_meetings":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"unlock_time":
+{ Args: { "p_entry_id": string }; Returns: undefined
+                           },
 "weekly_report_grid":
 { Args: { "p_from"?: string,"p_period"?: string,"p_project_id"?: string,"p_to"?: string }; Returns: Json
                            }
           }
           Enums: {
-            "access_decision": "approve"|"reject"|"revoke"|"restore","access_level": "view"|"manage","activity_status": "collecting"|"collected"|"failed","email_kind": "digest"|"reminder"|"submission","email_status": "queued"|"sending"|"sent"|"failed"|"skipped","employee_request_status": "open"|"rejected","employee_status": "active"|"archived","file_kind": "spec"|"design"|"meeting_notes"|"data"|"contract"|"other","meeting_status": "held"|"cancelled","report_status": "draft"|"submitted"|"reopened","user_role": "super_admin"|"admin"|"pending"|"rejected"|"revoked"|"employee"
+            "access_decision": "approve"|"reject"|"revoke"|"restore","access_level": "view"|"manage","activity_status": "collecting"|"collected"|"failed","email_kind": "digest"|"reminder"|"submission","email_status": "queued"|"sending"|"sent"|"failed"|"skipped","employee_request_status": "open"|"rejected","employee_status": "active"|"archived","file_kind": "spec"|"design"|"meeting_notes"|"data"|"contract"|"other","meeting_status": "held"|"cancelled","report_status": "draft"|"submitted"|"reopened","sharing_level": "private"|"team"|"people"|"everyone","user_role": "super_admin"|"admin"|"pending"|"rejected"|"revoked"|"employee"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -937,7 +1085,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "access_decision": ["approve", "reject", "revoke", "restore"],"access_level": ["view", "manage"],"activity_status": ["collecting", "collected", "failed"],"email_kind": ["digest", "reminder", "submission"],"email_status": ["queued", "sending", "sent", "failed", "skipped"],"employee_request_status": ["open", "rejected"],"employee_status": ["active", "archived"],"file_kind": ["spec", "design", "meeting_notes", "data", "contract", "other"],"meeting_status": ["held", "cancelled"],"report_status": ["draft", "submitted", "reopened"],"user_role": ["super_admin", "admin", "pending", "rejected", "revoked", "employee"]
+            "access_decision": ["approve", "reject", "revoke", "restore"],"access_level": ["view", "manage"],"activity_status": ["collecting", "collected", "failed"],"email_kind": ["digest", "reminder", "submission"],"email_status": ["queued", "sending", "sent", "failed", "skipped"],"employee_request_status": ["open", "rejected"],"employee_status": ["active", "archived"],"file_kind": ["spec", "design", "meeting_notes", "data", "contract", "other"],"meeting_status": ["held", "cancelled"],"report_status": ["draft", "submitted", "reopened"],"sharing_level": ["private", "team", "people", "everyone"],"user_role": ["super_admin", "admin", "pending", "rejected", "revoked", "employee"]
           }
         }
 } as const

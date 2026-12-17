@@ -25,6 +25,15 @@
   --warn: light-dark(#9A5B0B, #D9A441);
   --status-neutral: light-dark(#8A94A3, #66707D);
 
+  /* For charts with several series, in this order. Neighbours stay apart for people who are colour-blind. */
+  --chart-1: light-dark(#257DE0, #338CED);
+  --chart-2: light-dark(#F47230, #E76624);
+  --chart-3: light-dark(#00B894, #00A888);
+  --chart-4: light-dark(#F2A600, #D28E05);
+  --chart-5: light-dark(#EE7FAC, #E24D8B);
+  --chart-6: light-dark(#008A17, #0AAC23);
+  --chart-7: light-dark(#6A4CE2, #9887EF);
+
   /* shadcn/ui's names for them. Its "muted" and "accent" are backgrounds, not text. */
   --background: var(--page);
   --foreground: var(--text);
@@ -71,6 +80,13 @@
   --color-ring: var(--ring);
   --color-warn: var(--warn);
   --color-status-neutral: var(--status-neutral);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-chart-7: var(--chart-7);
   --color-google: var(--google);
   --color-google-text: var(--google-text);
   --color-google-line: var(--google-line);

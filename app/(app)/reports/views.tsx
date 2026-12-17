@@ -27,6 +27,7 @@ const tables = {
 type TableView = keyof typeof tables;
 export type ReportView = TableView | "summary";
 export const WEEKLY_REPORTS = "weekly-reports";
+export const TIME = "time";
 
 const hints: Partial<Record<TableView, string>> = {
   employees: "Lowest attendance first. Only meetings that were held count, from the day each person was added.",
@@ -48,14 +49,15 @@ export function ViewTabs({ path, current, choice, oneProject }: TabsProps) {
     summary: "Summary",
     ...tables,
     // In a project these have their own tab.
-    ...(!oneProject && { [WEEKLY_REPORTS]: "Weekly reports" }),
+    ...(!oneProject && { [WEEKLY_REPORTS]: "Weekly reports", [TIME]: "Time" }),
   }).filter(([key]) => !(oneProject && key === "projects"));
   return (
     <Tabs
       label="Report views"
       look="switch"
       tabs={views.map(([key, label]) => ({
-        href: withParams(path, { ...choice, view: key }),
+        // Time has its own page, because its ranges are others.
+        href: key === TIME ? withParams(`${path}/time`, choice) : withParams(path, { ...choice, view: key }),
         label,
         current: key === current,
       }))}

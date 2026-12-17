@@ -39,4 +39,7 @@ for (const size of [16, 32, 48]) icons.push({ size, png: await draw(size) });
 await writeFile("app/favicon.ico", toIco(icons));
 // Phones cut the corners themselves and show anything clear as black.
 await writeFile("app/apple-icon.png", await draw(180, { background: "#FFFFFF", margin: 20 }));
+for (const size of [192, 512]) await writeFile(`public/icon-${size}.png`, await draw(size));
+// Android cuts this one to a circle, so the logo stays well inside.
+await writeFile("public/icon-maskable.png", await draw(512, { background: "#FFFFFF", margin: 96 }));
 await browser.close();

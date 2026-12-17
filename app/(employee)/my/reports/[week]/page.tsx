@@ -13,7 +13,7 @@ import { ReportEditor } from "./report-editor";
 export const metadata: Metadata = { title: "Weekly report" };
 
 export default async function MyReportPage({ params }: PageProps<"/my/reports/[week]">) {
-  await requireEmployee();
+  const profile = await requireEmployee();
   const { week: start } = await params;
   const week = (await getMyWeeks()).find(({ week_start }) => week_start === start) ?? notFound();
   const report = week.report_id ? await getWeeklyReport(week.report_id) : null;
@@ -38,6 +38,7 @@ export default async function MyReportPage({ params }: PageProps<"/my/reports/[w
           <ReportEditor
             // Reopening starts the editor afresh. Saving a first draft must not: it would lose later typing.
             key={`${week.week_start} ${report?.reopened_at ?? ""}`}
+            draftKey={`${profile.id} ${week.week_start} ${report?.reopened_at ?? ""}`}
             week={week.week_start}
             initial={{
               done: report?.done ?? "",

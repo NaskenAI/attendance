@@ -12,15 +12,28 @@ const NEARLY_FULL = MAX_REPORT_TEXT - 500;
 const same = (a: ReportText, b: ReportText) =>
   a.done === b.done && a.next_steps === b.next_steps && a.blockers === b.blockers;
 
-type Props = { week: string; initial: ReportText; reopened: boolean };
+/**
+ * Text the server has not confirmed yet, or confirmed only just now. Someone who
+ * leaves and comes straight back must not get the older draft the page was sent.
+ */
+const unconfirmed = new Map<string, ReportText>();
+const CONFIRMED_AFTER_MS = 10_000;
+
+type Props = {
+  /** Who is writing what. Two people can use one browser. */
+  draftKey: string;
+  week: string;
+  initial: ReportText;
+  reopened: boolean;
+};
 
 /** Saves by itself after a pause in typing, until the report is submitted. */
-export function ReportEditor({ week, initial, reopened }: Props) {
-  const [text, setText] = useState(initial);
+export function ReportEditor({ draftKey, week, initial, reopened }: Props) {
+  const [text, setText] = useState(() => unconfirmed.get(draftKey) ?? initial);
   const [status, setStatus] = useState<{ message: string; failed?: boolean }>({ message: "" });
   const [submitting, setSubmitting] = useState(false);
   const [needsDone, setNeedsDone] = useState(false);
-  const work = useRef({ latest: initial, saved: initial, submitting: false });
+  const work = useRef({ latest: text, saved: initial, submitting: false });
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   // Next sends actions one at a time and in order, so an older draft never lands last.
@@ -36,10 +49,15 @@ export function ReportEditor({ week, initial, reopened }: Props) {
     if (current.submitting) return;
     if (error) return setStatus({ message: `! ${error}`, failed: true });
     current.saved = sending;
+    setTimeout(() => {
+      if (unconfirmed.get(draftKey) === sending) unconfirmed.delete(draftKey);
+    }, CONFIRMED_AFTER_MS);
     if (same(current.latest, sending)) setStatus({ message: "✓ Draft saved" });
-  }, [week]);
+  }, [draftKey, week]);
 
   useEffect(() => {
+    // Back with text that may not have been saved: save it again.
+    if (!same(work.current.latest, work.current.saved)) timer.current = setTimeout(saveDraft, PAUSE_MS);
     const warn = (event: BeforeUnloadEvent) => {
       if (!same(work.current.latest, work.current.saved)) event.preventDefault();
     };
@@ -58,6 +76,7 @@ export function ReportEditor({ week, initial, reopened }: Props) {
   function change(key: keyof ReportText, value: string) {
     const next = { ...work.current.latest, [key]: value };
     work.current.latest = next;
+    unconfirmed.set(draftKey, next);
     setText(next);
     if (key === "done") setNeedsDone(false);
     setStatus({ message: "Saving…" });
@@ -82,6 +101,7 @@ export function ReportEditor({ week, initial, reopened }: Props) {
       error: "Not submitted. Check your connection and try again.",
     }));
     if (!error) {
+      unconfirmed.delete(draftKey);
       work.current.saved = sending; // The page now shows the locked report.
       return;
     }

@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { Activity, Summary } from "@/lib/activity";
 import type { Database, Json } from "@/lib/database.types";
 import type { DigestPerson, WaitingEmail } from "@/lib/email-content";
-import type { DeliveryStatus } from "@/lib/email-record";
+import type { AnswerProblem, DeliveryStatus } from "@/lib/email-record";
 import type { SyncedPull } from "@/lib/github";
 import type { RequestProblem, ReviewRequest } from "@/lib/reviews";
 import { supabaseEnv } from "@/lib/supabase/env";
@@ -145,9 +145,33 @@ export async function recordDelivery(recipientId: string, { status, resendId, me
 /** The details of an email that reached us. What it says is never passed here. */
 export type ReceivedDetails = { id: string; from: string; subject: string; attachmentNames: string[]; messageId?: string };
 
-export type Forward = { recipient_id: string; address: string; waiting: boolean; person: string | null; project_name: string };
+/** One email to send on, to the admin or to the team member. */
+export type Forward = {
+  recipient_id: string;
+  address: string;
+  /** False when it was sent before, is held, or may not be sent on. */
+  waiting: boolean;
+  to_admin: boolean;
+  received_id: string;
+  from: string;
+  subject: string;
+  attachment_names: string[];
+  person: string;
+  admin: string;
+  project_name: string;
+  reply_token: string;
+  /** Ids of the earlier emails in the receiver's mailbox. The last is the one being answered. */
+  thread: string[];
+};
 
-/** Records a reply. Null when the token is not one of ours. */
+/** Whether a reply address is a team member's, an admin's, or not one of ours. */
+export async function replyAddressOwner(token: string) {
+  const { data, error } = await secretClient().rpc("reply_address_owner", { p_token: token });
+  if (error) throw new Error("Could not look up a reply address", { cause: error });
+  return data as "person" | "admin" | null;
+}
+
+/** Records a team member's reply. Null when the token is not one of ours. */
 export async function receiveReply(token: string, email: ReceivedDetails) {
   const { data, error } = await secretClient().rpc("receive_reply", {
     p_token: token,
@@ -159,6 +183,37 @@ export async function receiveReply(token: string, email: ReceivedDetails) {
   });
   if (error) throw new Error("Could not record a reply", { cause: error });
   return data as unknown as Forward | null;
+}
+
+type Answer = { answers: string[]; problem: AnswerProblem | null };
+
+/** Records an admin's answer. The problem is what was wrong with the email itself; the database checks the rest. */
+export async function receiveAnswer(token: string, email: ReceivedDetails, { answers, problem }: Answer) {
+  const { data, error } = await secretClient().rpc("receive_answer", {
+    p_token: token,
+    p_received_id: email.id,
+    p_from: email.from,
+    p_subject: email.subject,
+    p_attachment_names: email.attachmentNames,
+    p_message_id: email.messageId ?? "",
+    p_answers: answers,
+    p_problem: problem ?? undefined,
+  });
+  if (error) throw new Error("Could not record an answer", { cause: error });
+  return data as unknown as Forward | null;
+}
+
+/** The next held email, marked as being sent. Null when there is none, or today's limit is reached. */
+export async function releaseHeldEmail() {
+  const { data, error } = await secretClient().rpc("release_held_email");
+  if (error) throw new Error("Could not read the next held email", { cause: error });
+  return data as unknown as Forward | null;
+}
+
+/** Puts back one that certainly did not leave. */
+export async function holdEmail(recipientId: string) {
+  const { error } = await secretClient().rpc("hold_email", { p_recipient_id: recipientId });
+  if (error) throw new Error("Could not hold an email", { cause: error });
 }
 
 /** Records an email an admin copied to the log address. Check first that it really came from them. */
@@ -186,6 +241,13 @@ export async function repositoriesToSync() {
 /** Starts a sync. Null when one is running, or was tried in the last 15 minutes and `force` is not set. */
 export async function beginPullSync(repo: string, force: boolean) {
   const { data, error } = await secretClient().rpc("begin_pull_sync", { p_repo: repo, p_force: force });
+  if (error) throw new Error("Could not start a sync", { cause: error });
+  return data as { run: string; since: string } | null;
+}
+
+/** Starts a sync someone is waiting for. Null when one is running, or it is too soon to ask again. */
+export async function beginPullRefresh(repo: string, byButton: boolean) {
+  const { data, error } = await secretClient().rpc("begin_pull_refresh", { p_repo: repo, p_by_button: byButton });
   if (error) throw new Error("Could not start a sync", { cause: error });
   return data as { run: string; since: string } | null;
 }

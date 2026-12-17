@@ -45,7 +45,7 @@ async function sendWaiting(url: string, reportId?: string) {
       counts.failed += 1;
       continue;
     }
-    const result = await sendEmail({ to: email.recipient, ...content, key: email.id });
+    const result = await sendEmail({ to: email.recipient, ...content, key: email.id, tags: [{ name: "recipient", value: email.id }] });
     if (result.sent) {
       await recordEmail(email.id, { status: "sent", sent_at: new Date().toISOString(), resend_id: result.id });
       counts.sent += 1;

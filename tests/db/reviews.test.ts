@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SyncedPull } from "@/lib/github";
-import { beginPullSync, recordDelivery, savePullRequests, stopPullSync } from "@/lib/privileged";
+import { beginPullRefresh, beginPullSync, recordDelivery, savePullRequests, stopPullSync } from "@/lib/privileged";
 import { sendReviewRequests } from "@/lib/review-requests";
-import { reviewReport, reviewSentence, type MyReviews, type ProjectReviews, type ReviewOptions } from "@/lib/reviews";
+import { pullReport, reviewReport, reviewSentence, type MyReviews, type ProjectPulls, type ProjectReviews, type ReviewOptions } from "@/lib/reviews";
 import { addEmployeeRow, addProjectRow, createManager, giveAccess } from "../helpers/project-data";
 import { apiClient, createAuthUser, createUserWithRole, db, sql, stack, uniqueEmail } from "../helpers/supabase";
 
@@ -123,9 +123,109 @@ describe("syncing", () => {
     // A failure keeps how far the last good one got.
     await stopPullSync(second!.run, "failed");
     expect(await sql("select status, synced_at > now() - interval '17 minutes' as kept from public.repository_syncs where repo = lower($1)", [repo])).toEqual([{ status: "failed", kept: true }]);
+    // Someone opening the request page does not repeat a failure by themselves.
+    expect(await beginPullRefresh(repo, false)).toBeNull();
     // An attempt that was replaced cannot save any more.
     await savePullRequests(first!.run, [pull(9, asha)]);
     expect(await contents()).toEqual([]);
+  });
+});
+
+describe("reading GitHub sooner", () => {
+  const finish = async (claim: { run: string } | null) => savePullRequests(claim!.run, []);
+  const age = (column: "started_at" | "refreshed_at", time: string) =>
+    sql(`update public.repository_syncs set ${column} = now() - $2::interval where repo = lower($1)`, [repo, time]);
+
+  it("lets the Refresh button work once in 10 minutes for each repository", async () => {
+    // A sync the app started itself does not use it up.
+    await finish(await beginPullSync(repo, false));
+    await finish(await beginPullRefresh(repo, true));
+    expect(await beginPullRefresh(repo, true)).toBeNull();
+    await age("refreshed_at", "9 minutes");
+    expect(await beginPullRefresh(repo, true)).toBeNull();
+    await age("refreshed_at", "11 minutes");
+    const running = await beginPullRefresh(repo, true);
+    expect(running).not.toBeNull();
+    await age("refreshed_at", "11 minutes");
+    expect(await beginPullRefresh(repo, true)).toBeNull(); // One is still running.
+    await finish(running);
+    expect(await beginPullRefresh(`${repo}-other`, true)).not.toBeNull();
+  });
+
+  it("reads again when someone opens the request page, also minutes after the last time", async () => {
+    await finish(await beginPullSync(repo, false));
+    expect(await beginPullRefresh(repo, false)).toBeNull();
+    await age("started_at", "31 seconds");
+    expect(await beginPullSync(repo, false)).toBeNull();
+    await finish(await beginPullRefresh(repo, false));
+    // That does not use up the button.
+    expect(await beginPullRefresh(repo, true)).not.toBeNull();
+  });
+});
+
+describe("the pull request list", () => {
+  const outsider = { githubId: 5 };
+  const list = async (period = "30-days", api = admin) =>
+    (await api.rpc("project_pull_requests", { p_project_id: projectId, p_period: period })).data as unknown as ProjectPulls;
+
+  beforeEach(() =>
+    sync(
+      pull(1, asha, {
+        created_at: ago(50), ...merged(ago(10), ben), updated_at: ago(9),
+        reviews: [review(ben, "changes_requested", ago(40)), review(ben, "approved", ago(20)), review(ben, "commented", ago(15)), review(asha, "commented", ago(14)), review(chitra, "commented", ago(12))],
+      }),
+      pull(2, outsider, { created_at: ago(30), ...merged(ago(20), outsider), updated_at: ago(20) }),
+      pull(3, ben, { state: "closed", closed_at: ago(5), updated_at: ago(5) }),
+      pull(4, asha, { updated_at: ago(2) }),
+      // Opened and merged before the period, and reviewed in it.
+      pull(5, chitra, { created_at: ago(24 * 60), ...merged(ago(24 * 40), chitra), updated_at: ago(24 * 40), reviews: [review(asha, "approved", ago(3))] }),
+      pull(6, chitra, { created_at: ago(24 * 60), ...merged(ago(24 * 40), chitra), updated_at: ago(24 * 40) }),
+    ),
+  );
+
+  it("has what happened in the period, newest first, with names where GitHub is connected", async () => {
+    await ask(asha, 4, [ben]);
+    const { pulls } = pullReport(await list());
+    expect(pulls.map(({ number }) => number)).toEqual([4, 5, 3, 1, 2]);
+    expect(pulls[0].requests).toMatchObject([{ who: { name: "Ben" }, email_status: "sent" }]);
+    const [, , , first, second] = pulls;
+    expect(first).toMatchObject({ author: { name: "Asha" }, state: "merged", merger: { name: "Ben" } });
+    // Each reviewer's latest decision, and not the author's own comments.
+    expect(first.reviews.map(({ who, state }) => [who.name, state])).toEqual([["Ben", "approved"], ["Chitra", "commented"]]);
+    expect(second).toMatchObject({ author: { name: "login-5", outside: true }, merger: { name: "login-5" } });
+    expect((await list("all")).pulls).toHaveLength(6);
+  });
+
+  it("can be narrowed to a person, as author, reviewer or merger, and to a state", async () => {
+    const data = await list();
+    const numbersFor = (filter: Parameters<typeof pullReport>[1]) => pullReport(data, filter).pulls.map(({ number }) => number);
+    expect(numbersFor({ person: ben.id })).toEqual([3, 1]);
+    expect(numbersFor({ person: asha.id })).toEqual([4, 5, 1]);
+    expect(numbersFor({ person: "github-5" })).toEqual([2]);
+    expect(numbersFor({ state: "open" })).toEqual([4]);
+    expect(numbersFor({ person: ben.id, state: "merged" })).toEqual([1]);
+    expect(pullReport(data).people.map(({ name }) => name)).toEqual(["Asha", "Ben", "Chitra", "login-5"]);
+  });
+
+  it("counts who merged whose in the period, whatever the filter", async () => {
+    const { merges } = pullReport(await list(), { state: "open" });
+    expect([...merges.counts]).toEqual([[`${asha.id} ${ben.id}`, 1], ["github-5 github-5", 1]]);
+    // The same merges as the older list of who merged.
+    expect((await numbers()).merged).toBe(2);
+  });
+
+  it("is for anyone who can view the project, and nobody else", async () => {
+    const viewer = await createUserWithRole("admin");
+    await giveAccess(viewer, projectId, "view");
+    expect((await list("30-days", apiClient(viewer))).pulls).toHaveLength(5);
+    for (const api of [asha.api, apiClient(await createUserWithRole("admin"))]) expect(await list("30-days", api)).toBeNull();
+  });
+
+  it("is not cut off at 1,000", async () => {
+    await sql(
+      `insert into public.pull_requests (repo, number, title, url, author_id, author_login, state, draft, created_at, files_changed, additions, deletions, updated_at)
+       select lower($1), n, 'x', 'https://github.com/x/y/pull/1', 1, 'x', 'open', false, now(), 1, 1, 1, now() from generate_series(100, 1299) n`, [repo]);
+    expect((await list()).pulls).toHaveLength(1205);
   });
 });
 
@@ -371,6 +471,7 @@ describe("who can read what", () => {
       expect((await api.from("review_requests").insert(request)).error?.code).toBe("42501");
       expect((await api.rpc("begin_review_requests", { p_profile_id: asha.profileId, p_pull_request_id: id, p_reviewer_ids: [chitra.id] })).error?.code).toBe("42501");
       expect((await api.rpc("begin_pull_sync", { p_repo: repo, p_force: true })).error?.code).toBe("42501");
+      expect((await api.rpc("begin_pull_refresh", { p_repo: repo, p_by_button: true })).error?.code).toBe("42501");
       expect((await api.rpc("save_pull_requests", { p_run: id, p_pulls: [] })).error?.code).toBe("42501");
     }
   });

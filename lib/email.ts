@@ -68,6 +68,8 @@ type Email = {
   html?: string;
   /** Resend sends only one email for each key within 24 hours, so a lost answer can be asked for again. */
   key?: string;
+  /** Comes back with every delivery event. */
+  tags?: { name: string; value: string }[];
 };
 
 /** Sends one of the app's own emails, from the app's own address. */
@@ -86,6 +88,7 @@ export type OutgoingEmail = {
   subject: string;
   text?: string;
   html?: string;
+  headers?: Record<string, string>;
   attachments?: { filename: string; content: string; content_type?: string; content_id?: string }[];
   /** Come back with every delivery event. */
   tags: { name: string; value: string }[];

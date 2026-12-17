@@ -1,9 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { expectNoSidewaysScroll, openFromMenu, signInAs } from "../helpers/browser-session";
-import { addEmployeeRow, addProjectRow, createManager } from "../helpers/project-data";
-import { createAuthUser, sql, uniqueEmail } from "../helpers/supabase";
+import { addEmployeeRow, addProjectRow, createManager, giveAccess } from "../helpers/project-data";
+import { createAuthUser, createUserWithRole, sql, uniqueEmail } from "../helpers/supabase";
 
 test("ask for a review, and see it as the requester, the reviewer and a manager", async ({ page, context, request }) => {
+  // Three people's pages, and several waits for a sync.
+  test.slow();
+  await request.post("http://localhost:3199/reset-pulls");
   // The stand-in for GitHub knows one account and one repository, and the daily limit is shared.
   await sql("delete from public.github_accounts where github_user_id = 4242");
   await sql("delete from public.pull_requests where repo = 'naskenai/demo'");
@@ -50,6 +53,12 @@ test("ask for a review, and see it as the requester, the reviewer and a manager"
   await page.goto("/my/reviews/request");
   await expect(page.getByText("Asked in the last 24 hours")).toBeVisible();
 
+  // One opened a minute ago can be chosen, because opening the page reads GitHub again.
+  await sql("update public.repository_syncs set started_at = now() - interval '1 minute' where repo = 'naskenai/demo'");
+  await request.post("http://localhost:3199/open-pull");
+  await page.reload();
+  await expect(form.getByText("Fix the date in the header")).toBeVisible({ timeout: 15_000 });
+
   await signInAs(context, benUser);
   await page.goto("/");
   await openFromMenu(page, "Reviews");
@@ -62,15 +71,41 @@ test("ask for a review, and see it as the requester, the reviewer and a manager"
   await signInAs(context, await createManager());
   await page.goto(`/projects/${projectId}`);
   await page.getByRole("navigation", { name: "Project pages" }).getByRole("link", { name: "Reviews" }).click();
-  await expect(page.getByText("In the last 30 days: 2 pull requests opened, 1 merged, a median of 1 day to first review and 2 days to merge.")).toBeVisible();
+  await expect(page.getByText("In the last 30 days: 3 pull requests opened, 1 merged, a median of 1 day to first review and 2 days to merge.")).toBeVisible();
   await expect(page.getByText(/^Updated .* ago$/)).toBeVisible();
   const people = page.getByRole("table", { name: "Reviews for each person" });
   await expect(people.getByRole("row").filter({ hasText: "outside-example" })).toContainText("Not on this project");
   const mark = page.getByRole("button", { name: "outside-example gave Asha Example 1 review" });
+  // Scrolling closes a tooltip, so that has to be over before the click.
+  await mark.scrollIntoViewIfNeeded();
   await mark.click();
   await expect(page.getByRole("tooltip")).toContainText("1 review");
   await expect(page.getByRole("table", { name: "Open pull requests waiting for review" })).toHaveCount(0);
   await expectNoSidewaysScroll(page);
+
+  // Every pull request, narrowed by person and state, and who merged it.
+  const pulls = page.getByRole("table", { name: "Pull requests", exact: true });
+  await expect(pulls.getByRole("row")).toHaveCount(4);
+  const exported = pulls.getByRole("row").filter({ hasText: "Export to CSV" });
+  await expect(exported).toContainText("outside-example approved");
+  await expect(exported).toContainText("Merged");
+  await expect(pulls.getByRole("row").filter({ hasText: "Show totals" })).toContainText("Ben Example");
+  await page.getByRole("combobox", { name: "State" }).click();
+  await page.getByRole("option", { name: "Merged" }).click();
+  await expect(page).toHaveURL(/state=merged/);
+  await expect(pulls.getByRole("row")).toHaveCount(2);
+  await page.getByRole("combobox", { name: "Person" }).click();
+  await page.getByRole("option", { name: "Ben Example" }).click();
+  await expect(page.getByText("No pull requests match.")).toBeVisible();
+  const merge = page.getByRole("button", { name: "outside-example merged 1 pull request by Asha Example" });
+  await merge.scrollIntoViewIfNeeded();
+  await merge.click();
+  await expect(page.getByRole("tooltip")).toContainText("merged 1 pull request");
+  await expectNoSidewaysScroll(page);
+
+  await page.getByRole("button", { name: "Refresh from GitHub" }).click();
+  await expect(page.getByText("You can refresh again in 10 minutes.")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("button", { name: "Refresh from GitHub" })).toHaveCount(0);
 
   const [download] = await Promise.all([
     page.waitForEvent("download"),
@@ -87,4 +122,16 @@ test("ask for a review, and see it as the requester, the reviewer and a manager"
   await page.getByRole("button", { name: "Retry" }).click();
   await expect(page.getByText("Couldn't reach GitHub")).toHaveCount(0);
   await expect(page.getByText("Updated less than a minute ago", { exact: true })).toBeVisible({ timeout: 15_000 });
+
+  // Someone who can only view the project sees the pull requests and merges, not each person's numbers.
+  const viewer = await createUserWithRole("admin");
+  await giveAccess(viewer, projectId, "view");
+  await signInAs(context, viewer);
+  await page.goto(`/projects/${projectId}`);
+  await page.getByRole("navigation", { name: "Project pages" }).getByRole("link", { name: "Reviews" }).click();
+  await expect(pulls.getByRole("row")).toHaveCount(4);
+  await expect(page.getByRole("heading", { name: "Who merged whose PRs" })).toBeVisible();
+  await expect(people).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Who reviewed whom" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Refresh from GitHub" })).toHaveCount(0);
 });

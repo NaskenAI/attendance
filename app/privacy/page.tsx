@@ -87,8 +87,9 @@ export default function PrivacyPage() {
           requests they sent or were sent.
         </li>
         <li>
-          Admins who manage a project can also see how many pull requests and reviews each person had, who reviewed
-          whom, and who merged what. It is sorted by name, and nobody is ranked.
+          Admins of a project can see its pull requests: who opened, reviewed and merged each, who was asked to review
+          it, and who merged whose. Those who manage it can also see how many pull requests and reviews each person had
+          and who reviewed whom. It is sorted by name, and nobody is ranked.
         </li>
         <li>
           If an admin turns on sharing for a project, its employees can also read each other&apos;s submitted weekly
@@ -134,13 +135,14 @@ export default function PrivacyPage() {
       </ul>
       <p>
         The app keeps a list of report emails for a year: the kind, project, week, address, time and whether it was sent,
-        but not what it said. Admins can see it. Everyone can turn off the weekly email under Email settings.
+        but not what it said. Admins can see it, and for review and access requests as well. Everyone can turn off the weekly email under Email settings.
       </p>
       <p>
         Admins can email a project&apos;s team from the site. Those emails, and the replies to them, are recorded: who
-        wrote to whom, when, the subject, the names of attachments and whether it was delivered. An admin can also copy
-        the site on an email they write in Gmail, to record it in the same way. A reply is forwarded in full to the admin
-        who started the conversation, or to the super admin if that person has left the project. Message text and
+        wrote to whom, when, the subject, the names of attachments and whether it was delivered. A reply is forwarded in
+        full to the admin who started the conversation, or to the super admin if that person has left the project. The
+        admin&apos;s answer goes back through the site, and is recorded and sent on in the same way. An admin can also copy
+        the site on an email they start in Gmail, to record it. Message text and
         attachments aren&apos;t kept on the site. Resend keeps its own copy for up to 30 days. Only admins who manage the
         project see the record, which is kept as long as the project.
       </p>

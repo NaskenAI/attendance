@@ -3,7 +3,8 @@ import { sendTogether } from "@/lib/email";
 import { beginTeamEmail, hasSecretKey, recordDelivery } from "@/lib/privileged";
 
 /** Emails people send through the site come from here. The domain is set up for sending only. */
-const TEAM_SENDER = "team@updates.nasken.ai";
+export const SENDING_DOMAIN = "updates.nasken.ai";
+const TEAM_SENDER = `team@${SENDING_DOMAIN}`;
 /** Receives replies. Never nasken.ai itself: its mail has to keep going to Google. */
 export const RECEIVING_DOMAIN = "team.nasken.ai";
 export const LOG_ADDRESS = `log@${RECEIVING_DOMAIN}`;
@@ -15,9 +16,9 @@ export const isTeamEmailReady = () =>
   Boolean(process.env.RESEND_API_KEY && process.env.RESEND_WEBHOOK_SECRET && hasSecretKey());
 
 /** The sender's name as it shows in a mailbox. Characters that could add another address are left out. */
-export function sentBy(name: string) {
+export function sentBy(name: string, { via = true } = {}) {
   const safe = name.replace(/[^\p{L}\p{M}\p{N} .'()@_-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 100);
-  return `"${safe || "Someone"} via Attendance" <${TEAM_SENDER}>`;
+  return `"${safe || "Someone"}${via ? " via Attendance" : ""}" <${TEAM_SENDER}>`;
 }
 
 type Message = { senderId: string; projectId: string; subject: string; text: string; employeeIds: string[] };

@@ -15,7 +15,7 @@ const tabs = {
   "/settings": "Settings",
 };
 /** Pages that only people who can change the project may open. */
-const forManagers = ["/reviews", "/email", "/settings"];
+const forManagers = ["/email", "/settings"];
 
 /** A layout is not rendered again when its page changes, so the current tab is worked out here. */
 export function ProjectTabs({ projectId, canManage }: { projectId: string; canManage: boolean }) {

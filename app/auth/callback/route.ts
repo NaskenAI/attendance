@@ -8,8 +8,8 @@ export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
   if (!code) redirect("/sign-in?error=1");
   const supabase = await createClient();
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
+  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
   if (error) redirect("/sign-in?error=1");
-  await notifyOfAccessRequest(supabase, request.nextUrl.origin);
+  await notifyOfAccessRequest(supabase, data.user.id, request.nextUrl.origin);
   redirect("/");
 }

@@ -7,7 +7,7 @@ import { getMyGitHub } from "@/lib/activity-data";
 import { startCollecting } from "@/lib/collect-activity";
 import { getSyncState, listRepositories } from "@/lib/review-data";
 import { createClient } from "@/lib/supabase/server";
-import { startSync } from "@/lib/sync-reviews";
+import { refreshRepositories, startSync } from "@/lib/sync-reviews";
 
 /** Collects a report's activity again, for its author or someone who manages the project. */
 export async function collectAgain(reportId: string): Promise<{ message?: string }> {
@@ -51,5 +51,13 @@ export async function retrySync(projectId?: string) {
   }
   const { failed } = await getSyncState(repositories);
   await startSync(failed, { force: true });
+  revalidatePath("/", "layout");
+}
+
+/** Reads a project's repositories now, for someone who manages it. The database allows it once in 10 minutes for each. */
+export async function refreshFromGitHub(projectId: string) {
+  const id = z.uuid().parse(projectId);
+  await requireManager(id);
+  await refreshRepositories(await listRepositories(id));
   revalidatePath("/", "layout");
 }

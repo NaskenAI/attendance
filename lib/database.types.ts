@@ -79,14 +79,14 @@ isOneToOne: false
                   ]
                 },"email_log": {
                   Row: {
-                    "attempts": number,"created_at": string,"employee_id": string | null,"error": string | null,"id": string,"key": string,"kind": Database["public"]['Enums']["email_kind"],"profile_id": string | null,"project_id": string,"recipient": string,"report_id": string | null,"resend_id": string | null,"sent_at": string | null,"started_at": string | null,"status": Database["public"]['Enums']["email_status"],"week_start": string
+                    "attempts": number,"created_at": string,"delivery": string | null,"employee_id": string | null,"error": string | null,"id": string,"key": string,"kind": Database["public"]['Enums']["email_kind"],"profile_id": string | null,"project_id": string,"recipient": string,"report_id": string | null,"resend_id": string | null,"sent_at": string | null,"started_at": string | null,"status": Database["public"]['Enums']["email_status"],"week_start": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "attempts"?: number,"created_at"?: string,"employee_id"?: string | null,"error"?: string | null,"id"?: string,"key": string,"kind": Database["public"]['Enums']["email_kind"],"profile_id"?: string | null,"project_id": string,"recipient": string,"report_id"?: string | null,"resend_id"?: string | null,"sent_at"?: string | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["email_status"],"week_start": string
+                    "attempts"?: number,"created_at"?: string,"delivery"?: string | null,"employee_id"?: string | null,"error"?: string | null,"id"?: string,"key": string,"kind": Database["public"]['Enums']["email_kind"],"profile_id"?: string | null,"project_id": string,"recipient": string,"report_id"?: string | null,"resend_id"?: string | null,"sent_at"?: string | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["email_status"],"week_start": string
                   }
                   Update: {
-                    "attempts"?: number,"created_at"?: string,"employee_id"?: string | null,"error"?: string | null,"id"?: string,"key"?: string,"kind"?: Database["public"]['Enums']["email_kind"],"profile_id"?: string | null,"project_id"?: string,"recipient"?: string,"report_id"?: string | null,"resend_id"?: string | null,"sent_at"?: string | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["email_status"],"week_start"?: string
+                    "attempts"?: number,"created_at"?: string,"delivery"?: string | null,"employee_id"?: string | null,"error"?: string | null,"id"?: string,"key"?: string,"kind"?: Database["public"]['Enums']["email_kind"],"profile_id"?: string | null,"project_id"?: string,"recipient"?: string,"report_id"?: string | null,"resend_id"?: string | null,"sent_at"?: string | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["email_status"],"week_start"?: string
                   }
                   Relationships: [
                     {
@@ -117,14 +117,14 @@ isOneToOne: false
                   ]
                 },"email_recipients": {
                   Row: {
-                    "address": string,"email_id": string,"employee_id": string | null,"id": string,"resend_id": string | null,"status": string,"token": string | null
+                    "address": string,"email_id": string,"employee_id": string | null,"id": string,"message_id": string | null,"released_at": string | null,"resend_id": string | null,"status": string,"token": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address": string,"email_id": string,"employee_id"?: string | null,"id"?: string,"resend_id"?: string | null,"status"?: string,"token"?: string | null
+                    "address": string,"email_id": string,"employee_id"?: string | null,"id"?: string,"message_id"?: string | null,"released_at"?: string | null,"resend_id"?: string | null,"status"?: string,"token"?: string | null
                   }
                   Update: {
-                    "address"?: string,"email_id"?: string,"employee_id"?: string | null,"id"?: string,"resend_id"?: string | null,"status"?: string,"token"?: string | null
+                    "address"?: string,"email_id"?: string,"employee_id"?: string | null,"id"?: string,"message_id"?: string | null,"released_at"?: string | null,"resend_id"?: string | null,"status"?: string,"token"?: string | null
                   }
                   Relationships: [
                     {
@@ -138,6 +138,38 @@ isOneToOne: false
       columns: ["employee_id"]
 isOneToOne: false
       referencedRelation: "employees"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"email_reply_addresses": {
+                  Row: {
+                    "conversation_id": string,"employee_id": string,"profile_id": string,"token": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "conversation_id": string,"employee_id": string,"profile_id": string,"token"?: string
+                  }
+                  Update: {
+                    "conversation_id"?: string,"employee_id"?: string,"profile_id"?: string,"token"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "email_reply_addresses_conversation_id_fkey"
+      columns: ["conversation_id"]
+isOneToOne: false
+      referencedRelation: "email_conversations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "email_reply_addresses_employee_id_fkey"
+      columns: ["employee_id"]
+isOneToOne: false
+      referencedRelation: "employees"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "email_reply_addresses_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -163,17 +195,23 @@ isOneToOne: true
                   ]
                 },"emails": {
                   Row: {
-                    "attachment_names": (string)[],"conversation_id": string,"direction": string,"employee_id": string | null,"from_address": string,"happened_at": string,"id": string,"message_ids": (string)[],"received_id": string | null,"subject": string
+                    "answers": string | null,"attachment_names": (string)[],"conversation_id": string,"direction": string,"employee_id": string | null,"from_address": string,"happened_at": string,"id": string,"message_ids": (string)[],"problem": string | null,"received_id": string | null,"subject": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "attachment_names"?: (string)[],"conversation_id": string,"direction": string,"employee_id"?: string | null,"from_address": string,"happened_at"?: string,"id"?: string,"message_ids"?: (string)[],"received_id"?: string | null,"subject": string
+                    "answers"?: string | null,"attachment_names"?: (string)[],"conversation_id": string,"direction": string,"employee_id"?: string | null,"from_address": string,"happened_at"?: string,"id"?: string,"message_ids"?: (string)[],"problem"?: string | null,"received_id"?: string | null,"subject": string
                   }
                   Update: {
-                    "attachment_names"?: (string)[],"conversation_id"?: string,"direction"?: string,"employee_id"?: string | null,"from_address"?: string,"happened_at"?: string,"id"?: string,"message_ids"?: (string)[],"received_id"?: string | null,"subject"?: string
+                    "answers"?: string | null,"attachment_names"?: (string)[],"conversation_id"?: string,"direction"?: string,"employee_id"?: string | null,"from_address"?: string,"happened_at"?: string,"id"?: string,"message_ids"?: (string)[],"problem"?: string | null,"received_id"?: string | null,"subject"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "emails_answers_fkey"
+      columns: ["answers"]
+isOneToOne: false
+      referencedRelation: "emails"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "emails_conversation_id_fkey"
       columns: ["conversation_id"]
 isOneToOne: false
@@ -307,14 +345,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"decided_at": string | null,"decided_by": string | null,"email": string,"full_name": string | null,"id": string,"organisation": string | null,"request_notified_at": string | null,"request_reason": string | null,"role": Database["public"]['Enums']["user_role"]
+                    "created_at": string,"decided_at": string | null,"decided_by": string | null,"email": string,"full_name": string | null,"id": string,"organisation": string | null,"request_delivery": string | null,"request_notified_at": string | null,"request_reason": string | null,"role": Database["public"]['Enums']["user_role"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"email": string,"full_name"?: string | null,"id": string,"organisation"?: string | null,"request_notified_at"?: string | null,"request_reason"?: string | null,"role"?: Database["public"]['Enums']["user_role"]
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"email": string,"full_name"?: string | null,"id": string,"organisation"?: string | null,"request_delivery"?: string | null,"request_notified_at"?: string | null,"request_reason"?: string | null,"role"?: Database["public"]['Enums']["user_role"]
                   }
                   Update: {
-                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"email"?: string,"full_name"?: string | null,"id"?: string,"organisation"?: string | null,"request_notified_at"?: string | null,"request_reason"?: string | null,"role"?: Database["public"]['Enums']["user_role"]
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"email"?: string,"full_name"?: string | null,"id"?: string,"organisation"?: string | null,"request_delivery"?: string | null,"request_notified_at"?: string | null,"request_reason"?: string | null,"role"?: Database["public"]['Enums']["user_role"]
                   }
                   Relationships: [
                     {
@@ -485,14 +523,14 @@ isOneToOne: true
                   ]
                 },"repository_syncs": {
                   Row: {
-                    "repo": string,"run": string,"started_at": string,"status": string,"synced_at": string | null
+                    "refreshed_at": string | null,"repo": string,"run": string,"started_at": string,"status": string,"synced_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "repo": string,"run"?: string,"started_at"?: string,"status"?: string,"synced_at"?: string | null
+                    "refreshed_at"?: string | null,"repo": string,"run"?: string,"started_at"?: string,"status"?: string,"synced_at"?: string | null
                   }
                   Update: {
-                    "repo"?: string,"run"?: string,"started_at"?: string,"status"?: string,"synced_at"?: string | null
+                    "refreshed_at"?: string | null,"repo"?: string,"run"?: string,"started_at"?: string,"status"?: string,"synced_at"?: string | null
                   }
                   Relationships: [
                     
@@ -561,7 +599,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "approve_employee_request":
+            "app_emails":
+{ Args: { "p_project_id": string }; Returns: Json
+                           },
+"approve_employee_request":
 { Args: { "p_employee_id"?: string,"p_full_name": string,"p_profile_id": string,"p_project_id": string,"p_start_date"?: string }; Returns: string
                            },
 "attendance_report":
@@ -569,6 +610,9 @@ isOneToOne: false
                            },
 "begin_activity":
 { Args: { "p_report_id": string,"p_retry": boolean }; Returns: Json
+                           },
+"begin_pull_refresh":
+{ Args: { "p_by_button": boolean,"p_repo": string }; Returns: Json
                            },
 "begin_pull_sync":
 { Args: { "p_force": boolean,"p_repo": string }; Returns: Json
@@ -607,6 +651,9 @@ isOneToOne: false
                            },
 "employee_sign_in":
 { Args: { "p_employee_id": string }; Returns: string
+                           },
+"hold_email":
+{ Args: { "p_recipient_id": string }; Returns: undefined
                            },
 "log_sent_email":
 { Args: { "p_answers": (string)[],"p_attachment_names": (string)[],"p_from": string,"p_message_id": string,"p_received_id": string,"p_subject": string,"p_to": (string)[] }; Returns: number
@@ -657,6 +704,9 @@ isOneToOne: false
 "project_meetings":
 { Args: { "p_limit"?: number,"p_project_id": string }; Returns: Json
                            },
+"project_pull_requests":
+{ Args: { "p_from"?: string,"p_period": string,"p_project_id": string,"p_to"?: string }; Returns: Json
+                           },
 "project_register":
 { Args: { "p_limit"?: number,"p_project_id": string }; Returns: Json
                            },
@@ -677,6 +727,9 @@ isOneToOne: false
 "queue_submission_emails":
 { Args: { "p_report_id": string }; Returns: number
                            },
+"receive_answer":
+{ Args: { "p_answers": (string)[],"p_attachment_names": (string)[],"p_from": string,"p_message_id": string,"p_problem"?: string,"p_received_id": string,"p_subject": string,"p_token": string }; Returns: Json
+                           },
 "receive_reply":
 { Args: { "p_attachment_names": (string)[],"p_from": string,"p_message_id": string,"p_received_id": string,"p_subject": string,"p_token": string }; Returns: Json
                            },
@@ -686,8 +739,14 @@ isOneToOne: false
 "reject_employee_request":
 { Args: { "p_profile_id": string,"p_reason"?: string }; Returns: undefined
                            },
+"release_held_email":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "reopen_report":
 { Args: { "p_report_id": string }; Returns: undefined
+                           },
+"reply_address_owner":
+{ Args: { "p_token": string }; Returns: string
                            },
 "repositories_to_sync":
 { Args: Record<PropertyKey, never>; Returns: string[]

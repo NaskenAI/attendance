@@ -8,7 +8,7 @@ import { emailConfig, sendEmail } from "@/lib/email";
  * email is set up. A failed email never blocks sign-in: the
  * request is always listed on the Admins page.
  */
-export async function notifyOfAccessRequest(supabase: SupabaseClient<Database>, appUrl: string) {
+export async function notifyOfAccessRequest(supabase: SupabaseClient<Database>, userId: string, appUrl: string) {
   if (!emailConfig()) return;
 
   try {
@@ -26,6 +26,7 @@ export async function notifyOfAccessRequest(supabase: SupabaseClient<Database>, 
         `${name} (${request.requester_email}) has asked for access to Attendance.`,
         `Approve or reject the request: ${appUrl}/admins`,
       ].join("\n\n"),
+      tags: [{ name: "recipient", value: userId }],
     });
     if (!result.sent) throw new Error(result.reason);
   } catch (error) {

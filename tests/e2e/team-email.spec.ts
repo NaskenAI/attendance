@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { expectNoSidewaysScroll, signInAs } from "../helpers/browser-session";
 import { addEmployeeRow, addProjectRow, giveAccess } from "../helpers/project-data";
 import { createAuthUser, createUserWithRole, sql, uniqueEmail } from "../helpers/supabase";
+import { gmailAnswer, receivedEvent } from "../fixtures/resend";
 import { signed } from "../helpers/webhooks";
 
 test("email the team, get a reply, and see who it reached", async ({ page, context }) => {
@@ -63,8 +64,42 @@ test("email the team, get a reply, and see who it reached", async ({ page, conte
   await expect(row).toContainText("Asha Example, Ben Example");
   await expect(page.getByText("86 left to send today.")).toBeVisible();
   await expectNoSidewaysScroll(page);
+
+  // The admin answers from Gmail, then someone pretends to be them, then the daily limit is reached.
+  const [{ token }] = await sql<{ token: string }>("select token from public.email_reply_addresses a join public.email_conversations c on c.id = conversation_id where project_id = $1", [projectId]);
+  const [{ email: from }] = await sql<{ email: string }>("select email from public.profiles where id = $1", [manager]);
+  const to = `reply+${token}@team.nasken.ai`;
+  const answer = async (messageId: string, more: object = {}) => {
+    const event = receivedEvent({ from, to, messageId });
+    await page.request.post(`http://localhost:3199/store-email/${event.data.email_id}`, { data: { ...gmailAnswer({ from, to, messageId, text: "See you there." }), ...more } });
+    expect(await hook(event)).toBe(200);
+  };
+  await answer("<answer-1@example.com>");
+  await answer("<answer-2@example.com>", { authentication: { spf: "pass", dkim: "gray", dmarc: "fail" } });
+  await sql(
+    `insert into public.email_log (key, kind, project_id, week_start, recipient, profile_id, status, started_at, sent_at)
+     select 'limit ' || n || $1, 'digest', $1::uuid, '2026-11-30', 'boss@example.com', $2, 'sent', now(), now() from generate_series(1, 100) n`,
+    [projectId, manager],
+  );
+  await answer("<answer-3@example.com>");
+  await page.reload();
+  await expect(row).toContainText("1 held: daily limit");
+  await row.getByRole("link").click();
+  await expect(table.getByRole("row")).toHaveCount(6);
+  await expect(table).toContainText("Not delivered: the sender couldn't be verified");
+  await expect(table).toContainText("Held: daily limit");
+  await expect(table).not.toContainText("See you there");
+  await expectNoSidewaysScroll(page);
+
+  await page.getByRole("link", { name: "All emails" }).click();
+  await page.getByRole("link", { name: "Sent by the app" }).click();
+  const byApp = page.getByRole("table", { name: "Emails sent by the app" });
+  await expect(byApp.getByRole("row").nth(1)).toContainText("Weekly digest");
+  await expect(byApp).toContainText("boss@example.com");
+  await expectNoSidewaysScroll(page);
+
   await page.goto(`/employees/${ashaId}`);
-  await expect(page.getByRole("table", { name: "Emails with Asha Example" }).getByRole("row")).toHaveCount(3);
+  await expect(page.getByRole("table", { name: "Emails with Asha Example" }).getByRole("row")).toHaveCount(6);
   await expect(page.getByText("Ben Example")).toHaveCount(0);
 
   // Someone who can only view the project, and the team itself, see none of this.

@@ -51,7 +51,7 @@ export async function startMeeting(
     id = existing.data?.id;
   }
   if (!id) return { message: "The meeting was not started. Check your connection and try again." };
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   redirect(`/meetings/${id}`);
 }
 
@@ -64,7 +64,7 @@ export async function startScheduled(projectId: string, date: string): Promise<{
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("save_scheduled_meeting", { p_project_id: due.projectId, p_date: due.date });
   if (error) return { error: "The meeting was not started. Reload the page and try again." };
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   redirect(`/meetings/${data}`);
 }
 
@@ -88,7 +88,7 @@ export async function cancelScheduled(
   });
   if (error) return { values, message: "The meeting was not cancelled. Reload the page and try again." };
   // If someone started it first, the page now shows that meeting instead.
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   return {};
 }
 
@@ -104,7 +104,7 @@ export async function changeStatus(meetingId: string, change: "done" | "reopen" 
   const supabase = await createClient();
   const { data, error } = await supabase.from("meetings").update(changes[change]).eq("id", id).select("id");
   if (error || data.length === 0) return { error: "Not saved. Check your connection and try again." };
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   return {};
 }
 
@@ -124,7 +124,7 @@ export async function editMeeting(
     return { errors: { start_time: ["This project already has a meeting at that date and time"] } };
   }
   if (error || data.length === 0) return { message: "The meeting was not saved. Check your connection and try again." };
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   return { saved: "Meeting saved." };
 }
 
@@ -134,6 +134,6 @@ export async function deleteMeeting(meetingId: string): Promise<{ error?: string
   const supabase = await createClient();
   const { data, error } = await supabase.from("meetings").delete().eq("id", id).select("project_id").maybeSingle();
   if (error) return { error: "The meeting was not deleted. Check your connection and try again." };
-  revalidatePath("/");
-  redirect(data ? `/?project=${data.project_id}` : "/");
+  revalidatePath("/", "layout");
+  redirect(data ? `/projects/${data.project_id}/meetings` : "/");
 }

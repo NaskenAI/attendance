@@ -25,7 +25,7 @@ export default async function MeetingPage({ params }: PageProps<"/meetings/[meet
     <div className="max-w-xl space-y-5">
       <div>
         <Link
-          href={`/?project=${meeting.project_id}`}
+          href={`/projects/${meeting.project_id}/meetings`}
           className="inline-flex min-h-11 items-center break-words text-accent underline"
         >
           All meetings for {meeting.project_name}
@@ -60,7 +60,7 @@ function HeldMeeting({ meeting, timeZone }: { meeting: Checklist; timeZone: stri
       {meeting.employees.length === 0 ? (
         <p className="text-muted">
           Nobody was in this project on {formatDay(meeting.meeting_date)}. Employees count from the day they are added.{" "}
-          <Link href={`/employees?project=${meeting.project_id}`} className="text-accent underline">
+          <Link href={`/projects/${meeting.project_id}/people`} className="text-accent underline">
             See employees
           </Link>
         </p>

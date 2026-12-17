@@ -17,7 +17,7 @@ test("connect GitHub, submit a report and see its activity", async ({ page, cont
 
   // An admin lists the repositories and sees which can be read.
   await signInAs(context, adminId);
-  await page.goto(`/projects/${projectId}`);
+  await page.goto(`/projects/${projectId}/settings`);
   for (const [typed, saved] of [
     ["https://github.com/NaskenAI/demo/", "NaskenAI/demo"],
     ["elsewhere/public", "elsewhere/public"],

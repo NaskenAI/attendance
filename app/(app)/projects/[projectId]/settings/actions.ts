@@ -25,7 +25,7 @@ export async function addRepository(
   if (error?.code === "23505") return refuse("This repository is already in the list");
   if (error && status === 409) return refuse("A project can have at most 20 repositories");
   if (error) return { values, message: "Not added. Check your connection and try again." };
-  revalidatePath(`/projects/${project_id}`);
+  revalidatePath("/", "layout");
   return { saved: `${full_name} added.` };
 }
 
@@ -39,5 +39,5 @@ export async function removeRepository(projectId: string, repositoryId: string) 
     .eq("id", ids.repositoryId)
     .eq("project_id", ids.projectId);
   if (error) throw new Error("Could not remove the repository", { cause: error });
-  revalidatePath(`/projects/${ids.projectId}`);
+  revalidatePath("/", "layout");
 }

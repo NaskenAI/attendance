@@ -4,9 +4,11 @@ import { addEmployeeRow, addMeetingRow, addProjectRow, tick, uniqueCode } from "
 import { createAuthUser, createUserWithRole, ensureSuperAdmin, roleOf, sql, uniqueEmail } from "../helpers/supabase";
 
 const adminPaths = [
-  "/", "/projects", "/projects/new", "/employees", "/employees/new", "/employees/import", "/reports",
+  "/projects", "/projects?show=archived", "/projects/new", "/employees", "/employees/new", "/employees/import", "/reports",
   "/reports/export?report=employees&format=csv", "/admins", "/admins/audit", "/admins/requests", "/pending", "/not-approved",
 ];
+
+const hubTabs = ["", "/meetings", "/people", "/reports", "/weekly-reports", "/files", "/settings"];
 
 test("an employee sees their own attendance and no admin page", async ({ page, context }) => {
   const projectId = await addProjectRow(`Employee view ${Date.now()}`);
@@ -18,14 +20,13 @@ test("an employee sees their own attendance and no admin page", async ({ page, c
   await tick(attended, employeeId);
 
   await signInAs(context, await createAuthUser(email));
-  await page.goto("/");
-  await expect(page).toHaveURL("/my/attendance");
+  await page.goto("/my/attendance");
   await expect(page.getByText("50% attendance")).toBeVisible();
   await expect(page.getByText("1 attended, 1 missed")).toBeVisible();
   await expect(page.getByText("Weekly attendance")).toBeVisible();
   await expect(page.getByRole("row", { name: /Kickoff/ })).toContainText("Attended");
   await expect(page.getByRole("row", { name: /Second/ })).toContainText("Missed");
-  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText(["My attendance", "My reports", "Files"]);
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText(["My project", "My attendance", "My reports"]);
   await expectNoSidewaysScroll(page);
 
   await page.getByLabel("Your name").fill("Viewer Renamed");
@@ -36,10 +37,13 @@ test("an employee sees their own attendance and no admin page", async ({ page, c
   await page.getByRole("link", { name: "My reports" }).click();
   await expect(page.getByRole("heading", { name: "My reports" })).toBeVisible();
 
-  const direct = [`/employees/${employeeId}`, `/employees/${colleague}`, `/reports/employees/${employeeId}`, `/projects/${projectId}`, `/meetings/${attended}`];
-  for (const path of [...adminPaths, ...direct]) {
+  const direct = [`/employees/${employeeId}`, `/employees/${colleague}`, `/reports/employees/${employeeId}`, `/meetings/${attended}`];
+  const other = await addProjectRow("Hidden project");
+  const hubs = [projectId, other].flatMap((id) => [...hubTabs.map((tab) => `/projects/${id}${tab}`), `/?project=${id}`, `/employees?project=${id}`, `/reports?project=${id}`]);
+  for (const path of [...adminPaths, ...direct, ...hubs]) {
     await page.goto(path);
-    await expect(page, path).toHaveURL("/my/attendance");
+    await expect(page, path).toHaveURL(path.startsWith("/?") ? path : "/");
+    await expect(page.getByRole("link", { name: "My project" }), path).toBeVisible();
     const text = await page.content();
     expect(text).not.toContain("Hidden");
   }
@@ -110,7 +114,8 @@ test("ask to join, get rejected, ask again and be approved", async ({ page, cont
 
   await signInAs(context, userId);
   await page.goto("/");
-  await expect(page).toHaveURL("/my/attendance");
+  await expect(page.getByRole("heading", { level: 1, name: project })).toBeVisible();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "My attendance" }).click();
   await expect(page.getByText("No meetings count for you in this period.")).toBeVisible();
 });
 

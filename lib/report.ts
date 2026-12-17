@@ -9,23 +9,13 @@ export type MeetingInfo = {
   name: string;
 };
 
-/** A meeting due today, on the home page. */
-export type TodayMeeting = {
-  project_id: string;
-  project_name: string;
-  timezone: string;
-  day: string;
-  start_time: string;
-  meeting_id: string | null;
-  status: "not_started" | "in_progress" | "done" | "cancelled";
-  cancel_reason: string | null;
-  attended: number;
-};
-
 /** A row in a project's list. Only dates that were not recorded have no id. */
 export type ListedMeeting = Omit<MeetingInfo, "id" | "project_name" | "timezone"> & {
   cancel_reason: string | null;
   attended: number;
+  expected: number;
+  /** Marked as done. */
+  finished: boolean;
   notes_preview: string | null;
 } & ({ id: string; status: "held" | "cancelled" } | { id: null; status: "not_recorded" });
 

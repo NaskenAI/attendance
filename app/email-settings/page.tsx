@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { AppShell } from "@/components/app-shell";
-import { AdminMenu, EmployeeMenu } from "@/components/menus";
+import { MemberShell } from "@/components/member-shell";
 import { requireMember } from "@/lib/auth";
 import { formatDate, formatDay } from "@/lib/dates";
 import { isReportEmailReady } from "@/lib/report-emails";
@@ -17,7 +16,7 @@ export default async function EmailSettingsPage() {
   if (error) throw new Error("Could not load your email settings", { cause: error });
 
   return (
-    <AppShell menu={isAdmin ? <AdminMenu superAdmin={profile.role === "super_admin"} /> : <EmployeeMenu />}>
+    <MemberShell role={profile.role}>
       <div className="max-w-xl space-y-5">
         <h1 className="text-2xl font-bold">Email settings</h1>
         {isAdmin && !isReportEmailReady() && (
@@ -27,12 +26,12 @@ export default async function EmailSettingsPage() {
         <SettingsForm digests={data?.digests ?? true} submissions={data?.submissions ?? false} isAdmin={isAdmin} />
         <p className="text-sm text-muted">
           {isAdmin
-            ? "The digest comes once a week for each project, after its reports are due. Reminders to employees are set for each project under Projects."
+            ? "The digest comes once a week for each project, after its reports are due. Reminders to employees are set for each project, in its settings."
             : "The digest comes once a week if your project shares reports with the team. Reminders before a report is due are set by an admin for the whole project."}
         </p>
         {isAdmin && <Problems />}
       </div>
-    </AppShell>
+    </MemberShell>
   );
 }
 

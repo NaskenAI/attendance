@@ -220,6 +220,8 @@ describe("a signed-in employee", () => {
     expect((await api.rpc("attendance_report", { p_employee_id: me.employeeId })).data).toBeNull();
     expect((await api.rpc("meeting_checklist", { p_meeting_id: meetings[1] })).data).toBeNull();
     expect((await api.rpc("today_meetings")).data).toEqual([]);
+    expect((await api.rpc("projects_overview")).data).toBeNull();
+    expect((await api.rpc("projects_overview", { p_project_id: projectId })).data).toBeNull();
     expect((await api.rpc("projects_to_join")).data).toEqual([]);
     const refused = await Promise.all([
       api.rpc("set_attended", { p_meeting_id: meetings[2], p_employee_id: me.employeeId, p_attended: true }),
@@ -263,6 +265,7 @@ describe("a signed-in employee", () => {
       const api = apiClient(userId);
       expect((await api.rpc("my_account")).data).toBeNull();
       expect((await api.rpc("my_attendance")).data).toBeNull();
+      expect((await api.rpc("my_project")).data).toBeNull();
       expect((await api.rpc("set_my_name", { p_full_name: "x" })).error?.code).toBe("42501");
     }
   });

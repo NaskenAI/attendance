@@ -8,6 +8,10 @@ const nextConfig: NextConfig = {
   turbopack: {
     rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } },
   },
+  async redirects() {
+    // Temporary, so a browser never keeps the answer for good.
+    return [{ source: "/my/files", destination: "/my/project/files", permanent: false }];
+  },
   async headers() {
     return [
       {

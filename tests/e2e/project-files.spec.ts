@@ -18,7 +18,7 @@ test("add, find, change and delete project file links", async ({ page, context }
   };
 
   await signInAs(context, await createUserWithRole("admin"));
-  await page.goto(`/projects/${projectId}`);
+  await page.goto(`/projects/${projectId}/files`);
   await expect(page.getByText("Links don't give access.")).toBeVisible();
   await page.getByText("Add a link").click();
   await addLink("Contract", "Contract", "http://drive.example.com/1");
@@ -36,8 +36,8 @@ test("add, find, change and delete project file links", async ({ page, context }
   await expectNoSidewaysScroll(page);
 
   await signInAs(context, userId);
-  await page.goto("/my/attendance");
-  await page.getByRole("link", { name: "Files" }).click();
+  await page.goto("/my/files");
+  await expect(page).toHaveURL("/my/project/files");
   await expect(files.first()).toContainText("(drive.example.com)");
   await expect(page.getByRole("button", { name: "Edit Contract" })).toHaveCount(0);
   await page.getByText("Add a link").click();

@@ -3,7 +3,7 @@ import { expectNoSidewaysScroll, signInAs } from "../helpers/browser-session";
 import { createAuthUser, createUserWithRole, ensureSuperAdmin, roleOf, sql } from "../helpers/supabase";
 
 test("signed-out visitors reach only sign-in and privacy", async ({ page }) => {
-  for (const path of ["/", "/projects", "/employees", "/reports", "/reports/export", "/admins", "/admins/audit", "/admins/requests", "/my/attendance", "/my/reports", "/pending", "/not-approved"]) {
+  for (const path of ["/", "/projects", "/employees", "/reports", "/reports/export", "/admins", "/admins/audit", "/admins/requests", "/projects/00000000-0000-4000-8000-000000000001/settings", "/my/attendance", "/my/reports", "/my/files", "/my/project/files", "/pending", "/not-approved"]) {
     await page.goto(path);
     await expect(page).toHaveURL("/sign-in");
   }
@@ -30,7 +30,7 @@ test("sign-in goes to Google asking only for identity scopes", async ({ page }) 
 test("rejected and revoked users see only the not-approved page", async ({ page, context }) => {
   for (const role of ["rejected", "revoked"] as const) {
     await signInAs(context, await createUserWithRole(role));
-    for (const path of ["/", "/projects", "/employees", "/reports", "/reports/export?format=csv", "/admins/audit", "/admins/requests", "/my/attendance", "/my/reports", "/pending"]) {
+    for (const path of ["/", "/projects", "/employees", "/reports", "/reports/export?format=csv", "/admins/audit", "/admins/requests", "/projects/00000000-0000-4000-8000-000000000001/people", "/my/attendance", "/my/reports", "/my/project/files", "/pending"]) {
       await page.goto(path);
       await expect(page).toHaveURL("/not-approved");
     }
@@ -51,7 +51,7 @@ test("an admin can open only the employee requests under Admins", async ({ page,
   await page.getByRole("link", { name: "Admins" }).click();
   await expect(page.getByRole("heading", { name: "Employee requests" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Admin lists" })).toHaveCount(0);
-  for (const path of ["/my/attendance", "/my/reports"]) {
+  for (const path of ["/my/attendance", "/my/reports", "/my/files", "/my/project/files"]) {
     await page.goto(path);
     await expect(page).toHaveURL("/");
   }

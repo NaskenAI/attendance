@@ -1,0 +1,153 @@
+import { expect, test } from "@playwright/test";
+import { addDays, todayIn } from "@/lib/dates";
+import { expectNoSidewaysScroll, signInAs } from "../helpers/browser-session";
+import { addEmployeeRow, addMeetingRow, addProjectRow, addScheduleRow, tick } from "../helpers/project-data";
+import { apiClient, createAuthUser, createUserWithRole, sql, uniqueEmail } from "../helpers/supabase";
+
+const everyDay = [1, 2, 3, 4, 5, 6, 7];
+const today = () => todayIn("Asia/Kolkata");
+
+async function addFile(projectId: string, title: string) {
+  await sql(
+    "insert into public.project_files (project_id, title, purpose, kind, url) values ($1, $2, 'Read this', 'spec', 'https://docs.example.com/1')",
+    [projectId, title],
+  );
+}
+
+test("the projects table leads into every part of a project", async ({ page, context }) => {
+  await signInAs(context, await createUserWithRole("admin"));
+  const name = `Hub ${Date.now()}`;
+  const projectId = await addProjectRow(name);
+  const asha = await addEmployeeRow(projectId, "Asha Example");
+  await addEmployeeRow(projectId, "Ben Example");
+  await addEmployeeRow(projectId, "New Example", { start: today() });
+  await addScheduleRow(projectId, addDays(today(), -1), everyDay, "09:30");
+  await tick(await addMeetingRow(projectId, addDays(today(), -1), { time: "09:30", name: "Kick-off" }), asha);
+  for (const n of [1, 2, 3, 4, 5, 6]) await addFile(projectId, `File ${n}`);
+  await apiClient(await createUserWithRole("pending")).rpc("submit_employee_request", { p_full_name: "Joiner", p_project_id: projectId });
+
+  await page.goto("/");
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText(["Projects", "Reports", "People", "Admins"]);
+  await expect(page.getByText(/waiting for approval/)).toBeVisible();
+  const row = page.getByRole("row").filter({ hasText: name });
+  await expect(row).toContainText("Not started");
+  await expect(row).toContainText("50%");
+  await expectNoSidewaysScroll(page);
+  // Anywhere in the row opens the project.
+  // The row's link covers every cell, so the click is sent to that spot rather than to the text.
+  await row.getByText("50%").click({ force: true });
+  await expect(page).toHaveURL(`/projects/${projectId}`);
+  await expect(page.getByText("Today's 9:30 am meeting (Kolkata time) has not started. 3 people are expected.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Start meeting/ })).toBeVisible();
+  const attention = page.getByRole("listitem").filter({ hasText: "Ben Example" });
+  await expect(attention).toContainText("0% attendance: 0 of the last 1 meeting");
+  // The register says what each mark means, and whose it is.
+  const mark = (name: string) => page.getByRole("table", { name: /^Register for/ }).getByRole("row", { name: new RegExp(name) });
+  await expect(mark("Asha Example")).toContainText(/: attended100%/);
+  await expect(mark("Ben Example")).toContainText(/: missed0%/);
+  await expect(mark("New Example")).toContainText(/: not expectedNone/);
+  await expect(page.getByRole("table", { name: "Newest files" }).getByRole("rowheader")).toHaveCount(5);
+  await expectNoSidewaysScroll(page);
+
+  const tabs = page.getByRole("navigation", { name: "Project pages" });
+  for (const [tab, path] of [["Meetings", "meetings"], ["People", "people"], ["Reports", "reports"], ["Weekly reports", "weekly-reports"], ["Files", "files"], ["Settings", "settings"]]) {
+    await tabs.getByRole("link", { name: tab, exact: true }).click();
+    await expect(page).toHaveURL(`/projects/${projectId}/${path}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
+    await expect(tabs.getByRole("link", { name: tab, exact: true })).toHaveAttribute("aria-current", "page");
+    await expectNoSidewaysScroll(page);
+  }
+
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "People" }).click();
+  await page.getByLabel("Search").fill("Asha Example");
+  await expect(page.getByRole("row").filter({ hasText: name })).toHaveCount(1);
+  await expectNoSidewaysScroll(page);
+});
+
+test("old addresses lead to the new pages", async ({ page, context }) => {
+  await signInAs(context, await createUserWithRole("admin"));
+  const id = await addProjectRow(`Moved ${Date.now()}`);
+  const moves = [
+    [`/?project=${id}`, `/projects/${id}/meetings`],
+    [`/?project=${id}&meetings=all`, `/projects/${id}/meetings?meetings=all`],
+    [`/employees?project=${id}`, `/projects/${id}/people`],
+    [`/employees?project=${id}&show=archived`, `/projects/${id}/people?show=archived`],
+    [`/reports?project=${id}&period=all&view=employees`, `/projects/${id}/reports?period=all&view=employees`],
+    [`/reports?project=${id}&view=weekly-reports&period=all`, `/projects/${id}/weekly-reports?period=all`],
+    ["/projects", "/"],
+  ];
+  for (const [from, to] of moves) {
+    await page.goto(from);
+    await expect(page, from).toHaveURL(to);
+  }
+  // An address with something else in it stays on this site, and finds nothing.
+  for (const bad of ["//example.com", "../admins", "nothing"]) {
+    await page.goto(`/?project=${encodeURIComponent(bad)}`);
+    await expect(page.getByRole("heading", { name: "Not found" })).toBeVisible();
+    expect(new URL(page.url()).hostname).toBe("localhost");
+  }
+});
+
+test("an employee starts from their project", async ({ page, context }) => {
+  const name = `Mine ${Date.now()}`;
+  const projectId = await addProjectRow(name);
+  await sql("update public.projects set description = 'Evening batch', share_reports = true, reports_from = '2020-01-01' where id = $1", [projectId]);
+  await addScheduleRow(projectId, today(), everyDay, "18:00");
+  const email = uniqueEmail("mine");
+  const employeeId = await addEmployeeRow(projectId, "Mine Example", { email });
+  const meeting = await addMeetingRow(projectId, today(), { time: "08:00" });
+  await tick(meeting, employeeId);
+  await tick(await addMeetingRow(projectId, addDays(today(), -1)), employeeId);
+  for (const n of [1, 2, 3, 4, 5, 6]) await addFile(projectId, `File ${n}`);
+
+  await signInAs(context, await createAuthUser(email));
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
+  await expect(page.getByText("Evening batch")).toBeVisible();
+  await expect(page.getByText("6:00 pm Kolkata time").first()).toBeVisible();
+  await expect(page.getByText("You attended")).toBeVisible();
+  await expect(page.getByText(/^[12] of [12] meetings?$/)).toBeVisible();
+  await expect(page.getByRole("table", { name: "My register" }).getByRole("row", { name: /Mine Example/ })).toContainText(": attended");
+  await expect(page.getByText("No one else has submitted a report yet.")).toBeVisible();
+  await expect(page.getByRole("table", { name: "Newest files" }).getByRole("rowheader")).toHaveCount(5);
+  await expectNoSidewaysScroll(page);
+
+  await page.getByRole("link", { name: "Add a link" }).click();
+  await expect(page.getByLabel("Title")).toBeVisible();
+  await page.getByRole("link", { name: "Back to my project" }).click();
+  await page.getByRole("link", { name: /^Write/ }).click();
+  await page.getByLabel("What I did").fill("Started");
+  await expect(page.getByText(/Draft saved/)).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: /^Continue/ })).toBeVisible();
+});
+
+test("a full register scrolls inside its own box on a phone", async ({ page, context }) => {
+  const projectId = await addProjectRow(`Full ${Date.now()}`);
+  const email = uniqueEmail("full");
+  const employeeId = await addEmployeeRow(projectId, "Full Example", { email });
+  await addEmployeeRow(projectId, "Another Example");
+  for (let back = 1; back <= 12; back += 1) await tick(await addMeetingRow(projectId, addDays(today(), -back)), employeeId);
+
+  await signInAs(context, await createUserWithRole("admin"));
+  await page.goto(`/projects/${projectId}`);
+  const names = page.getByRole("table", { name: /^Register for/ }).getByRole("rowheader");
+  await expect(names).toHaveText(["Another Example", "Full Example"]);
+  await expectNoSidewaysScroll(page);
+  // Names and rates stay in view while the meetings scroll.
+  await page.getByRole("region", { name: /^Register for/ }).evaluate((box) => {
+    box.scrollIntoView({ block: "center" });
+    box.scrollTo({ left: 1000 });
+  });
+  await expect(names.first()).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("cell", { name: "100%" })).toBeInViewport({ ratio: 1 });
+  await page.goto(`/projects/${projectId}/people`);
+  await expect(page.getByRole("row").filter({ hasText: "Full Example" }).getByRole("listitem")).toHaveCount(12);
+  await expectNoSidewaysScroll(page);
+
+  await signInAs(context, await createAuthUser(email));
+  await page.goto("/");
+  await expect(page.getByRole("table", { name: "My register" })).toBeVisible();
+  await expectNoSidewaysScroll(page);
+});

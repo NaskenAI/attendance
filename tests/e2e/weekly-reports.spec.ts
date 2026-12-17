@@ -66,7 +66,7 @@ test("write, submit, reopen and submit a weekly report again", async ({ page, co
 
   // The admin sees that there is a draft, but cannot open it.
   await signInAs(context, adminId);
-  const gridUrl = `/reports?project=${projectId}&period=all&view=weekly-reports`;
+  const gridUrl = `/projects/${projectId}/weekly-reports?period=all`;
   await page.goto(gridUrl);
   const row = page.getByRole("row", { name: new RegExp(employee) });
   await expect(row.getByText("Draft")).toBeVisible();
@@ -91,7 +91,9 @@ test("write, submit, reopen and submit a weekly report again", async ({ page, co
   await page.getByLabel("Project").selectOption(projectId);
   await page.getByLabel("Period").selectOption("all");
   await expect(page.getByRole("heading", { name: "All meetings" })).toBeVisible();
-  await page.getByRole("link", { name: "Weekly reports" }).click();
+  await page.getByRole("navigation", { name: "Project pages" }).getByRole("link", { name: "Weekly reports" }).click();
+  await expect(page).toHaveURL(/\/weekly-reports$/);
+  await page.getByLabel("Period").selectOption("all");
   await expect(page.getByRole("heading", { name: "All weeks" })).toBeVisible();
   await expect(row.getByText("Missing")).toBeVisible();
   await expectNoSidewaysScroll(page);
@@ -112,7 +114,7 @@ test("write, submit, reopen and submit a weekly report again", async ({ page, co
 
   await signInAs(context, userId);
   await page.goto(reportUrl);
-  await expect(page).toHaveURL("/my/attendance");
+  await expect(page).toHaveURL("/");
   await page.goto("/my/reports");
   await expect(weeks.nth(1)).toContainText("Reopened");
   await page.goto(`/my/reports/${lastWeek}`);
@@ -127,7 +129,7 @@ test("weekly reports can be set up for a project and turned off", async ({ page,
   const email = uniqueEmail("off");
   await addEmployeeRow(projectId, "No Reports", { email });
   await signInAs(context, await createUserWithRole("admin"));
-  await page.goto(`/projects/${projectId}`);
+  await page.goto(`/projects/${projectId}/settings`);
   await expect(page.getByLabel("Ask employees for a report")).toBeChecked();
   await expect(page.getByLabel("Due by the end of")).toHaveValue("1");
   await page.getByLabel("Ask employees for a report").uncheck();

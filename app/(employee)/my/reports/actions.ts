@@ -36,6 +36,6 @@ export async function saveReport(week: string, report: ReportText, submit: boole
   // The report is safe by now. Whatever happens with GitHub or email does not change that.
   if (submit) await Promise.all([startCollecting(reportId), announceSubmission(reportId)]);
   // Also for drafts: going back in the browser must not bring up an older copy.
-  revalidatePath("/my/reports", "layout");
+  revalidatePath("/", "layout");
   return {};
 }

@@ -23,7 +23,7 @@ test("share reports with the team, and change email settings", async ({ page, co
   await expect(page.getByText("Your project does not share reports.")).toBeVisible();
 
   await signInAs(context, await createUserWithRole("admin"));
-  await page.goto(`/projects/${projectId}`);
+  await page.goto(`/projects/${projectId}/settings`);
   await expect(page.getByText("Email isn't set up, so no digests or reminders are sent.")).toBeVisible();
   await page.getByLabel("Share reports with the team").check();
   await page.getByLabel("Remind employees the day before the due date").check();

@@ -16,9 +16,11 @@ test("reports agree with each other and can be downloaded", async ({ page, conte
     await tick(await addMeetingRow(projectId, date, { notes: "=1+1\nSecond line" }), employee);
   }
 
+  const views = page.getByRole("navigation", { name: "Report views" });
   await page.goto("/reports");
   await expect(page.getByLabel("Project")).toHaveValue("all");
   await page.getByLabel("Project").selectOption(projectId);
+  await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/reports`));
   await page.getByLabel("Period").selectOption("all");
   await expect(page.getByRole("heading", { name: "All meetings" })).toBeVisible();
   const bars = page.getByRole("figure").filter({ hasText: "Meetings attended and missed" });
@@ -28,7 +30,7 @@ test("reports agree with each other and can be downloaded", async ({ page, conte
   await expectNoSidewaysScroll(page);
 
   const row = (name: string) => page.getByRole("row").filter({ has: page.getByRole("rowheader", { name }) });
-  await page.getByRole("link", { name: "Employees", exact: true }).last().click();
+  await views.getByRole("link", { name: "Employees" }).click();
   await expect(row("Ben")).toContainText("33.3▼ Low312");
   await page.getByRole("link", { name: "Weekly", exact: true }).click();
   await expect(row("29 Jun – 5 Jul 2026")).toContainText("02002150");
@@ -52,11 +54,11 @@ test("reports agree with each other and can be downloaded", async ({ page, conte
   const xlsx = await download("Download register report as Excel");
   expect(xlsx.content.subarray(0, 2).toString()).toBe("PK");
 
-  await page.getByRole("link", { name: "Meetings", exact: true }).last().click();
+  await views.getByRole("link", { name: "Meetings" }).click();
   const meetings = await download("Download meetings report as CSV");
   expect(meetings.content.toString("utf8")).toContain(`Held,1,2,50,"'=1+1\nSecond line"\r\n`);
 
-  await page.getByRole("link", { name: "Employees", exact: true }).last().click();
+  await views.getByRole("link", { name: "Employees" }).click();
   await page.getByRole("link", { name: "Ben" }).click();
   await expect(page.getByText("33.3% attendance ▼ Low: below 75%")).toBeVisible();
   await expect(page.getByText("1 attended, 2 missed")).toBeVisible();

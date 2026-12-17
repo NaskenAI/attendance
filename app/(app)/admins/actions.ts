@@ -22,6 +22,6 @@ export async function decideAccess(_previous: DecisionState, formData: FormData)
     p_profile_id: parsed.data.id,
     p_decision: parsed.data.decision,
   });
-  revalidatePath("/admins");
+  revalidatePath("/", "layout");
   return error ? { error: "Not saved. Their access may have changed already; check the list and try again." } : {};
 }

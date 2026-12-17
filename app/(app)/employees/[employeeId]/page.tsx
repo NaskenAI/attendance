@@ -45,7 +45,7 @@ export default async function EmployeePage({ params }: PageProps<"/employees/[em
   return (
     <>
       <Link
-        href={`/employees?project=${employee.project.id}`}
+        href={`/projects/${employee.project.id}/people`}
         className="inline-flex min-h-11 items-center break-words text-accent underline"
       >
         Back to {employee.project.name}

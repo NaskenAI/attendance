@@ -8,7 +8,9 @@ import { controlClass, Field, FormMessage } from "@/components/field";
 import { formatDateTime } from "@/lib/dates";
 import { domainOf, fileKinds, filterFiles, safeUrl, type ProjectFile } from "@/lib/files";
 
-export function FileList({ projectId, files, timeZone }: { projectId: string; files: ProjectFile[]; timeZone: string }) {
+type Props = { projectId: string; files: ProjectFile[]; timeZone: string; adding?: boolean };
+
+export function FileList({ projectId, files, timeZone, adding }: Props) {
   const [search, setSearch] = useState("");
   const [kind, setKind] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
@@ -21,6 +23,13 @@ export function FileList({ projectId, files, timeZone }: { projectId: string; fi
       <p className="rounded-lg border border-line bg-surface p-3">
         Links don&apos;t give access. Share the file or folder in Google Drive with the people who need it.
       </p>
+      <details open={adding} className="rounded-lg border border-line bg-surface px-4">
+        <summary className="min-h-11 cursor-pointer py-2.5 font-medium">Add a link</summary>
+        <div className="pb-4">
+          <FileForm projectId={projectId} onSaved={(message) => setSaved({ id: "new", message })} />
+          <FormMessage saved={saved?.id === "new" ? saved.message : undefined} />
+        </div>
+      </details>
       {files.length > 0 && (
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
@@ -86,13 +95,6 @@ export function FileList({ projectId, files, timeZone }: { projectId: string; fi
           ))}
         </ul>
       )}
-      <details className="rounded-lg border border-line bg-surface px-4">
-        <summary className="min-h-11 cursor-pointer py-2.5 font-medium">Add a link</summary>
-        <div className="pb-4">
-          <FileForm projectId={projectId} onSaved={(message) => setSaved({ id: "new", message })} />
-          <FormMessage saved={saved?.id === "new" ? saved.message : undefined} />
-        </div>
-      </details>
     </div>
   );
 }

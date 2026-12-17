@@ -28,7 +28,7 @@ export default async function WeeklyReportPage({ params }: PageProps<"/reports/w
     <div className="max-w-2xl space-y-5">
       <div className="space-y-2">
         <Link
-          href={`/reports?project=${project.id}&view=weekly-reports`}
+          href={`/projects/${project.id}/weekly-reports`}
           className="inline-flex min-h-11 items-center break-words text-accent underline"
         >
           Weekly reports for {project.name}

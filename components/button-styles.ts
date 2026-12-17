@@ -6,6 +6,10 @@ export const buttonVariants = {
 
 export type ButtonVariant = keyof typeof buttonVariants;
 
-export function buttonClass(variant: ButtonVariant) {
-  return `min-h-11 cursor-pointer rounded-lg border px-4 py-2 font-medium disabled:cursor-wait disabled:opacity-60 ${buttonVariants[variant]}`;
+/** "small" is for a button inside a table row. */
+export type ButtonSize = "small";
+
+export function buttonClass(variant: ButtonVariant, size?: ButtonSize) {
+  const space = size === "small" ? "min-h-9 px-3 text-sm pointer-coarse:min-h-11" : "min-h-11 px-4 py-2";
+  return `${space} cursor-pointer rounded-lg border font-medium disabled:cursor-wait disabled:opacity-60 ${buttonVariants[variant]}`;
 }

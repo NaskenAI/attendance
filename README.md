@@ -35,7 +35,7 @@ Good to know:
 
 ## Adding many employees
 
-Open **Employees > Add many** and paste one employee per line, or choose a CSV file of up to 500 employees.
+Open a project, choose **People > Add many** and paste one employee per line, or choose a CSV file of up to 500 employees.
 
 - Lines can be `name` or `employee ID, name`, with an optional email at the end. Columns copied from a spreadsheet also work.
 - If the first row has a **Name** heading, and optionally **Employee ID** and **Email**, the columns can be in any order and others are ignored.
@@ -44,11 +44,11 @@ Open **Employees > Add many** and paste one employee per line, or choose a CSV f
 
 ## Meetings
 
-Each project can have a schedule: the weekdays it meets and a usual start time, in the project's timezone. Set it under **Projects > Edit**. Changes apply from today, so past dates keep the schedule they had.
+Each project can have a schedule: the weekdays it meets and a usual start time, in the project's timezone. Set it in the project's **Settings**. Changes apply from today, so past dates keep the schedule they had.
 
 Every time in the app is shown in the project's timezone, named by its place, such as "9:30 am Kolkata time". The audit log covers all projects, so it uses Kolkata time.
 
-- **Today** lists every meeting due today across all projects. **Start** creates it and opens the attendance list. Starting it twice opens the same meeting.
+- The start page lists every project with today's meeting. **Start** creates it and opens the attendance list. Starting it twice opens the same meeting.
 - A past scheduled date without a meeting shows as **Not recorded**. Record it late, or mark it as cancelled with a reason. If any unscheduled meeting was held that day, the date counts as held.
 - You can also start an unscheduled meeting at any date and time. The same project, date and time always opens the same meeting.
 - Future meetings are never stored. They are worked out from the schedule.
@@ -58,24 +58,24 @@ The attendance list has everyone who was active in the project on the meeting da
 - Each tap saves straight away. A failed save shows **Not saved** with a **Retry** button.
 - Ticks by other admins appear within about 15 seconds. If two admins change the same person, the later tap wins.
 - **Discussion notes** save by themselves as plain text. If someone else changed them while you were typing, the app shows both versions and asks which to keep.
-- **Mark meeting as done** only changes the status on the Today list. Everything can still be edited.
+- **Mark meeting as done** changes the status shown for today, and adds the meeting to the register straight away. Everything can still be edited.
 
 ## Weekly reports
 
 Each employee writes one report for each week, Monday to Sunday in the project's timezone: what they did, what is next, and blockers.
 
-- Set the due day, or turn reports off, under **Projects > Edit**. The default is the end of Monday for the week before.
+- Set the due day, or turn reports off, in the project's **Settings**. The default is the end of Monday for the week before.
 - A draft saves by itself, and only its author can read it. Admins see only that it exists.
 - A submitted report is locked. An admin can reopen it, and the employee then submits it again.
 - **Late** is decided the first time a report is submitted. Reopening it later, or changing the due day, does not change that.
 - **Missing** covers only full weeks: after the person's start date, and after reports were turned on. The week someone joins or leaves is optional. Turning reports off and on again, or archiving and restoring the project, starts afresh, so earlier weeks without a report stop showing as missing.
-- The grid is under **Reports > Weekly reports**, with CSV and Excel downloads. Downloads have the statuses, not the report text.
+- The grid is under **Weekly reports** in each project, and for all projects under **Reports > Weekly reports**, with CSV and Excel downloads. Downloads have the statuses, not the report text.
 
 ### GitHub activity
 
 When an employee submits a report, the app can save what they did on GitHub that week with it. It is off until you [set it up](#github-activity-optional).
 
-- List each project's repositories under **Projects > Edit**. Each shows whether the app can read it.
+- List each project's repositories in the project's **Settings**. Each shows whether the app can read it.
 - Employees connect GitHub on their own page. GitHub confirms who they are, so nobody can type someone else's username. Admins can disconnect an account but cannot connect one.
 - **What is saved:** commits on any branch, pull requests the person opened, merged or closed, and reviews they gave on other people's. People are matched by GitHub account number, so a new username changes nothing. Code is never requested or saved.
 - The report is saved first and never waits for GitHub. If collecting fails, it says **Not collected** with a **Retry** button. A report can be collected again five times.
@@ -88,7 +88,7 @@ When an employee submits a report, the app can save what they did on GitHub that
 These need [email to be set up](#email-optional).
 
 - **Weekly digest:** one email per project and week, after the reports are due. It lists who submitted on time, late or not at all, followed by each submitted report. Admins get it with the GitHub summary.
-- **Share reports with the team**, under **Projects > Edit**, is off by default. When it is on, employees in the project can read each other's submitted reports, including earlier ones, and get the digest without the GitHub summary. Drafts, reopened reports and GitHub activity stay private.
+- **Share reports with the team**, in the project's **Settings**, is off by default. When it is on, employees in the project can read each other's submitted reports, including earlier ones, and get the digest without the GitHub summary. Drafts, reopened reports and GitHub activity stay private.
 - **Remind employees the day before the due date** is also off by default. It emails anyone who has not submitted. Only an admin can turn it off, for the whole project.
 - Everyone can turn off the digest under **Email settings**. Admins can also ask for an email each time someone submits.
 
@@ -105,9 +105,17 @@ How sending works:
 Each project has a list of links to its files, such as a spec in Google Drive. The app keeps only the link and never opens it.
 
 - **Links don't give access.** Share the file or folder itself with the people who need it.
-- Admins see the list under **Projects > Edit** and can change any link. Employees see it under **Files**, can add links, and can change only their own.
+- Admins see the list in the project's **Files** and can change any link. Employees see it under **My project**, can add links, and can change only their own.
 - Links must start with `https://`. The real domain is shown next to each title.
 - The audit log keeps the address of every link added, changed or deleted.
+
+## Pages
+
+- **Admins** start from **Projects**: one row for each, with today's meeting, attendance over 30 days, reports due this week and people. **People** lists everyone in every project.
+- Each project has tabs for its meetings, people, reports, weekly reports, files and settings. Its overview shows who needs attention and the **register**: everyone's marks at the last 12 meetings. Cancelled meetings are on it, and one still being recorded today is not.
+- **Employees** start from **My project**: the next meeting, this week's report, their own register and the newest files. They can see their project's description and schedule.
+- **Reports this week** are the ones that fall due this week, so they cover the week before.
+- Old addresses lead to the new pages.
 
 ## How reports count
 
@@ -118,7 +126,7 @@ Each project has a list of links to its files, such as a spec in Google Drive. T
 - Weeks run from Monday to Sunday. Only meetings inside the chosen period count, so a week at its edge can be partial.
 - In CSV files, text that starts like a formula gets a leading `'`. Excel files store it as text instead.
 
-Every figure comes from one SQL function, `attendance_report`, so all views agree.
+Figures come from one SQL function, `attendance_report`. The register needs cancelled meetings too, so it has its own, `meeting_register`, and a test checks that both give the same rates.
 
 ## Run it on your computer
 

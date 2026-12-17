@@ -1,22 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { WeekChip } from "@/components/week-chip";
+import { TeamReportTable } from "@/components/team-report-table";
 import { requireEmployee } from "@/lib/auth";
 import { formatWeek } from "@/lib/dates";
 import { getMyAccount } from "@/lib/my-account";
-import { createClient } from "@/lib/supabase/server";
+import { getTeamReports } from "@/lib/team-reports";
 
 export const metadata: Metadata = { title: "Team reports" };
 
 export default async function TeamReportsPage() {
   await requireEmployee();
-  const supabase = await createClient();
-  const [account, { data: reports, error }] = await Promise.all([getMyAccount(), supabase.rpc("team_reports")]);
-  if (error) throw new Error("Could not load the team's reports", { cause: error });
+  const [account, reports] = await Promise.all([getMyAccount(), getTeamReports()]);
   const weeks = Map.groupBy(reports, ({ week_start }) => week_start);
 
   return (
-    <div className="max-w-xl space-y-5">
+    <div className="max-w-3xl space-y-5">
       <div>
         <Link href="/my/reports" className="inline-flex min-h-11 items-center text-accent underline">
           Back to my reports
@@ -32,20 +30,7 @@ export default async function TeamReportsPage() {
         [...weeks].map(([week, items]) => (
           <section key={week} className="space-y-2">
             <h2 className="font-semibold">{formatWeek(week)}</h2>
-            <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
-              {items.map((report) => (
-                <li key={report.report_id} className="flex flex-wrap items-center justify-between gap-x-4 px-4 py-2">
-                  <Link
-                    href={`/my/reports/team/${report.report_id}`}
-                    prefetch={false}
-                    className="inline-flex min-h-11 min-w-0 items-center break-words text-accent underline"
-                  >
-                    {report.full_name}
-                  </Link>
-                  <WeekChip status={report.late ? "late" : "submitted"} />
-                </li>
-              ))}
-            </ul>
+            <TeamReportTable caption={`Team reports for ${formatWeek(week)}`} reports={items} />
           </section>
         ))
       )}

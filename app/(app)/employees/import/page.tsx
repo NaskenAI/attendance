@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-header";
-import { peopleCrumbs } from "@/lib/addresses";
-import { requireManager } from "@/lib/access";
+import { peopleCrumbs, requireManager } from "@/lib/access";
 import { getProject } from "@/lib/projects";
 import { listEmployees } from "@/lib/employees";
 import { ImportForm } from "./import-form";
@@ -17,7 +16,7 @@ export default async function ImportEmployeesPage({ searchParams }: PageProps<"/
     <>
       <PageHeader
         title="Add many employees"
-        crumbs={peopleCrumbs(item)}
+        crumbs={await peopleCrumbs(item)}
         description="Paste a list or choose a file, check the preview, then add them all at once."
       />
       <ImportForm

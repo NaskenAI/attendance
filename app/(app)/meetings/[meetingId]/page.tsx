@@ -4,8 +4,8 @@ import { ButtonLink } from "@/components/button-link";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { Status } from "@/components/status";
-import { canManage } from "@/lib/access";
-import { requireAdmin } from "@/lib/auth";
+import { canManage, getOwnRecord, homeCrumb } from "@/lib/access";
+import { requireProjectViewer } from "@/lib/auth";
 import { formatDay, meetingName, zoneName } from "@/lib/dates";
 import { byName } from "@/lib/employee-sort";
 import { getProject } from "@/lib/projects";
@@ -18,10 +18,13 @@ import { StatusButton } from "./status-button";
 export const metadata: Metadata = { title: "Meeting" };
 
 export default async function MeetingPage({ params }: PageProps<"/meetings/[meetingId]">) {
-  await requireAdmin();
+  await requireProjectViewer();
   const meeting = await getChecklist((await params).meetingId);
   const project = await getProject(meeting.project_id);
   const manages = await canManage(project.id);
+  const own = await getOwnRecord();
+  // Deleting it would clear a tech lead's own attendance.
+  const expectedHere = own !== null && meeting.employees.some(({ id }) => id === own);
   const when = meetingName(meeting.meeting_date, meeting.start_time);
   const zone = zoneName(project.timezone);
   const cancelled = meeting.status === "cancelled";
@@ -31,7 +34,7 @@ export default async function MeetingPage({ params }: PageProps<"/meetings/[meet
       <PageHeader
         title={meeting.name}
         crumbs={[
-          { href: "/", label: "Projects" },
+          await homeCrumb(),
           { href: `/projects/${project.id}`, label: project.name },
           { href: `/projects/${project.id}/meetings`, label: "Meetings" },
         ]}
@@ -88,6 +91,7 @@ export default async function MeetingPage({ params }: PageProps<"/meetings/[meet
               employees={meeting.employees.toSorted(byName)}
               finished={meeting.finished}
               readOnly={!manages}
+              own={own}
             />
           )}
           {manages ? (
@@ -107,8 +111,10 @@ export default async function MeetingPage({ params }: PageProps<"/meetings/[meet
           {manages && (
             <section className="space-y-3 border-t pt-6">
               <h2 className="text-base font-medium">Delete meeting</h2>
-              <p className="text-muted-foreground">Its attendance and notes go with it.</p>
-              <DeleteMeeting id={meeting.id} name={meeting.name} />
+              <p className="text-muted-foreground">
+                {expectedHere ? "Only an admin can delete a meeting you were expected at." : "Its attendance and notes go with it."}
+              </p>
+              {!expectedHere && <DeleteMeeting id={meeting.id} name={meeting.name} />}
             </section>
           )}
         </>

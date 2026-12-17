@@ -1,26 +1,30 @@
 "use client";
 
 import { useState } from "react";
+import { AccessSelect } from "@/app/(app)/admins/access-select";
 import { DataTable, RowLink, type Column } from "@/components/data-table";
 import { FieldFrame } from "@/components/field";
 import { Person } from "@/components/person";
 import { Rate, RegisterKey, RegisterStrip } from "@/components/register-mark";
 import { Input } from "@/components/ui/input";
 import { matchKey } from "@/lib/employee-import";
+import type { AccessChoice } from "@/lib/access-levels";
 import { byName } from "@/lib/employee-sort";
 import type { Register } from "@/lib/register";
 
-type Employee = { id: string; full_name: string; employee_id: string | null; project: { name: string } };
+type Employee = { id: string; profile_id: string | null; full_name: string; employee_id: string | null; project: { name: string } };
 type Props = {
   employees: Employee[];
   caption: string;
   showProject?: boolean;
   /** Adds everyone's marks at the project's latest meetings. */
   register?: Register;
+  /** For the super admin, who sets each person's level as a tech lead of the project: by sign-in account. */
+  leads?: { projectId: string; levels: Record<string, AccessChoice> };
 };
 
 /** Searches in the browser, so names never appear in addresses or server logs. */
-export function EmployeeList({ employees, caption, showProject, register }: Props) {
+export function EmployeeList({ employees, caption, showProject, register, leads }: Props) {
   const [search, setSearch] = useState("");
   const showRegister = register !== undefined && register.meetings.length > 0;
   const key = matchKey(search);
@@ -37,6 +41,7 @@ export function EmployeeList({ employees, caption, showProject, register }: Prop
           { label: "Rate", numeric: true, sort: "asc" as const },
         ]
       : []),
+    ...(leads ? [{ label: "Tech lead" }] : []),
   ];
 
   return (
@@ -76,6 +81,7 @@ export function EmployeeList({ employees, caption, showProject, register }: Prop
                 employee.employee_id,
                 ...(showProject ? [employee.project.name] : []),
                 ...(showRegister ? [null, person?.percent ?? null] : []),
+                ...(leads ? [null] : []),
               ],
               cells: [
                 <Person key="name" name={employee.full_name}>
@@ -96,6 +102,25 @@ export function EmployeeList({ employees, caption, showProject, register }: Prop
                         </span>
                       ),
                       <Rate key="rate" percent={person?.percent ?? null} low={person?.low ?? false} />,
+                    ]
+                  : []),
+                ...(leads
+                  ? [
+                      employee.profile_id ? (
+                        // On top of the row's link, like the marks.
+                        <div key="lead" className="relative z-1 w-fit">
+                          <AccessSelect
+                            profileId={employee.profile_id}
+                            projectId={leads.projectId}
+                            level={leads.levels[employee.profile_id] ?? "none"}
+                            label={`Tech lead: ${employee.full_name}`}
+                          />
+                        </div>
+                      ) : (
+                        <span key="lead" className="text-muted-foreground">
+                          Not signed in yet
+                        </span>
+                      ),
                     ]
                   : []),
               ],

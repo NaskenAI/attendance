@@ -23,12 +23,14 @@ const fields = [
 type Props = {
   save: (previous: EmployeeFormState, formData: FormData) => Promise<EmployeeFormState>;
   submitLabel: string;
+  /** For a tech lead, who cannot change the email that links a teammate's account. */
+  lockEmail?: boolean;
   /** Shown under the start date of someone new. */
   isNew?: boolean;
   initial?: EmployeeFormState["values"];
 };
 
-export function EmployeeForm({ save, submitLabel, initial, isNew }: Props) {
+export function EmployeeForm({ save, submitLabel, initial, isNew, lockEmail }: Props) {
   const [state, action] = useActionState(save, { values: initial });
 
   return (
@@ -39,6 +41,9 @@ export function EmployeeForm({ save, submitLabel, initial, isNew }: Props) {
           {...field}
           autoComplete="off"
           defaultValue={state.values?.[field.name] ?? ""}
+          {...(lockEmail && field.name === "email"
+            ? { readOnly: true, hint: "They have signed in with this email, so only an admin can change it." }
+            : {})}
           {...(isNew && field.name === "start_date" ? { hint: `Blank means today. ${field.hint}` } : {})}
           error={state.errors?.[field.name]?.[0]}
         />

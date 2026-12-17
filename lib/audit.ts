@@ -8,6 +8,8 @@ export const auditActions = {
   "admin.rejected": "Rejected request",
   "admin.revoked": "Revoked admin",
   "admin.restored": "Restored admin",
+  "admin.made_employee": "Made admin an employee",
+  "employee.made_admin": "Made employee an admin",
   "access.granted": "Gave project access",
   "access.changed": "Changed project access",
   "access.removed": "Removed project access",

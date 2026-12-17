@@ -658,6 +658,12 @@ isOneToOne: false
 "log_sent_email":
 { Args: { "p_answers": (string)[],"p_attachment_names": (string)[],"p_from": string,"p_message_id": string,"p_received_id": string,"p_subject": string,"p_to": (string)[] }; Returns: number
                            },
+"make_admin":
+{ Args: { "p_employee_id": string }; Returns: undefined
+                           },
+"make_employee":
+{ Args: { "p_employee_id"?: string,"p_full_name": string,"p_level"?: Database["public"]['Enums']["access_level"],"p_profile_id": string,"p_project_id": string,"p_start_date"?: string }; Returns: string
+                           },
 "manage_all_projects":
 { Args: { "p_profile_id": string }; Returns: undefined
                            },

@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { decideAccess } from "./actions";
@@ -20,7 +21,8 @@ const decisions = {
   revoke: {
     label: "Revoke",
     title: "Revoke admin access?",
-    effect: "loses access straight away, and their access to each project is removed. You can restore them later.",
+    effect:
+      "is locked out straight away and loses access to every project. They can't be added as an employee afterwards. If they should stay as an employee, cancel and choose Make employee instead.",
     done: "Admin access revoked",
   },
   restore: {
@@ -33,9 +35,12 @@ const decisions = {
 
 export type Decision = keyof typeof decisions;
 
-export function Decisions({ id, email, options }: { id: string; email: string; options: Decision[] }) {
+type Props = { id: string; email: string; options: Decision[]; /** Shown before the others. */ children?: ReactNode };
+
+export function Decisions({ id, email, options, children }: Props) {
   return (
     <div className="flex flex-wrap gap-2 md:justify-end">
+      {children}
       {options.map((decision) => {
         const { label, title, effect, done } = decisions[decision];
         return (

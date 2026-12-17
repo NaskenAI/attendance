@@ -17,10 +17,3 @@ export function movedToProject({ project, ...rest }: Params, tab: string) {
     ? withParams(`/projects/${encodeURIComponent(project)}/${tab}`, rest)
     : null;
 }
-
-/** The pages above anything about one person in a project. */
-export const peopleCrumbs = ({ id, name }: { id: string; name: string }) => [
-  { href: "/", label: "Projects" },
-  { href: `/projects/${id}`, label: name },
-  { href: `/projects/${id}/people`, label: "People" },
-];

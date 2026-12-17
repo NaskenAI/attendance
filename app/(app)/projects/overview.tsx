@@ -8,7 +8,8 @@ import { PageHeader } from "@/components/page-header";
 import { PercentBar } from "@/components/percent-bar";
 import { ProjectMark } from "@/components/person";
 import { Status } from "@/components/status";
-import { requireAdmin } from "@/lib/auth";
+import { homeCrumb } from "@/lib/access";
+import { requireProjectViewer } from "@/lib/auth";
 import { formatDay } from "@/lib/dates";
 import { getProjectsOverview, type ProjectOverview } from "@/lib/project-home";
 import { describeSchedule } from "@/lib/schedule";
@@ -17,7 +18,7 @@ import { TodayStatusLine } from "../meetings/today";
 
 /** The admin start page. Everything on it comes from one call. */
 export async function ProjectsOverview({ archived = false }: { archived?: boolean }) {
-  const { role } = await requireAdmin();
+  const { role } = await requireProjectViewer();
   const { projects, employee_requests, admin_requests } = await getProjectsOverview(archived);
   const waiting = employee_requests + admin_requests;
 
@@ -26,7 +27,7 @@ export async function ProjectsOverview({ archived = false }: { archived?: boolea
       {archived ? (
         <PageHeader
           title="Archived projects"
-          crumbs={[{ href: "/", label: "Projects" }]}
+          crumbs={[await homeCrumb()]}
           description={`Their people, meetings and reports are kept.${role === "super_admin" ? " Restore one from its settings." : ""}`}
         />
       ) : (

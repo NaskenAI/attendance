@@ -3,7 +3,7 @@ import Link from "next/link";
 import { PeriodPicker } from "@/app/(app)/reports/period-picker";
 import { parseView, Report, ViewTabs } from "@/app/(app)/reports/views";
 import { canManage } from "@/lib/access";
-import { requireAdmin } from "@/lib/auth";
+import { requireProjectViewer } from "@/lib/auth";
 import { parsePeriod } from "@/lib/periods";
 import { getProject } from "@/lib/projects";
 
@@ -13,7 +13,7 @@ export default async function ProjectReportsPage({
   params,
   searchParams,
 }: PageProps<"/projects/[projectId]/reports">) {
-  await requireAdmin();
+  await requireProjectViewer();
   const project = await getProject((await params).projectId);
   const query = await searchParams;
   const choice = parsePeriod(query);

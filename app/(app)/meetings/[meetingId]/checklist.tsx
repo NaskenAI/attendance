@@ -19,9 +19,11 @@ type Props = {
   finished: boolean;
   /** Shows who attended, without a way to change it. */
   readOnly?: boolean;
+  /** The viewer's own employee record, which they cannot mark. */
+  own?: string | null;
 };
 
-export function AttendanceChecklist({ meetingId, employees, finished, readOnly = false }: Props) {
+export function AttendanceChecklist({ meetingId, employees, finished, readOnly = false, own = null }: Props) {
   const url = `/meetings/${meetingId}/attendance`;
   const [entries, setEntries] = useState<Record<string, Entry>>(() =>
     Object.fromEntries(employees.map(({ id, attended }) => [id, { attended, save: "idle" }])),
@@ -56,7 +58,7 @@ export function AttendanceChecklist({ meetingId, employees, finished, readOnly =
     setEntry({ attended: sent, save: queue.failed ? "failed" : "saved" });
   }
 
-  /** Shows ticks other admins have made, without touching unsaved ones here. */
+  /** Shows ticks other people have made, without touching unsaved ones here. */
   const refresh = useCallback(async () => {
     const startedAt = performance.now();
     let attended: Set<string>;
@@ -115,6 +117,7 @@ export function AttendanceChecklist({ meetingId, employees, finished, readOnly =
 
   const attended = employees.filter(({ id }) => entries[id].attended).length;
   const missed = employees.length - attended;
+  const toMark = employees.filter(({ id }) => id !== own && !entries[id].attended).length;
 
   return (
     <section aria-label="Attendance" className="space-y-3">
@@ -125,8 +128,8 @@ export function AttendanceChecklist({ meetingId, employees, finished, readOnly =
             {attended} attended, {missed} missed, {employees.length} expected.
           </p>
           {!readOnly && (
-            <Button variant="outline" disabled={marking || missed === 0} onClick={markEveryone}>
-              {marking ? "Marking…" : missed === 0 ? "Everyone attended" : "Mark everyone attended"}
+            <Button variant="outline" disabled={marking || toMark === 0} onClick={markEveryone}>
+              {marking ? "Marking…" : toMark === 0 ? (missed === 0 ? "Everyone attended" : "Everyone else attended") : "Mark everyone attended"}
             </Button>
           )}
         </div>
@@ -146,15 +149,19 @@ export function AttendanceChecklist({ meetingId, employees, finished, readOnly =
       <ul className="divide-y divide-row-line rounded-lg border bg-card">
         {employees.map(({ id, full_name, employee_id }) => {
           const entry = entries[id];
+          const locked = readOnly || id === own;
           return (
             <li key={id}>
               {/* The whole row is the label, so the tap target is large. */}
-              <label className={cn("flex min-h-12 items-center gap-3 px-4 py-2", !readOnly && "cursor-pointer touch-manipulation hover:bg-muted")}>
-                <Checkbox checked={entry.attended} disabled={readOnly} onCheckedChange={(checked) => void save(id, checked === true)} />
+              <label className={cn("flex min-h-12 items-center gap-3 px-4 py-2", !locked && "cursor-pointer touch-manipulation hover:bg-muted")}>
+                <Checkbox checked={entry.attended} disabled={locked} onCheckedChange={(checked) => void save(id, checked === true)} />
                 <PersonAvatar name={full_name} />
                 <span className="min-w-0 flex-1 break-words">
                   {full_name}
                   {employee_id && <span className="block text-xs text-muted-foreground">{employee_id}</span>}
+                  {id === own && !readOnly && (
+                    <span className="block text-xs text-muted-foreground">This is you. Only an admin can mark you.</span>
+                  )}
                 </span>
                 <span aria-hidden="true" className="flex shrink-0 items-baseline gap-3">
                   {entry.save === "saving" && <span className="text-xs text-muted-foreground">Saving…</span>}

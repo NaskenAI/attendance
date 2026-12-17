@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { requireAdmin } from "@/lib/auth";
+import { requireProjectViewer } from "@/lib/auth";
 import { meetingName } from "@/lib/dates";
 import { tidy } from "@/lib/employee-import";
 import { readFields, type FormState } from "@/lib/forms";
@@ -28,7 +28,7 @@ export async function startMeeting(
   _previous: MeetingFormState,
   formData: FormData,
 ): Promise<MeetingFormState> {
-  await requireAdmin();
+  await requireProjectViewer();
   const project_id = z.uuid().parse(projectId);
   const parsed = meetingSchema.safeParse(readFields(formData, fields));
   if (!parsed.success) return { errors: z.flattenError(parsed.error).fieldErrors };
@@ -59,7 +59,7 @@ const scheduledDate = z.object({ projectId: z.uuid(), date: z.iso.date() });
 
 /** Opens the meeting scheduled on a date, creating it if this is the first tap. */
 export async function startScheduled(projectId: string, date: string): Promise<{ error?: string }> {
-  await requireAdmin();
+  await requireProjectViewer();
   const due = scheduledDate.parse({ projectId, date });
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("save_scheduled_meeting", { p_project_id: due.projectId, p_date: due.date });
@@ -74,7 +74,7 @@ export async function cancelScheduled(
   _previous: FormState<"reason">,
   formData: FormData,
 ): Promise<FormState<"reason">> {
-  await requireAdmin();
+  await requireProjectViewer();
   const due = scheduledDate.parse({ projectId, date });
   const values = readFields(formData, ["reason"]);
   const reason = tidy(values.reason);
@@ -94,7 +94,7 @@ export async function cancelScheduled(
 
 /** Marks a meeting done or not, or records a cancelled one as held after all. */
 export async function changeStatus(meetingId: string, change: "done" | "reopen" | "held"): Promise<{ error?: string }> {
-  await requireAdmin();
+  await requireProjectViewer();
   const id = z.uuid().parse(meetingId);
   const changes = {
     done: { finished_at: new Date().toISOString() },
@@ -113,7 +113,7 @@ export async function editMeeting(
   _previous: MeetingFormState,
   formData: FormData,
 ): Promise<MeetingFormState> {
-  await requireAdmin();
+  await requireProjectViewer();
   const id = z.uuid().parse(meetingId);
   const parsed = meetingSchema.safeParse(readFields(formData, fields));
   if (!parsed.success) return { errors: z.flattenError(parsed.error).fieldErrors };
@@ -123,13 +123,15 @@ export async function editMeeting(
   if (error?.code === UNIQUE_VIOLATION) {
     return { errors: { start_time: ["This project already has a meeting at that date and time"] } };
   }
+  // For a tech lead: a day before they joined would remove their own absence.
+  if (error?.code === "42501") return { message: "Only an admin can move a meeting you were expected at to a day before you joined." };
   if (error || data.length === 0) return { message: "The meeting was not saved. Check your connection and try again." };
   revalidatePath("/", "layout");
   return { saved: "Meeting saved" };
 }
 
 export async function deleteMeeting(meetingId: string): Promise<{ error?: string }> {
-  await requireAdmin();
+  await requireProjectViewer();
   const id = z.uuid().parse(meetingId);
   const supabase = await createClient();
   const { data, error } = await supabase.from("meetings").delete().eq("id", id).select("project_id").maybeSingle();

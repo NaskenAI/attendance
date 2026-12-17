@@ -7,7 +7,8 @@ import { EmptyState } from "@/components/empty-state";
 import { Tabs } from "@/components/tabs";
 import { ToastFromAddress } from "@/components/toast-from-address";
 import { canManage } from "@/lib/access";
-import { requireAdmin } from "@/lib/auth";
+import { listLevels } from "@/lib/access-data";
+import { requireProjectViewer } from "@/lib/auth";
 import { listEmployees } from "@/lib/employees";
 import { getRegister } from "@/lib/project-home";
 import { getProject } from "@/lib/projects";
@@ -15,7 +16,7 @@ import { getProject } from "@/lib/projects";
 export const metadata: Metadata = { title: "People" };
 
 export default async function PeoplePage({ params, searchParams }: PageProps<"/projects/[projectId]/people">) {
-  const { role } = await requireAdmin();
+  const { role } = await requireProjectViewer();
   const project = await getProject((await params).projectId);
   const { show, added: addedParam } = await searchParams;
   const archived = show === "archived";
@@ -24,6 +25,8 @@ export default async function PeoplePage({ params, searchParams }: PageProps<"/p
   const employees = all.filter((employee) => (employee.status === "archived") === archived);
   const path = `/projects/${project.id}/people`;
 
+  const leads =
+    role === "super_admin" && !archived ? { projectId: project.id, levels: await listLevels(project.id) } : undefined;
   const open = !project.archived && (await canManage(project.id));
 
   return (
@@ -53,8 +56,14 @@ export default async function PeoplePage({ params, searchParams }: PageProps<"/p
           </div>
         )}
       </div>
+      {leads && employees.length > 0 && (
+        <p className="max-w-[75ch] text-muted-foreground">
+          A tech lead keeps their own pages and also sees this project. View is read only. Manage lets them change it, but
+          not their own attendance, report or record, who is archived, or who may join.
+        </p>
+      )}
       {employees.length > 0 ? (
-        <EmployeeList key={String(archived)} caption={`People in ${project.name}`} employees={employees} register={register} />
+        <EmployeeList key={String(archived)} caption={`People in ${project.name}`} employees={employees} register={register} leads={leads} />
       ) : archived ? (
         <EmptyState icon={Archive} text="No archived employees" />
       ) : all.length > 0 || !open ? (

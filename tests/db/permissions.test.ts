@@ -6,13 +6,15 @@ import { apiClient, createAuthUser, createUserWithRole, db, ensureSuperAdmin, ro
  * Who can do what in project A, for every table and every function. Anything
  * new in the database has to be added here, or the last tests fail.
  */
-const everyone = ["superAdmin", "managerA", "viewerA", "managerB", "employeeA", "pending", "signedOut"] as const;
+const everyone = ["superAdmin", "managerA", "viewerA", "managerB", "leadA", "viewLeadA", "employeeA", "pending", "signedOut"] as const;
 type Who = (typeof everyone)[number];
 
 const superOnly: Who[] = ["superAdmin"];
-const managers: Who[] = ["superAdmin", "managerA"];
-const viewers: Who[] = [...managers, "viewerA"];
-const employee: Who[] = ["employeeA"];
+/** What a tech lead may not do, whatever their level. */
+const admins: Who[] = ["superAdmin", "managerA"];
+const managers: Who[] = [...admins, "leadA"];
+const viewers: Who[] = [...managers, "viewerA", "viewLeadA"];
+const employee: Who[] = ["employeeA", "leadA", "viewLeadA"];
 const pending: Who[] = ["pending"];
 /** Their own settings: anyone who can be sent an email. */
 const members: Who[] = [...viewers, "managerB", "employeeA"];
@@ -41,12 +43,13 @@ const tables: Record<string, Partial<Record<"select" | "insert" | "update" | "de
     update: [managers, "update employees set full_name = 'Changed' where id = :other"],
     delete: [superOnly, "delete from employees where id = :other"],
   },
-  employee_requests: { select: [[...managers, "pending"], "select 1 from employee_requests where profile_id = :pending"] },
+  employee_requests: { select: [[...admins, "pending"], "select 1 from employee_requests where profile_id = :pending"] },
   meetings: {
     select: [viewers, "select 1 from meetings where id = :meeting"],
     insert: [managers, "insert into meetings (project_id, meeting_date, start_time, name) values (:project, '2026-12-03', '09:00', 'New')"],
     update: [managers, "update meetings set name = 'Changed' where id = :meeting"],
-    delete: [managers, "delete from meetings where id = :meeting"],
+    // The tech leads were expected at it, so deleting it would clear their own absence.
+    delete: [admins, "delete from meetings where id = :meeting"],
   },
   attendance: {
     select: [viewers, "select 1 from attendance where meeting_id = :meeting"],
@@ -56,7 +59,7 @@ const tables: Record<string, Partial<Record<"select" | "insert" | "update" | "de
   project_files: {
     select: [[...viewers, "employeeA"], "select 1 from project_files where id = :file"],
     insert: [
-      [...managers, "employeeA"],
+      [...managers, ...employee],
       "insert into project_files (project_id, title, purpose, kind, url) values (:project, 'x', 'x', 'other', 'https://example.com/x')",
     ],
     update: [managers, "update project_files set title = 'Changed' where id = :file"],
@@ -91,7 +94,7 @@ const tables: Record<string, Partial<Record<"select" | "insert" | "update" | "de
 
 const functions: Record<string, Check | Check[]> = {
   app_emails: [managers, "select jsonb_array_length(app_emails(:project)) > 0 as ok"],
-  approve_employee_request: [managers, "select approve_employee_request(:pending, 'Joiner', :project)"],
+  approve_employee_request: [admins, "select approve_employee_request(:pending, 'Joiner', :project)"],
   attendance_report: [viewers, "select attendance_report(:project) is not null as ok"],
   claim_request_notification: [pending, "select * from claim_request_notification()"],
   decide_access: [superOnly, "select decide_access(:pending, 'approve')"],
@@ -99,6 +102,8 @@ const functions: Record<string, Check | Check[]> = {
   email_list: [managers, "select jsonb_array_length(email_list(:conversation)) > 0 as ok"],
   emails_left_today: [members, "select emails_left_today() is not null as ok"],
   employee_sign_in: [viewers, "select employee_sign_in(:other)"],
+  make_admin: [superOnly, "select make_admin(:employee)"],
+  make_employee: [superOnly, "select make_employee(:viewerA, :project, 'New')"],
   manage_all_projects: [superOnly, "select manage_all_projects(:viewerA)"],
   mark_everyone_attended: [managers, "select mark_everyone_attended(:meeting)"],
   meeting_checklist: [viewers, "select meeting_checklist(:meeting) is not null as ok"],
@@ -118,7 +123,7 @@ const functions: Record<string, Check | Check[]> = {
   project_reviews: [viewers, "select project_reviews(:project, '30-days') is not null as ok"],
   projects_overview: [viewers, "select jsonb_array_length(projects_overview(false, :project) -> 'projects') > 0 as ok"],
   projects_to_join: [pending, "select 1 from projects_to_join()"],
-  reject_employee_request: [managers, "select reject_employee_request(:pending)"],
+  reject_employee_request: [admins, "select reject_employee_request(:pending)"],
   reopen_report: [managers, "select reopen_report(:report)"],
   save_meeting_notes: [managers, "select save_meeting_notes(:meeting, 'x', 0)"],
   save_my_report: [employee, "select save_my_report(date_trunc('week', now())::date, 'x', '', '', false)"],
@@ -157,6 +162,12 @@ beforeAll(async () => {
 
   const address = uniqueEmail("employee-a");
   ids.employee = await addEmployeeRow(ids.project, "Employee A", { email: address });
+  for (const [who, level] of [["leadA", "manage"], ["viewLeadA", "view"]] as const) {
+    const email = uniqueEmail("lead");
+    await addEmployeeRow(ids.project, who, { email });
+    ids[who] = await createAuthUser(email);
+    await giveAccess(ids[who], ids.project, level);
+  }
   ids.other = await addEmployeeRow(ids.project, "Other A", { code: uniqueCode() });
   ids.employeeA = await createAuthUser(address);
   ids.meeting = await addMeetingRow(ids.project, "2026-12-01", { time: "09:00" });
@@ -195,7 +206,7 @@ beforeAll(async () => {
   ids.conversation = await one("insert into public.email_conversations (project_id, subject) values ($1, 'Hello')", [ids.project]);
   const email = await one("insert into public.emails (conversation_id, direction, from_address, subject) values ($1, 'sent', 'x@example.com', 'Hello')", [ids.conversation]);
   await sql("insert into public.email_recipients (email_id, address, employee_id) values ($1, 'x@example.com', $2)", [email, ids.employee]);
-  for (const who of members) await sql("insert into public.email_settings (profile_id) values ($1) on conflict do nothing", [ids[who]]);
+  for (const who of new Set(members)) await sql("insert into public.email_settings (profile_id) values ($1) on conflict do nothing", [ids[who]]);
   const asked = await apiClient(ids.pending).rpc("submit_employee_request", { p_full_name: "Joiner", p_project_id: ids.project });
   if (asked.error) throw asked.error;
   await sql("update public.profiles set request_notified_at = null where id = $1", [ids.pending]);
@@ -268,14 +279,14 @@ describe("the lists above are complete", () => {
     expect(callable.map(({ name }) => name).toSorted()).toEqual(Object.keys(functions).toSorted());
   });
 
-  it("only questions about the person, not a project, ask whether someone is an admin at all", async () => {
+  it("only questions about the person, or about what tech leads may not do, ask whether someone is an admin at all", async () => {
     const uses = await sql<{ name: string }>(
       `select policyname as name from pg_policies where coalesce(qual, '') || coalesce(with_check, '') like '%is_admin()%'
        union all
        select proname from pg_proc where pronamespace in ('public'::regnamespace, 'private'::regnamespace) and prosrc like '%is_admin()%'`,
     );
     expect(uses.map(({ name }) => name).toSorted()).toEqual([
-      "attendance_report", "people manage their own email settings", "projects_overview", "weekly_report_grid",
+      "can_decide_requests", "people manage their own email settings", "sees_projects",
     ]);
   });
 });
@@ -319,9 +330,9 @@ describe("project access", () => {
     expect((await apiClient(admin).from("projects").select("id")).data).toEqual([]);
   });
 
-  it("cannot be given to anyone who is not an admin", async () => {
-    for (const id of [ids.pending, ids.employeeA, ids.superAdmin]) {
-      const { error } = await superAdmin().rpc("set_project_access", { p_profile_id: id, p_project_id: ids.project, p_level: "view" });
+  it("cannot be given to anyone who is not an admin or on the project", async () => {
+    for (const [id, projectId] of [[ids.pending, ids.project], [ids.employeeA, otherProject], [ids.superAdmin, ids.project]]) {
+      const { error } = await superAdmin().rpc("set_project_access", { p_profile_id: id, p_project_id: projectId, p_level: "view" });
       expect(error?.code).toBe("22023");
     }
   });

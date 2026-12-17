@@ -1,36 +1,37 @@
 import { AccessSelect } from "@/app/(app)/admins/access-select";
 import { DataTable } from "@/components/data-table";
 import { Person } from "@/components/person";
-import { listAdminAccess } from "@/lib/access-data";
+import { listAccess } from "@/lib/access-data";
 
 /** Who can see or change this project. For the super admin only. */
 export async function ProjectAccess({ projectId, name }: { projectId: string; name: string }) {
-  const admins = await listAdminAccess(projectId);
+  const people = await listAccess(projectId);
   return (
     <section className="max-w-xl space-y-3 border-t pt-6">
       <h2 className="text-base font-medium">Access</h2>
       <p className="text-muted-foreground">
-        {admins.length === 0
-          ? "There are no other admins. You can always do everything."
-          : "View is read only. Manage lets an admin change everything here except access and archiving. You can always do everything."}
+        {people.length === 0
+          ? "Nobody else has access. You can always do everything."
+          : "View is read only. Manage lets someone change everything here except access and archiving. Choose tech leads under People. You can always do everything."}
       </p>
-      {admins.length > 0 && (
+      {people.length > 0 && (
         <DataTable
           caption="Access to this project"
-          columns={[{ label: "Admin" }, { label: "Access" }]}
-          rows={admins.map((admin) => ({
-            key: admin.id,
+          columns={[{ label: "Person" }, { label: "Access" }]}
+          rows={people.map((person) => ({
+            key: person.id,
             cells: [
-              <Person key="name" name={admin.name}>
-                <span className="font-medium">{admin.name}</span>
-                {admin.name !== admin.email && <span className="block text-xs text-muted-foreground">{admin.email}</span>}
+              <Person key="name" name={person.name}>
+                <span className="font-medium">{person.name}</span>
+                {person.name !== person.email && <span className="block text-xs text-muted-foreground">{person.email}</span>}
+                {person.leads && <span className="block text-xs text-muted-foreground">Tech lead</span>}
               </Person>,
               <AccessSelect
                 key="level"
-                profileId={admin.id}
+                profileId={person.id}
                 projectId={projectId}
-                level={admin.levelIn(projectId)}
-                label={`${admin.name}, ${name}`}
+                level={person.levelIn(projectId)}
+                label={`${person.name}, ${name}`}
               />,
             ],
           }))}

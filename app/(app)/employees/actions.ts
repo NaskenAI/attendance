@@ -3,10 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { requireAdmin, requireSuperAdmin } from "@/lib/auth";
+import { requireProjectViewer, requireSuperAdmin } from "@/lib/auth";
 import { readFields, type FormState } from "@/lib/forms";
 import { MAX_IMPORT_ROWS, matchKey, type EmployeeRow } from "@/lib/employee-import";
-import { duplicateErrors, emailTaken, employeeCode, employeeEmail, employeeName, newEmployee } from "@/lib/employees";
+import { asksAdmin, duplicateErrors, emailTaken, employeeCode, employeeEmail, employeeName, newEmployee } from "@/lib/employees";
 import { createClient } from "@/lib/supabase/server";
 
 const optionalText = (max: number) =>
@@ -46,7 +46,7 @@ export async function addEmployee(
   _previous: EmployeeFormState,
   formData: FormData,
 ): Promise<EmployeeFormState> {
-  await requireAdmin();
+  await requireProjectViewer();
   const project_id = z.uuid().parse(projectId);
   const values = readFields(formData, fields);
   const parsed = employeeSchema.safeParse(values);
@@ -57,7 +57,7 @@ export async function addEmployee(
   const { error } = await supabase.from("employees").insert(newEmployee({ project_id, ...parsed.data }));
   const duplicate = duplicateErrors(error);
   if (duplicate) return { values, errors: duplicate };
-  if (error) return { values, message: notSaved };
+  if (error) return { values, message: asksAdmin(error) ?? notSaved };
   revalidatePath("/", "layout");
   return { saved: `${parsed.data.full_name} added` };
 }
@@ -67,7 +67,7 @@ export async function updateEmployee(
   _previous: EmployeeFormState,
   formData: FormData,
 ): Promise<EmployeeFormState> {
-  await requireAdmin();
+  await requireProjectViewer();
   const id = z.uuid().parse(employeeId);
   const values = readFields(formData, fields);
   const parsed = employeeSchema.safeParse(values);
@@ -78,7 +78,7 @@ export async function updateEmployee(
   const { data, error } = await supabase.from("employees").update(parsed.data).eq("id", id).select("id");
   const duplicate = duplicateErrors(error);
   if (duplicate) return { values, errors: duplicate };
-  if (error || data.length === 0) return { values, message: notSaved };
+  if (error || data.length === 0) return { values, message: asksAdmin(error) ?? notSaved };
   revalidatePath("/", "layout");
   return { values, saved: "Employee saved" };
 }
@@ -87,7 +87,7 @@ export async function setEmployeeStatus(
   employeeId: string,
   status: "active" | "archived",
 ): Promise<{ message?: string }> {
-  await requireAdmin();
+  await requireProjectViewer();
   const values = z.object({ id: z.uuid(), status: z.enum(["active", "archived"]) }).parse({ id: employeeId, status });
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -96,7 +96,18 @@ export async function setEmployeeStatus(
     .eq("id", values.id)
     .select("id");
   if (duplicateErrors(error)) return { message: `${emailTaken}. Change one of them first.` };
+  if (asksAdmin(error)) return { message: asksAdmin(error)! };
   if (error || data.length === 0) return { message: "Not changed. Check your connection and try again." };
+  revalidatePath("/", "layout");
+  return {};
+}
+
+/** Archives their record and unlinks it. They start with no project access. */
+export async function makeAdmin(employeeId: string): Promise<{ error?: string }> {
+  await requireSuperAdmin();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("make_admin", { p_employee_id: z.uuid().parse(employeeId) });
+  if (error) return { error: "Not changed. Reload the page and try again." };
   revalidatePath("/", "layout");
   return {};
 }
@@ -146,7 +157,7 @@ export async function importEmployees(
   projectId: string,
   rows: EmployeeRow[],
 ): Promise<{ error: string }> {
-  await requireAdmin();
+  await requireProjectViewer();
   const project_id = z.uuid().parse(projectId);
   const parsed = importSchema.safeParse(rows);
   if (!parsed.success) return { error: "Some rows are not valid. No employees were added." };
@@ -157,6 +168,9 @@ export async function importEmployees(
   revalidatePath("/", "layout");
   if (duplicateErrors(error)) {
     return { error: "An employee ID or email is already in use, perhaps in a project you cannot see. No employees were added." };
+  }
+  if (asksAdmin(error)) {
+    return { error: "Someone in the list asked to join, so an admin has to decide about them. No employees were added." };
   }
   if (error) return { error: "No employees were added. Check your connection and try again." };
   redirect(`/projects/${project_id}/people?added=${parsed.data.length}`);

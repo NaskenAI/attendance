@@ -13,7 +13,8 @@ export const metadata: Metadata = { title: "Email settings" };
 
 export default async function EmailSettingsPage() {
   const profile = await requireMember();
-  const isAdmin = profile.role !== "employee";
+  // A tech lead gets the same emails about their project as an admin.
+  const isAdmin = profile.role !== "employee" || profile.lead !== null;
   const supabase = await createClient();
   const { data, error } = await supabase.from("email_settings").select("digests, submissions").maybeSingle();
   if (error) throw new Error("Could not load your email settings", { cause: error });

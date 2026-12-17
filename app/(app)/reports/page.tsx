@@ -4,7 +4,7 @@ import { NoProjects } from "@/components/no-projects";
 import { PageHeader } from "@/components/page-header";
 import { ProjectPicker } from "@/components/project-picker";
 import { movedToProject } from "@/lib/addresses";
-import { requireAdmin } from "@/lib/auth";
+import { requireProjectViewer } from "@/lib/auth";
 import { parsePeriod } from "@/lib/periods";
 import { listProjects } from "@/lib/projects";
 import { PeriodPicker } from "./period-picker";
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Reports" };
 
 /** Every project together. Choosing one opens the reports in that project. */
 export default async function ReportsPage({ searchParams }: PageProps<"/reports">) {
-  const { role } = await requireAdmin();
+  const { role } = await requireProjectViewer();
   const params = await searchParams;
   const weekly = params.view === WEEKLY_REPORTS;
   const moved = movedToProject(weekly ? { ...params, view: undefined } : params, weekly ? "weekly-reports" : "reports");

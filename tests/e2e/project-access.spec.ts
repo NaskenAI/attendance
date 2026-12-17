@@ -115,14 +115,13 @@ test("the super admin gives access, and it counts at once", async ({ page, conte
   const admin = await createUserWithRole("admin");
   const [{ email, full_name }] = await sql("select email, full_name from public.profiles where id = $1", [admin]);
   const label = `${full_name ?? email}, ${name}`;
-  // More rows than one answer from Supabase holds.
-  await sql(
-    `with many as (
-       insert into public.projects (name, timezone, start_date, archived)
-       select 'Old ' || n, 'Asia/Kolkata', '2026-01-01', true from generate_series(1, 1100) n returning id)
-     insert into public.project_access (profile_id, project_id, level) select $1, id, 'view' from many`,
-    [admin],
-  );
+  // More rows than one answer from Supabase holds. Checking 1,100 timezone names takes 20 seconds, so that is skipped.
+  await sql(`
+    alter table public.projects disable trigger check_project_timezone;
+    insert into public.projects (name, timezone, start_date, archived)
+      select 'Old ' || n, 'Asia/Kolkata', '2026-01-01', true from generate_series(1, 1100) n;
+    alter table public.projects enable trigger check_project_timezone`);
+  await sql("insert into public.project_access (profile_id, project_id, level) select $1, id, 'view' from public.projects where name like 'Old %' limit 1100", [admin]);
   const levels = async () => (await sql("select level::text from public.project_access where profile_id = $1 and project_id = $2", [admin, projectId])).map(({ level }) => level);
 
   await signInAs(context, admin);

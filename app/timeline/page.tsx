@@ -6,28 +6,20 @@ import { Tabs } from "@/components/tabs";
 import { withParams } from "@/lib/addresses";
 import { requireMember } from "@/lib/auth";
 import { addDays, zoneName } from "@/lib/dates";
-import { createClient } from "@/lib/supabase/server";
 import { getClock } from "@/lib/time-data";
-import { describeView, parseTimeline, rangeOf, toLanes, views, type Item, type TimelineChoice, type View } from "@/lib/timeline";
-import { DayView, WeekView } from "./board";
+import { getTimeline } from "@/lib/timeline-data";
+import { describeView, parseTimeline, rangeOf, toLanes, views, type TimelineChoice, type View } from "@/lib/timeline";
+import { TimelineView } from "./board";
 import { Filters } from "./filters";
 
 export const metadata: Metadata = { title: "Timeline" };
-
-async function getItems(choice: TimelineChoice) {
-  const { from, to } = rangeOf(choice);
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("timeline", { p_from: from, p_to: to });
-  if (error || !data) throw new Error("Could not load the timeline", { cause: error });
-  return (data as unknown as { items: Item[] }).items;
-}
 
 export default async function TimelinePage({ searchParams }: PageProps<"/timeline">) {
   await requireMember();
   const { timezone, now } = await getClock();
   const today = now.slice(0, 10);
   const choice = parseTimeline(await searchParams, today);
-  const items = await getItems(choice);
+  const items = await getTimeline(rangeOf(choice));
   const address = (change: Partial<TimelineChoice>) => withParams("/timeline", { ...choice, ...change });
   const step = choice.view === "day" ? 1 : 7;
   const unique = (pairs: [string | null, string | null][]) =>
@@ -65,11 +57,7 @@ export default async function TimelinePage({ searchParams }: PageProps<"/timelin
         projects={unique(items.map(({ project_id, project }) => [project_id, project]))}
         people={unique(items.map(({ person_id, person }) => [person_id, person]))}
       />
-      {choice.view === "day" ? (
-        <DayView key={choice.date} day={choice.date} now={now} lanes={toLanes(items, choice)} />
-      ) : (
-        <WeekView key={choice.date} date={choice.date} now={now} lanes={toLanes(items, choice)} />
-      )}
+      <TimelineView key={`${choice.view} ${choice.date}`} view={choice.view} date={choice.date} now={now} lanes={toLanes(items, choice)} />
     </>
   );
 }

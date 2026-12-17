@@ -236,6 +236,6 @@ it("keeps the secret key in one file, used only where it has to be", () => {
   const using = (text: string) =>
     execFileSync("git", ["grep", "-l", "--untracked", text, "--", "app", "components", "lib", "proxy.ts"], { encoding: "utf8" }).trim().split("\n").sort();
   expect(using("SUPABASE_SECRET_KEY")).toEqual(["lib/privileged.ts"]);
-  expect(using("@/lib/privileged")).toEqual(["app/(employee)/my/github/callback/route.ts", "lib/collect-activity.ts", "lib/github.ts", "lib/inbound-email.ts", "lib/report-emails.ts", "lib/review-requests.ts", "lib/sync-reviews.ts", "lib/team-email.ts"]);
+  expect(using("@/lib/privileged")).toEqual(["app/(employee)/my/github/callback/route.ts", "app/api/calendar/[token]/route.ts", "app/calendar/actions.ts", "lib/collect-activity.ts", "lib/github.ts", "lib/inbound-email.ts", "lib/report-emails.ts", "lib/review-requests.ts", "lib/sync-reviews.ts", "lib/team-email.ts"]);
   expect(using("createClient<Database>")).toEqual(["lib/privileged.ts"]);
 });

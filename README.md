@@ -217,7 +217,7 @@ Who can see it:
 - Deleting an employee leaves their time in place, so that the project's totals stay right.
 - Row Level Security enforces this, for the owner too. Whoever runs the database can technically read everything, and the privacy page says so.
 
-## To-dos and the timeline
+## To-dos, the timeline and the calendar
 
 **To-dos** are a personal list: a title, with notes, a due date and a project if wanted. Nobody can add to someone else's.
 
@@ -227,6 +227,12 @@ Who can see it:
 - Shared items are read-only. "My project team" always means the team as it is now.
 - The database decides who sees what: Row Level Security for the tables, and the same check inside the `timeline` function. A test runs every setting against every kind of viewer, through both.
 - A running clock is shown only to the person whose it is.
+
+**Calendar** has month, week and day views of the person's own events, their to-do due dates and their projects' meetings, with what others share with them. Events have a title, a start and end or whole days (up to 60), and optionally a project, a location or link, and notes. There are no repeating events.
+
+- Events use the same **sharing** as time and to-dos, plus **as busy**: others see a Busy block and nothing else. The table can't hide some columns of a row, so a busy event can't be read from `events` at all; the busy block comes only from the `timeline` function.
+- Events are saved through `save_event`, which reads the times in the person's own timezone.
+- **Subscribe**: each person can make a private iCalendar link for Google Calendar, Outlook or a phone, with their own events, open to-dos and their projects' meetings. Only a SHA-256 hash of it is stored, so it is shown once. A new link ends the old one, and it can be turned off. `/api/calendar/<link>.ics` reads it with the secret key through `lib/privileged.ts`, and works only while its owner has access. The app never connects to anyone's own calendar.
 
 Phones can add the app to the home screen, where it opens without the browser around it.
 

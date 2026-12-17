@@ -4,7 +4,7 @@ import type { FormState } from "@/lib/forms";
 // Who can see an item. The database enforces it, so these are only the words and the form.
 
 /** What can be shared. Each person has one usual setting for each. */
-export const sharedKinds = ["time", "to_do"] as const;
+export const sharedKinds = ["time", "to_do", "event"] as const;
 export type SharedKind = (typeof sharedKinds)[number];
 
 export const sharingLevels = {
@@ -23,5 +23,7 @@ export function readSharing(formData: FormData) {
   const sharing = z.enum(Object.keys(sharingLevels) as [Sharing, ...Sharing[]]).safeParse(formData.get("sharing")).data;
   const chosen = sharing === "people" ? z.array(z.uuid()).max(50).safeParse(formData.getAll("people")).data : [];
   const people = chosen ?? [];
-  return { sharing, people, incomplete: sharing === "people" && people.length === 0 };
+  // Only for events, and only when someone else can see them.
+  const asBusy = formData.get("as_busy") === "on" && sharing !== undefined && sharing !== "private";
+  return { sharing, people, asBusy, incomplete: sharing === "people" && people.length === 0 };
 }

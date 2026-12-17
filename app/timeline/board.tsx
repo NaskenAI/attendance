@@ -1,24 +1,25 @@
 "use client";
 
 import { cn } from "cn";
-import { CalendarCheck, Clock, Coffee, FileText, ListTodo, type LucideIcon } from "lucide-react";
+import { CalendarCheck, CalendarDays, Clock, Coffee, FileText, ListTodo, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { PersonAvatar } from "@/components/person";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { linkIn } from "@/lib/calendar";
 import { formatWeekday } from "@/lib/dates";
 import { formatClock, timeOf } from "@/lib/time";
 import { itemsOn, kinds, ME, placeOnDay, statusOf, titleOf, weekDays, whenOf, type Item, type Kind, type Lane } from "@/lib/timeline";
 
-const icons: Record<Kind, LucideIcon> = { time: Clock, to_do: ListTodo, meeting: CalendarCheck, report: FileText };
+const icons: Record<Kind, LucideIcon> = { time: Clock, to_do: ListTodo, event: CalendarDays, meeting: CalendarCheck, report: FileText };
 /** The width of a day, so that an hour is wide enough to read. The board scrolls in its own box. */
 const HOUR = 64;
 const ROW = 36;
 
 const isOver = ({ status }: Item) => status === "done" || status === "cancelled";
 
-function ItemButton({ item, onOpen, style, className, time }: { item: Item; onOpen: (item: Item) => void; style?: CSSProperties; className?: string; time?: string }) {
+export function ItemButton({ item, onOpen, style, className, time }: { item: Item; onOpen: (item: Item) => void; style?: CSSProperties; className?: string; time?: string }) {
   const Icon = item.status === "break" ? Coffee : icons[item.kind];
   const status = statusOf(item);
   return (
@@ -29,7 +30,7 @@ function ItemButton({ item, onOpen, style, className, time }: { item: Item; onOp
       style={style}
       className={cn(
         "flex min-h-8 min-w-0 cursor-pointer items-center gap-2 overflow-hidden rounded-md border bg-card px-2 py-1 text-left text-xs hover:bg-muted focus-visible:-outline-offset-2",
-        item.status === "break" && "border-dashed text-muted-foreground",
+        (item.status === "break" || item.status === "busy") && "border-dashed text-muted-foreground",
         className,
       )}
     >
@@ -60,14 +61,17 @@ function LaneName({ lane }: { lane: Lane }) {
   );
 }
 
-function Details({ item, onClose }: { item: Item | undefined; onClose: () => void }) {
+/** What the viewer may know about an item. `actions` are for its owner, such as Edit. */
+export function ItemDetails({ item, onClose, actions }: { item: Item | undefined; onClose: () => void; actions?: ReactNode }) {
+  const place = item?.location;
+  const link = linkIn(place ?? null);
   const rows = item && [
     ["When", whenOf(item)],
     ["Kind", item.status === "break" ? "Break" : kinds[item.kind]],
     ["Person", item.person],
     ["Project", item.project],
     ["Status", item.status === "break" ? null : statusOf(item)],
-    [item.kind === "to_do" ? "Notes" : "Note", item.note],
+    [item.kind === "time" ? "Note" : "Notes", item.note],
   ].filter((row): row is [string, string] => Boolean(row[1]));
   return (
     <Dialog open={Boolean(item)} onOpenChange={(open) => !open && onClose()}>
@@ -82,11 +86,27 @@ function Details({ item, onClose }: { item: Item | undefined; onClose: () => voi
               </div>
             ))}
           </dl>
-          {item.link && (
-            <div className="flex justify-end">
-              <Button asChild variant="outline">
-                <Link href={item.link}>Open</Link>
-              </Button>
+          {place && (
+            <div>
+              <p className="text-xs text-muted-foreground">{link ? "Link" : "Location"}</p>
+              {link ? (
+                <a href={link} target="_blank" rel="noopener noreferrer" className="break-all text-primary underline-offset-4 hover:underline">
+                  {link}
+                </a>
+              ) : (
+                <p className="break-words whitespace-pre-line">{place}</p>
+              )}
+            </div>
+          )}
+          {item.status === "busy" && <p className="text-muted-foreground">They share only that they are busy.</p>}
+          {(item.link || actions) && (
+            <div className="flex flex-wrap justify-end gap-2">
+              {item.link && (
+                <Button asChild variant="outline">
+                  <Link href={item.link}>Open</Link>
+                </Button>
+              )}
+              {actions}
             </div>
           )}
         </DialogContent>
@@ -95,8 +115,9 @@ function Details({ item, onClose }: { item: Item | undefined; onClose: () => voi
   );
 }
 
-export function DayView({ day, now, lanes }: { day: string; now: string; lanes: Lane[] }) {
-  const [opened, open] = useState<Item>();
+type ViewProps = { now: string; lanes: Lane[]; onOpen: (item: Item) => void };
+
+export function DayView({ day, now, lanes, onOpen: open }: ViewProps & { day: string }) {
   const box = useRef<HTMLDivElement>(null);
   const isToday = now.slice(0, 10) === day;
   const minuteNow = Number(now.slice(11, 13)) * 60 + Number(now.slice(14, 16));
@@ -109,8 +130,7 @@ export function DayView({ day, now, lanes }: { day: string; now: string; lanes: 
   const at = (minutes: number) => `${(minutes / 1440) * 100}%`;
 
   return (
-    <>
-      <Board box={box} label="Day">
+    <Board box={box} label="Day">
         <div className="relative" style={{ width: 24 * HOUR }}>
           <div aria-hidden="true" className="relative h-8 border-b text-xs text-muted-foreground">
             {Array.from({ length: 24 }, (_, hour) => (
@@ -144,15 +164,12 @@ export function DayView({ day, now, lanes }: { day: string; now: string; lanes: 
             </section>
           ))}
         </div>
-      </Board>
-      <Details item={opened} onClose={() => open(undefined)} />
-    </>
+    </Board>
   );
 }
 
-export function WeekView({ date, now, lanes }: { date: string; now: string; lanes: Lane[] }) {
+export function WeekView({ date, now, lanes, onOpen: open }: ViewProps & { date: string }) {
   const today = now.slice(0, 10);
-  const [opened, open] = useState<Item>();
   const box = useRef<HTMLDivElement>(null);
   const days = weekDays(date);
   // On a phone the week is wider than the screen, so it opens at today.
@@ -163,8 +180,7 @@ export function WeekView({ date, now, lanes }: { date: string; now: string; lane
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the week opens
   }, []);
   return (
-    <>
-      <Board box={box} label="Week">
+    <Board box={box} label="Week">
         <div className="min-w-[66rem]">
           <div aria-hidden="true" className="grid grid-cols-7 border-b text-xs text-muted-foreground">
             {days.map((day) => (
@@ -195,8 +211,17 @@ export function WeekView({ date, now, lanes }: { date: string; now: string; lane
             </section>
           ))}
         </div>
-      </Board>
-      <Details item={opened} onClose={() => open(undefined)} />
+    </Board>
+  );
+}
+
+/** The timeline's own board, with the details of whatever is clicked. */
+export function TimelineView({ view, date, now, lanes }: { view: "day" | "week"; date: string; now: string; lanes: Lane[] }) {
+  const [opened, setOpened] = useState<Item>();
+  return (
+    <>
+      {view === "day" ? <DayView day={date} now={now} lanes={lanes} onOpen={setOpened} /> : <WeekView date={date} now={now} lanes={lanes} onOpen={setOpened} />}
+      <ItemDetails item={opened} onClose={() => setOpened(undefined)} />
     </>
   );
 }

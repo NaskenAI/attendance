@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { addDays, formatDay, formatRange } from "@/lib/dates";
+import type { Sharing } from "@/lib/sharing";
 import { daysIn, formatSpan, mondayOf, timeOf, type Range } from "@/lib/time";
 
-export const kinds = { time: "Time", to_do: "To-dos", meeting: "Meetings", report: "Report due dates" } as const;
+export const kinds = { time: "Time", to_do: "To-dos", event: "Events", meeting: "Meetings", report: "Report due dates" } as const;
 export type Kind = keyof typeof kinds;
 
 /** One thing on the timeline, with only what the viewer may know about it. Times are in their own timezone. */
@@ -23,6 +24,9 @@ export type Item = {
   note: string | null;
   status: string | null;
   link: string | null;
+  location?: string | null;
+  /** Only for the viewer's own events: what the form needs to change one. */
+  event?: { id: string; starts_on: string | null; ends_on: string | null; sharing: Sharing | null; shared_with: string[]; as_busy: boolean } | null;
 };
 
 export const views = { day: "Day", week: "Week" } as const;
@@ -58,6 +62,8 @@ export function titleOf({ kind, title, project, status }: Item) {
       return status === "break" ? "Break" : (project ?? title ?? "Working");
     case "to_do":
       return title ?? "To-do";
+    case "event":
+      return status === "busy" ? "Busy" : (title ?? "Event");
     case "meeting":
       return `${project} meeting`;
     case "report":
@@ -83,7 +89,8 @@ const statuses: Record<string, string> = {
 export const statusOf = ({ status }: Item) => (status ? statuses[status] : undefined);
 
 /** When something happens, in words. */
-export function whenOf({ start, end, day, kind }: Item) {
+export function whenOf({ start, end, day, kind, event }: Item) {
+  if (!start && event?.starts_on && event.ends_on && event.ends_on !== event.starts_on) return formatRange(event.starts_on, event.ends_on);
   if (!start) return formatDay(day!);
   return `${formatDay(start.slice(0, 10))}, ${kind === "meeting" ? timeOf(start) : formatSpan(start, end)}`;
 }

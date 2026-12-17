@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, CalendarCheck, CalendarRange, ChevronsUpDown, Clock, FileText, FolderKanban, GitPullRequest, LayoutGrid, ListTodo, Lock, LogOut, Mail, Menu, ShieldCheck, UserCheck, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, CalendarCheck, CalendarDays, CalendarRange, ChevronsUpDown, Clock, FileText, FolderKanban, GitPullRequest, LayoutGrid, ListTodo, Lock, LogOut, Mail, Menu, ShieldCheck, UserCheck, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -39,6 +39,7 @@ const personal: Item[] = [
   { href: "/time", label: "My time", icon: Clock },
   { href: "/to-dos", label: "To-dos", icon: ListTodo },
   { href: "/timeline", label: "Timeline", icon: CalendarRange },
+  { href: "/calendar", label: "Calendar", icon: CalendarDays },
 ];
 
 type Section = { label?: string; items: Item[] };

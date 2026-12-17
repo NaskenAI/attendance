@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { expectNoSidewaysScroll, openFromMenu, openMenu, signInAs } from "../helpers/browser-session";
+import { expectNoSidewaysScroll, openMenu, signInAs } from "../helpers/browser-session";
 import { createAuthUser, createUserWithRole, ensureSuperAdmin, roleOf, sql } from "../helpers/supabase";
 
 test("signed-out visitors reach only sign-in and privacy", async ({ page }) => {
@@ -42,15 +42,19 @@ test("rejected and revoked users see only the not-approved page", async ({ page,
   }
 });
 
-test("an admin can open only the employee requests under Admins", async ({ page, context }) => {
+test("an admin without projects is told to ask, and cannot open the admin pages", async ({ page, context }) => {
   await signInAs(context, await createUserWithRole("admin"));
-  for (const path of ["/admins", "/admins/audit"]) {
+  for (const path of ["/", "/employees", "/reports"]) {
+    await page.goto(path);
+    await expect(page.getByText("You don't have access to any projects yet. Ask the super admin.")).toBeVisible();
+  }
+  for (const path of ["/admins", "/admins/access", "/admins/audit", "/admins/requests", "/projects/new"]) {
     await page.goto(path);
     await expect(page).toHaveURL("/");
   }
-  await openFromMenu(page, "Admins");
-  await expect(page.getByRole("heading", { name: "Employee requests" })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Admin lists" })).toHaveCount(0);
+  const menu = await openMenu(page);
+  await expect(menu.getByRole("link", { name: "Projects" })).toBeVisible();
+  await expect(menu.getByRole("link", { name: /Admins|Requests/ })).toHaveCount(0);
   for (const path of ["/my/attendance", "/my/reports", "/my/files", "/my/project/files"]) {
     await page.goto(path);
     await expect(page).toHaveURL("/");
@@ -96,7 +100,7 @@ test("request, approve, revoke and restore", async ({ page, context }) => {
 
   // Cancelling the confirmation changes nothing.
   await card.getByRole("button", { name: "Revoke" }).click();
-  await expect(dialog).toContainText(`${email} loses access straight away.`);
+  await expect(dialog).toContainText(`${email} loses access straight away, and their access to each project is removed.`);
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toHaveCount(0);
   expect(await roleOf(userId)).toBe("admin");

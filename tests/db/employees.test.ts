@@ -2,8 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "@/lib/database.types";
 import { timeZoneNames } from "@/lib/timezones";
 import { assertLocalDevelopment, seed } from "@/scripts/seed.mts";
-import { uniqueCode } from "../helpers/project-data";
-import { apiClient, createUserWithRole, db, sql, stack } from "../helpers/supabase";
+import { addProjectRow, createManager, uniqueCode } from "../helpers/project-data";
+import { apiClient, db, sql, stack } from "../helpers/supabase";
 
 type NewEmployee = Database["public"]["Tables"]["employees"]["Insert"];
 
@@ -12,10 +12,8 @@ let projectId: string;
 const code = uniqueCode();
 
 beforeAll(async () => {
-  api = apiClient(await createUserWithRole("admin"));
-  const { data, error } = await api.from("projects").insert({ name: "Import test", timezone: "Asia/Kolkata" }).select("id").single();
-  if (error) throw error;
-  projectId = data.id;
+  api = apiClient(await createManager());
+  projectId = await addProjectRow("Import test");
 });
 afterAll(() => db.end());
 
@@ -29,7 +27,7 @@ describe("adding many employees", () => {
 
     const saved = await sql("select full_name from public.employees where project_id = $1 order by 1", [projectId]);
     expect(saved.map((employee) => employee.full_name)).toEqual(["Import 1", "Import 2"]);
-    const log = await sql("select action from public.audit_log where related_id = $1", [projectId]);
+    const log = await sql("select action from public.audit_log where related_id = $1 and action like 'employee.%'", [projectId]);
     expect(log.map((entry) => entry.action)).toEqual(["employee.created", "employee.created"]);
   });
 });

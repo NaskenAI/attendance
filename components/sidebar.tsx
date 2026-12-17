@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, CalendarCheck, ChevronsUpDown, FileText, LayoutGrid, Lock, LogOut, Mail, Menu, ShieldCheck, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, CalendarCheck, ChevronsUpDown, FileText, LayoutGrid, Lock, LogOut, Mail, Menu, ShieldCheck, UserCheck, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -33,7 +33,7 @@ type Item = {
   waiting?: number;
 };
 
-function menuFor(role: Role, waiting: number): Item[] {
+function menuFor({ role, waiting, manages }: Pick<Props, "role" | "waiting" | "manages">): Item[] {
   if (role === "employee") {
     return [
       { href: "/", label: "My project", icon: LayoutGrid, also: ["/my/project"] },
@@ -45,14 +45,25 @@ function menuFor(role: Role, waiting: number): Item[] {
     { href: "/", label: "Projects", icon: LayoutGrid, also: ["/projects", "/meetings"] },
     { href: "/reports", label: "Reports", icon: BarChart3 },
     { href: "/employees", label: "People", icon: Users },
-    // Other admins have only the employee requests there.
-    { href: role === "super_admin" ? "/admins" : "/admins/requests", label: "Admins", icon: ShieldCheck, also: ["/admins"], waiting },
+    ...(role === "super_admin"
+      ? [{ href: "/admins", label: "Admins", icon: ShieldCheck, waiting }]
+      : manages
+        ? [{ href: "/admins/requests", label: "Requests", icon: UserCheck, waiting }]
+        : []),
   ];
 }
 
 const roleNames: Partial<Record<Role, string>> = { super_admin: "Super admin", admin: "Admin", employee: "Employee" };
 
-type Props = { role: Role; name: string; email: string; waiting: number; theme: Theme };
+type Props = {
+  role: Role;
+  name: string;
+  email: string;
+  waiting: number;
+  /** Can change at least one project, so can approve people into it. */
+  manages: boolean;
+  theme: Theme;
+};
 
 export function Sidebar(props: Props) {
   return (
@@ -95,7 +106,7 @@ function SidebarContent({ onNavigate, ...props }: Props & { onNavigate?: () => v
       </Link>
       <nav aria-label="Main" className="flex-1">
         <ul className="space-y-1">
-          {menuFor(props.role, props.waiting).map(({ href, label, icon: Icon, also = [], waiting }) => (
+          {menuFor(props).map(({ href, label, icon: Icon, also = [], waiting }) => (
             <li key={href}>
               <Link
                 href={href}

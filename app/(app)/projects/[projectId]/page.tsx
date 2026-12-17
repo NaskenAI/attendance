@@ -39,7 +39,7 @@ export default async function ProjectOverviewPage({ params }: PageProps<"/projec
           <EmptyState icon={CalendarCheck} text="No meetings have been held yet" />
         )}
       </section>
-      <NewestFiles projectId={project.id} timeZone={project.timezone} path={`${path}/files`} />
+      <NewestFiles projectId={project.id} timeZone={project.timezone} path={`${path}/files`} canAdd={overview.can_manage} />
     </div>
   );
 }

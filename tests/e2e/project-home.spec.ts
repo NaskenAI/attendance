@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { addDays, todayIn } from "@/lib/dates";
 import { expectNoSidewaysScroll, openFromMenu, openMenu, signInAs } from "../helpers/browser-session";
-import { addEmployeeRow, addMeetingRow, addProjectRow, addScheduleRow, tick } from "../helpers/project-data";
+import { addEmployeeRow, addMeetingRow, addProjectRow, addScheduleRow, createManager, tick } from "../helpers/project-data";
 import { apiClient, createAuthUser, createUserWithRole, sql, uniqueEmail } from "../helpers/supabase";
 
 const everyDay = [1, 2, 3, 4, 5, 6, 7];
@@ -15,7 +15,7 @@ async function addFile(projectId: string, title: string) {
 }
 
 test("the projects table leads into every part of a project", async ({ page, context }) => {
-  await signInAs(context, await createUserWithRole("admin"));
+  await signInAs(context, await createManager());
   const name = `Hub ${Date.now()}`;
   const projectId = await addProjectRow(name);
   const asha = await addEmployeeRow(projectId, "Asha Example");
@@ -27,7 +27,7 @@ test("the projects table leads into every part of a project", async ({ page, con
   await apiClient(await createUserWithRole("pending")).rpc("submit_employee_request", { p_full_name: "Joiner", p_project_id: projectId });
 
   await page.goto("/");
-  await expect((await openMenu(page)).getByRole("link")).toHaveText(["Projects", "Reports", "People", /^Admins\d+ waiting for approval$/]);
+  await expect((await openMenu(page)).getByRole("link")).toHaveText(["Projects", "Reports", "People", /^Requests\d+ waiting for approval$/]);
   await page.getByRole("button", { name: "Close" }).click();
   await expect(page.getByText(/(person is|people are) waiting for approval/)).toBeVisible();
   const row = page.getByRole("row").filter({ hasText: name });
@@ -70,7 +70,7 @@ test("the projects table leads into every part of a project", async ({ page, con
 });
 
 test("old addresses lead to the new pages", async ({ page, context }) => {
-  await signInAs(context, await createUserWithRole("admin"));
+  await signInAs(context, await createManager());
   const id = await addProjectRow(`Moved ${Date.now()}`);
   const moves = [
     [`/?project=${id}`, `/projects/${id}/meetings`],
@@ -135,7 +135,7 @@ test("a full register scrolls inside its own box on a phone", async ({ page, con
   await addEmployeeRow(projectId, "Another Example");
   for (let back = 1; back <= 12; back += 1) await tick(await addMeetingRow(projectId, addDays(today(), -back)), employeeId);
 
-  await signInAs(context, await createUserWithRole("admin"));
+  await signInAs(context, await createManager());
   await page.goto(`/projects/${projectId}`);
   const names = page.getByRole("table", { name: /^Register for/ }).getByRole("rowheader");
   await expect(names).toHaveText([/Another Example$/, /Full Example$/]);

@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addDays } from "@/lib/dates";
 import type { ReportGrid, ReportWeek } from "@/lib/weekly-reports";
-import { addEmployeeRow, addProjectRow } from "../helpers/project-data";
-import { apiClient, createAuthUser, createUserWithRole, db, sql, uniqueEmail } from "../helpers/supabase";
+import { addEmployeeRow, addProjectRow, createManager, giveAccess } from "../helpers/project-data";
+import { apiClient, createAuthUser, createUserWithRole, db, ensureSuperAdmin, sql, uniqueEmail } from "../helpers/supabase";
 
 let adminId: string;
 let thisWeek: string;
@@ -10,7 +10,7 @@ const weeksAgo = (count: number) => addDays(thisWeek, -7 * count);
 const text = { p_done: "Built the form", p_next_steps: "Test it", p_blockers: "" };
 
 beforeAll(async () => {
-  adminId = await createUserWithRole("admin");
+  adminId = await createManager();
   [{ thisWeek }] = await sql<{ thisWeek: string }>(
     `select date_trunc('week', now() at time zone 'Asia/Kolkata')::date::text as "thisWeek"`,
   );
@@ -229,7 +229,8 @@ describe("the admin grid", () => {
 it("a project saves its report settings", async () => {
   const api = apiClient(adminId);
   const base = { p_name: "Settings", p_timezone: "Asia/Kolkata", p_threshold: 75, p_weekdays: [] };
-  const { data: id } = await api.rpc("save_project", base);
+  const { data: id } = await apiClient(await ensureSuperAdmin()).rpc("save_project", base);
+  await giveAccess(adminId, id!);
   const read = async () => (await api.from("projects").select("weekly_reports, report_due_weekday").eq("id", id!).single()).data;
   expect(await read()).toEqual({ weekly_reports: true, report_due_weekday: 1 });
   await api.rpc("save_project", { ...base, p_id: id!, p_weekly_reports: false, p_report_due_weekday: 3 });

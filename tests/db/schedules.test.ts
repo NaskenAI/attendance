@@ -2,18 +2,20 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addDays, todayIn } from "@/lib/dates";
 import type { AttendanceReport, ListedMeeting } from "@/lib/report";
 import type { ProjectOverview } from "@/lib/project-home";
-import { addEmployeeRow, addMeetingRow, addProjectRow, addScheduleRow, tick } from "../helpers/project-data";
-import { apiClient, createUserWithRole, db, sql } from "../helpers/supabase";
+import { addEmployeeRow, addMeetingRow, addProjectRow, addScheduleRow, createManager, tick } from "../helpers/project-data";
+import { apiClient, createUserWithRole, db, ensureSuperAdmin, sql } from "../helpers/supabase";
 
 type Api = ReturnType<typeof apiClient>;
 let api: Api;
 let other: Api;
+let superAdmin: Api;
 const everyDay = [1, 2, 3, 4, 5, 6, 7];
 const zone = "Asia/Kolkata";
 
 beforeAll(async () => {
-  api = apiClient(await createUserWithRole("admin"));
-  other = apiClient(await createUserWithRole("admin"));
+  api = apiClient(await createManager());
+  other = apiClient(await createManager());
+  superAdmin = apiClient(await ensureSuperAdmin());
 });
 afterAll(() => db.end());
 
@@ -188,10 +190,10 @@ describe("editing a schedule", () => {
     const projectId = await addProjectRow("Paused");
     await addScheduleRow(projectId, "2026-12-01", everyDay, "09:00");
     const pastDates = (await scheduled(projectId, null, addDays(todayIn(zone), -1))).length;
-    await api.from("projects").update({ archived: true }).eq("id", projectId);
+    await superAdmin.from("projects").update({ archived: true }).eq("id", projectId);
     expect(await todayFor(projectId)).toBeUndefined();
     expect(await scheduled(projectId, null, addDays(todayIn(zone), 30))).toHaveLength(pastDates);
-    await api.from("projects").update({ archived: false }).eq("id", projectId);
+    await superAdmin.from("projects").update({ archived: false }).eq("id", projectId);
     expect(await todayFor(projectId)).toMatchObject({ status: "not_started", start_time: "09:00" });
   });
 });
@@ -220,7 +222,7 @@ describe("starting and cancelling", () => {
     expect(await todayFor(projectId)).toMatchObject({ status: "done" });
 
     // Archiving the project takes the meeting off today's list, even though it was started.
-    await api.from("projects").update({ archived: true }).eq("id", projectId);
+    await superAdmin.from("projects").update({ archived: true }).eq("id", projectId);
     expect(await todayFor(projectId)).toBeUndefined();
     expect((await meetingsOf(projectId)).map((meeting) => meeting.id)).toContain(again.data);
   });

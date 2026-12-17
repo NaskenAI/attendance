@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PersonAvatar } from "@/components/person";
 import { Button } from "@/components/ui/button";
@@ -16,9 +17,11 @@ type Props = {
   employees: ChecklistEmployee[];
   /** Marked as done, so anyone not ticked has missed it. */
   finished: boolean;
+  /** Shows who attended, without a way to change it. */
+  readOnly?: boolean;
 };
 
-export function AttendanceChecklist({ meetingId, employees, finished }: Props) {
+export function AttendanceChecklist({ meetingId, employees, finished, readOnly = false }: Props) {
   const url = `/meetings/${meetingId}/attendance`;
   const [entries, setEntries] = useState<Record<string, Entry>>(() =>
     Object.fromEntries(employees.map(({ id, attended }) => [id, { attended, save: "idle" }])),
@@ -121,9 +124,11 @@ export function AttendanceChecklist({ meetingId, employees, finished }: Props) {
           <p role="status">
             {attended} attended, {missed} missed, {employees.length} expected.
           </p>
-          <Button variant="outline" disabled={marking || missed === 0} onClick={markEveryone}>
-            {marking ? "Marking…" : missed === 0 ? "Everyone attended" : "Mark everyone attended"}
-          </Button>
+          {!readOnly && (
+            <Button variant="outline" disabled={marking || missed === 0} onClick={markEveryone}>
+              {marking ? "Marking…" : missed === 0 ? "Everyone attended" : "Mark everyone attended"}
+            </Button>
+          )}
         </div>
         {failed.length > 0 && (
           <div role="alert" className="flex flex-wrap items-center gap-3 text-destructive">
@@ -144,8 +149,8 @@ export function AttendanceChecklist({ meetingId, employees, finished }: Props) {
           return (
             <li key={id}>
               {/* The whole row is the label, so the tap target is large. */}
-              <label className="flex min-h-12 cursor-pointer touch-manipulation items-center gap-3 px-4 py-2 hover:bg-muted">
-                <Checkbox checked={entry.attended} onCheckedChange={(checked) => void save(id, checked === true)} />
+              <label className={cn("flex min-h-12 items-center gap-3 px-4 py-2", !readOnly && "cursor-pointer touch-manipulation hover:bg-muted")}>
+                <Checkbox checked={entry.attended} disabled={readOnly} onCheckedChange={(checked) => void save(id, checked === true)} />
                 <PersonAvatar name={full_name} />
                 <span className="min-w-0 flex-1 break-words">
                   {full_name}

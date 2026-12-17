@@ -8,7 +8,7 @@ const decisions = {
   approve: {
     label: "Approve",
     title: "Approve this admin?",
-    effect: "can see and change every project, its people and its attendance.",
+    effect: "becomes an admin. They see no projects until you give them some under Project access.",
     done: "Admin approved",
   },
   reject: {
@@ -20,13 +20,13 @@ const decisions = {
   revoke: {
     label: "Revoke",
     title: "Revoke admin access?",
-    effect: "loses access straight away. You can restore it later.",
+    effect: "loses access straight away, and their access to each project is removed. You can restore them later.",
     done: "Admin access revoked",
   },
   restore: {
     label: "Restore",
     title: "Restore admin access?",
-    effect: "can again see and change every project.",
+    effect: "becomes an admin again. They see no projects until you give them some under Project access.",
     done: "Admin access restored",
   },
 } as const;

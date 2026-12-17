@@ -69,7 +69,7 @@ export async function MyProjectHome() {
           <EmptyState icon={CalendarCheck} text="No meetings have been held yet" />
         )}
       </section>
-      <NewestFiles projectId={account.project_id} timeZone={account.timezone} path="/my/project/files" />
+      <NewestFiles projectId={account.project_id} timeZone={account.timezone} path="/my/project/files" canAdd />
       {account.share_reports && <TeamReports />}
     </div>
   );

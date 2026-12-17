@@ -14,13 +14,13 @@ const tabs = {
 };
 
 /** A layout is not rendered again when its page changes, so the current tab is worked out here. */
-export function ProjectTabs({ projectId }: { projectId: string }) {
+export function ProjectTabs({ projectId, canManage }: { projectId: string; canManage: boolean }) {
   const pathname = usePathname();
   const home = `/projects/${projectId}`;
   return (
     <Tabs
       label="Project pages"
-      tabs={Object.entries(tabs).map(([path, label]) => ({
+      tabs={Object.entries(tabs).filter(([path]) => canManage || path !== "/settings").map(([path, label]) => ({
         href: home + path,
         label,
         current: pathname === home + path,

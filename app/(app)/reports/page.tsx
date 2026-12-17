@@ -1,8 +1,6 @@
-import { BarChart3 } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { ButtonLink } from "@/components/button-link";
-import { EmptyState } from "@/components/empty-state";
+import { NoProjects } from "@/components/no-projects";
 import { PageHeader } from "@/components/page-header";
 import { ProjectPicker } from "@/components/project-picker";
 import { movedToProject } from "@/lib/addresses";
@@ -16,7 +14,7 @@ export const metadata: Metadata = { title: "Reports" };
 
 /** Every project together. Choosing one opens the reports in that project. */
 export default async function ReportsPage({ searchParams }: PageProps<"/reports">) {
-  await requireAdmin();
+  const { role } = await requireAdmin();
   const params = await searchParams;
   const weekly = params.view === WEEKLY_REPORTS;
   const moved = movedToProject(weekly ? { ...params, view: undefined } : params, weekly ? "weekly-reports" : "reports");
@@ -29,13 +27,9 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
 
   return (
     <>
-      <PageHeader title="Reports" description="Attendance and weekly reports across every project. Choose a project to see only its own." />
+      <PageHeader title="Reports" description={`Attendance and weekly reports across ${role === "super_admin" ? "every project" : "your projects"}. Choose a project to see only its own.`} />
       {projects.length === 0 ? (
-        <EmptyState
-          icon={BarChart3}
-          text="Reports appear once there is a project"
-          action={<ButtonLink href="/projects/new">New project</ButtonLink>}
-        />
+        <NoProjects role={role} />
       ) : (
         <>
           <ProjectPicker projects={projects} selected="all" path="/reports" withAll keep={{ ...choice, view: current }}>

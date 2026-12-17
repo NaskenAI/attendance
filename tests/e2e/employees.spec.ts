@@ -1,17 +1,16 @@
 import { expect, test, type Page } from "@playwright/test";
 import { choose, expectNoSidewaysScroll, signInAs } from "../helpers/browser-session";
-import { uniqueCode } from "../helpers/project-data";
-import { createUserWithRole, ensureSuperAdmin, sql, uniqueEmail } from "../helpers/supabase";
+import { addProjectRow, createManager, uniqueCode } from "../helpers/project-data";
+import { ensureSuperAdmin, sql, uniqueEmail } from "../helpers/supabase";
 
 // A browser in India, where Chrome still reports the old name Asia/Calcutta.
 test.use({ timezoneId: "Asia/Calcutta" });
 
-async function createProject(page: Page, name: string) {
-  await page.goto("/projects/new");
-  await page.getByLabel("Project name").fill(name);
-  await page.getByRole("button", { name: "Create project" }).click();
-  await expect(page).toHaveURL(/\/projects\/[^/]+\/people$/);
-  return page.url().split("/").at(-2)!;
+/** Opens the people page of a new project, which every admin from createManager can change. */
+async function openNewProject(page: Page, name: string) {
+  const projectId = await addProjectRow(name);
+  await page.goto(`/projects/${projectId}/people`);
+  return projectId;
 }
 
 // Employee IDs are unique across all projects, so each run needs its own.
@@ -19,7 +18,7 @@ const code = uniqueCode();
 const thirty = Array.from({ length: 30 }, (_, i) => `${code}-${i + 1}, Employee ${String.fromCharCode(65 + (i % 26))}${i + 1} ${code}`);
 
 test("create, edit, archive and restore a project", async ({ page, context }) => {
-  await signInAs(context, await createUserWithRole("admin"));
+  await signInAs(context, await ensureSuperAdmin());
   const name = `Networks ${Date.now()}`;
 
   await page.goto("/projects/new");
@@ -91,8 +90,8 @@ test("create, edit, archive and restore a project", async ({ page, context }) =>
 });
 
 test("paste 30 employees, with duplicates left out", async ({ page, context }) => {
-  await signInAs(context, await createUserWithRole("admin"));
-  const projectId = await createProject(page, `Paste ${Date.now()}`);
+  await signInAs(context, await createManager());
+  const projectId = await openNewProject(page, `Paste ${Date.now()}`);
 
   await page.getByRole("link", { name: "Add many" }).click();
   await page.getByLabel("Paste employees").fill([...thirty, `${code}-1, Repeated ID`, `Employee A1 ${code}`, "99, 100"].join("\n"));
@@ -136,10 +135,10 @@ test("paste 30 employees, with duplicates left out", async ({ page, context }) =
 
 test("add, edit, archive, restore and permanently delete an employee", async ({ page, context }) => {
   const superAdminId = await ensureSuperAdmin();
-  const adminId = await createUserWithRole("admin");
+  const adminId = await createManager();
   await signInAs(context, adminId);
   const projectName = `Single ${Date.now()}`;
-  const projectId = await createProject(page, projectName);
+  const projectId = await openNewProject(page, projectName);
   const employeeName = `Asha Rao ${Date.now()}`;
 
   await page.getByRole("link", { name: "Add employee", exact: true }).click();
@@ -211,7 +210,7 @@ test("add, edit, archive, restore and permanently delete an employee", async ({ 
 
 test("the audit log pages through older entries", async ({ page, context }) => {
   const superAdminId = await ensureSuperAdmin();
-  const adminId = await createUserWithRole("admin");
+  const adminId = await createManager();
   await sql(
     `insert into public.audit_log (actor_id, action, entity, entity_id)
      select $1, 'employee.deleted', 'employee', gen_random_uuid() from generate_series(1, 60)`,

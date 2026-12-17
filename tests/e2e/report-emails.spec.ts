@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { expectNoSidewaysScroll, openFromAccountMenu, signInAs } from "../helpers/browser-session";
-import { addEmployeeRow, addProjectRow } from "../helpers/project-data";
-import { apiClient, createAuthUser, createUserWithRole, sql, uniqueEmail } from "../helpers/supabase";
+import { addEmployeeRow, addProjectRow, createManager } from "../helpers/project-data";
+import { apiClient, createAuthUser, sql, uniqueEmail } from "../helpers/supabase";
 
 test("share reports with the team, and change email settings", async ({ page, context, request }) => {
   const projectId = await addProjectRow(`Emails ${Date.now()}`);
@@ -22,7 +22,7 @@ test("share reports with the team, and change email settings", async ({ page, co
   await page.goto("/my/reports/team");
   await expect(page.getByText("Your project does not share reports")).toBeVisible();
 
-  await signInAs(context, await createUserWithRole("admin"));
+  await signInAs(context, await createManager());
   await page.goto(`/projects/${projectId}/settings`);
   await expect(page.getByText("Email isn't set up, so no digests or reminders are sent.")).toBeVisible();
   await page.getByLabel("Share reports with the team").check();

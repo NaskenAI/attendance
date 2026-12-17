@@ -31,30 +31,32 @@ export default async function ProjectMeetingsPage({
   const meetings = all ? found : found.slice(0, RECENT);
 
   const path = `/projects/${project.id}/meetings`;
-  const canStart = !project.archived && overview.people > 0;
+  const canStart = overview.can_manage && !project.archived && overview.people > 0;
 
   return (
     <>
       {project.archived ? (
         <p className="text-muted-foreground">You can still open past meetings.</p>
       ) : (
-        canStart && (
+        overview.people > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <p className="max-w-[75ch]">{describeToday(overview)}</p>
-            <div className="flex flex-wrap gap-2">
-              {overview.today?.status === "not_started" && (
-                <CancelScheduled projectId={project.id} date={overview.day} about="today's meeting" />
-              )}
-              {/* Without a meeting today, the button at the top of the page opens the same form. */}
-              {overview.today && <ButtonLink href={`${path}?start=meeting`}>Start an unscheduled meeting</ButtonLink>}
-            </div>
-            <StartMeetingDialog projectId={project.id} timeZone={project.timezone} renderedAt={await renderTime()} />
+            {canStart && (
+              <div className="flex flex-wrap gap-2">
+                {overview.today?.status === "not_started" && (
+                  <CancelScheduled projectId={project.id} date={overview.day} about="today's meeting" />
+                )}
+                {/* Without a meeting today, the button at the top of the page opens the same form. */}
+                {overview.today && <ButtonLink href={`${path}?start=meeting`}>Start an unscheduled meeting</ButtonLink>}
+                <StartMeetingDialog projectId={project.id} timeZone={project.timezone} renderedAt={await renderTime()} />
+              </div>
+            )}
           </div>
         )
       )}
       {meetings.length > 0 ? (
-        <MeetingTable project={project} meetings={meetings} today={overview.day} />
-      ) : overview.people === 0 && !project.archived ? (
+        <MeetingTable project={project} meetings={meetings} today={overview.day} canManage={overview.can_manage} />
+      ) : overview.people === 0 && !project.archived && overview.can_manage ? (
         <EmptyState
           icon={Users}
           text="Add people before starting a meeting"

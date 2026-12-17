@@ -2,22 +2,22 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getViewer, isAdmin } from "@/lib/auth";
+import { canManage } from "@/lib/access";
 import { startCollecting } from "@/lib/collect-activity";
 import { createClient } from "@/lib/supabase/server";
 
-/** Collects a report's activity again, for its author or an admin. */
+/** Collects a report's activity again, for its author or someone who manages the project. */
 export async function collectAgain(reportId: string): Promise<{ message?: string }> {
   const id = z.uuid().parse(reportId);
-  const viewer = await getViewer();
   const supabase = await createClient();
   const [{ data: report }, { data: own }] = await Promise.all([
-    supabase.from("weekly_reports").select("employee_id").eq("id", id).maybeSingle(),
+    supabase.from("weekly_reports").select("employee_id, employee:employees(project_id)").eq("id", id).maybeSingle(),
     supabase.rpc("my_github"),
   ]);
-  // Being able to read a report is not enough. It has to be their own, or they are an admin.
+  // Being able to read a report is not enough. It has to be their own, or in a project they manage.
   const ownId = (own as { employee_id: string } | null)?.employee_id;
-  if (!report || !(isAdmin(viewer) || (ownId && ownId === report.employee_id))) {
+  const manages = report?.employee && (await canManage(report.employee.project_id));
+  if (!report || !(manages || (ownId && ownId === report.employee_id))) {
     return { message: "You cannot do this. Reload the page." };
   }
   const result = await startCollecting(id, { retry: true });
@@ -27,7 +27,7 @@ export async function collectAgain(reportId: string): Promise<{ message?: string
   return {};
 }
 
-/** The database checks that it is their own account, or that they are an admin. */
+/** The database checks that it is their own account, or that they manage the project. */
 export async function disconnectGitHub(employeeId: string): Promise<{ message?: string }> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("disconnect_github", { p_employee_id: z.uuid().parse(employeeId) });

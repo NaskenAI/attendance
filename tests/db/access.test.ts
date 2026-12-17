@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "@/lib/database.types";
-import { addScheduleRow, uniqueCode } from "../helpers/project-data";
+import { addScheduleRow, createManager, giveAccess, uniqueCode } from "../helpers/project-data";
 import {
   apiClient,
   createUserWithRole,
@@ -9,7 +9,7 @@ import {
   sql,
 } from "../helpers/supabase";
 
-const tables = ["projects", "project_schedules", "employees", "meetings", "attendance", "employee_requests", "weekly_reports", "project_repositories", "github_accounts", "report_activity", "project_files", "email_settings", "email_log"] as const;
+const tables = ["projects", "project_access", "project_schedules", "employees", "meetings", "attendance", "employee_requests", "weekly_reports", "project_repositories", "github_accounts", "report_activity", "project_files", "email_settings", "email_log"] as const;
 const code = uniqueCode();
 
 let superAdminId: string;
@@ -27,12 +27,13 @@ function mark(meeting_id: string, employee_id: string) {
 }
 
 async function addProject(name: string) {
-  const { data, error } = await apiClient(adminId)
+  const { data, error } = await apiClient(superAdminId)
     .from("projects")
     .insert({ name, timezone: "Asia/Kolkata" })
     .select("id, created_by, low_attendance_threshold")
     .single();
   if (error) throw error;
+  await giveAccess(adminId, data.id);
   return data;
 }
 
@@ -58,7 +59,7 @@ async function addMeeting(project_id: string, meeting_date: string, start_time =
 
 beforeAll(async () => {
   superAdminId = await ensureSuperAdmin();
-  adminId = await createUserWithRole("admin");
+  adminId = await createManager();
   projectId = (await addProject("Access test project")).id;
   employeeId = await addEmployee(projectId, "Access Test Employee", code);
   meetingId = await addMeeting(projectId, "2026-12-01");
@@ -123,7 +124,8 @@ describe.each(["pending", "rejected", "revoked", "employee", "signed out"] as co
 
 describe("an approved admin", () => {
   it("loses access on the next request after being revoked", async () => {
-    const id = await createUserWithRole("admin");
+    const id = await createManager();
+    await giveAccess(id, projectId);
     const api = apiClient(id);
     expect((await api.from("projects").select("id").eq("id", projectId)).data).toHaveLength(1);
     await apiClient(superAdminId).rpc("decide_access", { p_profile_id: id, p_decision: "revoke" });
@@ -132,10 +134,10 @@ describe("an approved admin", () => {
 
   it("cannot forge who created or marked something", async () => {
     const created = await addProject("Forgery test");
-    expect(created).toMatchObject({ created_by: adminId, low_attendance_threshold: 75 });
-    const { error } = await apiClient(adminId)
+    expect(created).toMatchObject({ created_by: superAdminId, low_attendance_threshold: 75 });
+    const { error } = await apiClient(superAdminId)
       .from("projects")
-      .insert({ name: "x", timezone: "Asia/Kolkata", created_by: superAdminId });
+      .insert({ name: "x", timezone: "Asia/Kolkata", created_by: adminId });
     expect(error?.code).toBe("42501");
     const [mark] = await sql("select marked_by from public.attendance where meeting_id = $1", [meetingId]);
     expect(mark).toEqual({ marked_by: adminId });

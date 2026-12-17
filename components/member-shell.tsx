@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { MobileBar, Sidebar } from "@/components/sidebar";
+import { managesAnything } from "@/lib/access";
 import type { requireMember } from "@/lib/auth";
 import { getTheme } from "@/lib/theme-cookie";
 import { countWaiting } from "@/lib/waiting";
@@ -8,8 +9,8 @@ type Props = { profile: Awaited<ReturnType<typeof requireMember>>; children: Rea
 
 /** Every signed-in page, with the menu for the viewer's role. */
 export async function MemberShell({ profile: { role, full_name, email }, children }: Props) {
-  const [waiting, theme] = await Promise.all([countWaiting(role), getTheme()]);
-  const viewer = { role, name: full_name ?? email, email, waiting, theme };
+  const [waiting, manages, theme] = await Promise.all([countWaiting(role), managesAnything(), getTheme()]);
+  const viewer = { role, name: full_name ?? email, email, waiting, manages, theme };
   return (
     <div className="md:flex">
       <a

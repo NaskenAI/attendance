@@ -19,6 +19,8 @@ import { compareCells, type SortDirection, type SortValue } from "@/lib/table-so
 
 export type Column = {
   label: string;
+  /** Needed only when two columns can have the same label. */
+  key?: string;
   numeric?: boolean;
   /** Takes the full width of the block on a phone. */
   wide?: boolean;
@@ -45,6 +47,8 @@ type Props = {
   sorted?: number;
   /** Totals, with one cell for each column. */
   footer?: ReactNode[][];
+  /** Has as many columns as there are projects or weeks, so it scrolls sideways in its own box. */
+  wide?: boolean;
 };
 
 /**
@@ -52,7 +56,7 @@ type Props = {
  * place. The roles are spelled out because changing how a table is displayed
  * makes some browsers stop treating it as one.
  */
-export function DataTable({ caption, columns, rows, sorted, footer = [] }: Props) {
+export function DataTable({ caption, columns, rows, sorted, footer = [], wide }: Props) {
   const id = useId();
   const [chosen, setChosen] = useState<{ column: number; direction: SortDirection } | null>(null);
   const current =
@@ -84,16 +88,16 @@ export function DataTable({ caption, columns, rows, sorted, footer = [] }: Props
           />
         </div>
       )}
-      <div className={tablePanelClass}>
+      <div className={cn(tablePanelClass, wide && "overflow-x-auto")}>
         <Table role="table" aria-label={caption} className="max-md:block">
           <TableHeader role="rowgroup" className="max-md:sr-only">
             <TableRow role="row">
-              {columns.map(({ label, numeric, sort, hideLabel }, index) => {
+              {columns.map(({ key, label, numeric, sort, hideLabel }, index) => {
                 const isCurrent = current?.column === index;
                 const Arrow = current?.direction === "desc" ? ArrowDown : ArrowUp;
                 return (
                   <TableHead
-                    key={label}
+                    key={key ?? label}
                     role="columnheader"
                     aria-sort={isCurrent ? (current.direction === "asc" ? "ascending" : "descending") : undefined}
                     className={cn(numeric && "text-right")}
@@ -144,11 +148,11 @@ function BodyRow({ row: { cells, opens }, columns }: { row: Row; columns: Column
       )}
     >
       {cells.map((cell, index) => {
-        const { label, numeric, wide, hideLabel } = columns[index];
+        const { key, label, numeric, wide, hideLabel } = columns[index];
         const shared = "min-w-0 break-words max-md:p-0";
         if (index === 0) {
           return (
-            <th key={label} role="rowheader" scope="row" className={cn("px-4 py-3 font-normal max-md:col-span-2", shared)}>
+            <th key={key ?? label} role="rowheader" scope="row" className={cn("px-4 py-3 font-normal max-md:col-span-2", shared)}>
               {cell}
             </th>
           );
@@ -156,7 +160,7 @@ function BodyRow({ row: { cells, opens }, columns }: { row: Row; columns: Column
         const isEmpty = cell === null || cell === undefined || cell === "";
         return (
           <TableCell
-            key={label}
+            key={key ?? label}
             role="cell"
             className={cn(shared, numeric && "md:text-right", wide && "max-md:col-span-2", isEmpty && "max-md:hidden")}
           >

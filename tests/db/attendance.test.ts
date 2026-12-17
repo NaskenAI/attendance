@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Checklist } from "@/lib/report";
-import { addEmployeeRow, addMeetingRow, addProjectRow, tick } from "../helpers/project-data";
+import { addEmployeeRow, addMeetingRow, addProjectRow, createManager, tick } from "../helpers/project-data";
 import { apiClient, createUserWithRole, db, sql } from "../helpers/supabase";
 
 type Api = ReturnType<typeof apiClient>;
@@ -12,9 +12,9 @@ let meetingId: string;
 let employees: string[];
 
 beforeAll(async () => {
-  firstId = await createUserWithRole("admin");
+  firstId = await createManager();
   first = apiClient(firstId);
-  second = apiClient(await createUserWithRole("admin"));
+  second = apiClient(await createManager());
 });
 beforeEach(async () => {
   projectId = await addProjectRow("Attendance test");

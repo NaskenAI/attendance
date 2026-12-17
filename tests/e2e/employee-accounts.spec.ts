@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { choose, expectNoSidewaysScroll, openFromMenu, openMenu, signInAs } from "../helpers/browser-session";
-import { addEmployeeRow, addMeetingRow, addProjectRow, tick, uniqueCode } from "../helpers/project-data";
-import { createAuthUser, createUserWithRole, ensureSuperAdmin, roleOf, sql, uniqueEmail } from "../helpers/supabase";
+import { addEmployeeRow, addMeetingRow, addProjectRow, createManager, tick, uniqueCode } from "../helpers/project-data";
+import { createAuthUser, ensureSuperAdmin, roleOf, sql, uniqueEmail } from "../helpers/supabase";
 
 const adminPaths = [
   "/projects", "/projects?show=archived", "/projects/new", "/employees", "/employees/new", "/employees/import", "/reports",
@@ -66,7 +66,7 @@ test("ask to join, get rejected, ask again and be approved", async ({ page, cont
   await addEmployeeRow(right, listed);
   const email = uniqueEmail("joiner");
   const userId = await createAuthUser(email);
-  const adminId = await createUserWithRole("admin");
+  const adminId = await createManager();
 
   await signInAs(context, userId);
   await page.goto("/");
@@ -83,7 +83,7 @@ test("ask to join, get rejected, ask again and be approved", async ({ page, cont
 
   await signInAs(context, adminId);
   await page.goto("/");
-  await openFromMenu(page, "Admins");
+  await openFromMenu(page, "Requests");
   const card = page.getByRole("row").filter({ hasText: email });
   await expect(card).toContainText(`Possible duplicate: ${listed} is already in ${project}`);
   await expectNoSidewaysScroll(page);
@@ -125,7 +125,7 @@ test("ask to join, get rejected, ask again and be approved", async ({ page, cont
 
 test("the employee page explains sign-in and refuses a used email", async ({ page, context }) => {
   const projectId = await addProjectRow(`Sign-in notes ${Date.now()}`);
-  const adminId = await createUserWithRole("admin");
+  const adminId = await createManager();
   const [{ email: adminEmail }] = await sql("select email from public.profiles where id = $1", [adminId]);
   const email = uniqueEmail("noted");
   const employeeId = await addEmployeeRow(projectId, "Noted Example", { email });

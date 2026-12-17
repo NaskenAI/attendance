@@ -30,7 +30,7 @@ export default async function EmployeeReportPage({
         title={employee.archived ? `${employee.full_name} (archived)` : employee.full_name}
         crumbs={report.project ? peopleCrumbs(report.project) : []}
         description={`Attendance history${employee.employee_id ? ` for employee ID ${employee.employee_id}` : ""}.`}
-        actions={<ButtonLink href={`/employees/${employee.id}`}>Edit employee</ButtonLink>}
+        actions={<ButtonLink href={`/employees/${employee.id}`}>Employee details</ButtonLink>}
       />
       <PeriodPicker key={choice.period} choice={choice} path={path} />
       <h2 className="text-base font-medium">{describePeriod(choice.period, report)}</h2>

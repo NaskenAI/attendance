@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { GET } from "@/app/api/cron/emails/route";
 import { addDays } from "@/lib/dates";
 import { announceSubmission, sendReportEmails } from "@/lib/report-emails";
-import { addEmployeeRow, addProjectRow } from "../helpers/project-data";
+import { addEmployeeRow, addProjectRow, createManager } from "../helpers/project-data";
 import { apiClient, createAuthUser, createUserWithRole, db, sql, stack, uniqueEmail } from "../helpers/supabase";
 
 const url = "https://attendance.example.com";
@@ -59,7 +59,7 @@ beforeEach(async () => {
   await sql("update public.projects set weekly_reports = false where weekly_reports");
   await sql(`insert into public.email_settings select id, false, false from public.profiles where role in ('admin', 'super_admin')
              on conflict (profile_id) do update set digests = false, submissions = false`);
-  adminId = await createUserWithRole("admin");
+  adminId = await createManager();
   adminEmail = await emailOf(adminId);
 });
 
@@ -132,7 +132,7 @@ describe("a digest", () => {
     const ben = await addPerson(projectId, "Ben");
     await choose(ben.profileId, false);
     await addEmployeeRow(projectId, "Admin Too", { email: adminEmail, start: "2026-01-05" });
-    const quiet = await createUserWithRole("admin");
+    const quiet = await createManager();
     await choose(quiet, false);
     await sendReportEmails(url);
     expect(recipients()).toEqual([adminEmail, asha.email].sort());
@@ -344,7 +344,7 @@ describe("sending", () => {
        select 'filler ' || n, 'digest', $1, $2, $3, $4, 'sent', now() from generate_series(1, 89) n`,
       [projectId, week, adminEmail, adminId],
     );
-    const second = await createUserWithRole("admin");
+    const second = await createManager();
     await sql("delete from public.email_settings where profile_id = $1", [second]);
     expect(await sendReportEmails(url)).toEqual({ sent: 1, failed: 0 });
     await sql("update public.email_log set started_at = now() - interval '1 day' where key like 'filler %'");

@@ -1,8 +1,9 @@
-import { Archive, LayoutGrid } from "lucide-react";
+import { Archive } from "lucide-react";
 import Link from "next/link";
 import { ButtonLink } from "@/components/button-link";
 import { DataTable, RowLink, type Row } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
+import { NoProjects } from "@/components/no-projects";
 import { PageHeader } from "@/components/page-header";
 import { PercentBar } from "@/components/percent-bar";
 import { ProjectMark } from "@/components/person";
@@ -26,16 +27,18 @@ export async function ProjectsOverview({ archived = false }: { archived?: boolea
         <PageHeader
           title="Archived projects"
           crumbs={[{ href: "/", label: "Projects" }]}
-          description="Their people, meetings and reports are kept. Restore one from its settings."
+          description={`Their people, meetings and reports are kept.${role === "super_admin" ? " Restore one from its settings." : ""}`}
         />
       ) : (
         <PageHeader
           title="Projects"
           description="How each project stands today, and over the last 30 days."
           actions={
-            <ButtonLink href="/projects/new" variant="default">
-              New project
-            </ButtonLink>
+            role === "super_admin" && (
+              <ButtonLink href="/projects/new" variant="default">
+                New project
+              </ButtonLink>
+            )
           }
         />
       )}
@@ -63,11 +66,7 @@ export async function ProjectsOverview({ archived = false }: { archived?: boolea
       ) : archived ? (
         <EmptyState icon={Archive} text="No archived projects" />
       ) : (
-        <EmptyState
-          icon={LayoutGrid}
-          text="No projects yet"
-          action={<ButtonLink href="/projects/new">New project</ButtonLink>}
-        />
+        <NoProjects role={role} />
       )}
       {!archived && (
         <Link href="/projects?show=archived" className="link inline-flex min-h-9 items-center pointer-coarse:min-h-11">
@@ -110,7 +109,7 @@ function projectRow(project: ProjectOverview, archived: boolean): Row {
 }
 
 function Today({ project }: { project: ProjectOverview }) {
-  const { id, name, day, today, unrecorded } = project;
+  const { id, name, can_manage, day, today, unrecorded } = project;
   if (today) {
     return (
       <div className="flex flex-wrap md:flex-nowrap items-center gap-x-4 gap-y-2">
@@ -121,7 +120,7 @@ function Today({ project }: { project: ProjectOverview }) {
               Open<span className="sr-only"> today&apos;s meeting for {name}</span>
             </ButtonLink>
           ) : (
-            <StartScheduled projectId={id} date={day} label="Start" about={name} />
+            can_manage && <StartScheduled projectId={id} date={day} label="Start" about={name} />
           )}
         </div>
       </div>
@@ -131,9 +130,11 @@ function Today({ project }: { project: ProjectOverview }) {
   return (
     <div className="flex flex-wrap md:flex-nowrap items-center gap-x-4 gap-y-2">
       <Status tone="danger">{formatDay(unrecorded)} not recorded</Status>
-      <div className="relative z-1">
-        <StartScheduled projectId={id} date={unrecorded} label="Record" about={`${name}, ${formatDay(unrecorded)}`} />
-      </div>
+      {can_manage && (
+        <div className="relative z-1">
+          <StartScheduled projectId={id} date={unrecorded} label="Record" about={`${name}, ${formatDay(unrecorded)}`} />
+        </div>
+      )}
     </div>
   );
 }

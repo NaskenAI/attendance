@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { addDays } from "@/lib/dates";
 import { expectNoSidewaysScroll, signInAs } from "../helpers/browser-session";
-import { addEmployeeRow, addProjectRow } from "../helpers/project-data";
-import { createAuthUser, createUserWithRole, sql, uniqueEmail } from "../helpers/supabase";
+import { addEmployeeRow, addProjectRow, createManager } from "../helpers/project-data";
+import { createAuthUser, sql, uniqueEmail } from "../helpers/supabase";
 
 test("connect GitHub, submit a report and see its activity", async ({ page, context, request }) => {
   await sql("delete from public.github_accounts where github_user_id = 4242");
@@ -12,7 +12,7 @@ test("connect GitHub, submit a report and see its activity", async ({ page, cont
   const email = uniqueEmail("coder");
   const employeeId = await addEmployeeRow(projectId, "Coder Example", { email, start: addDays(week, -7) });
   const userId = await createAuthUser(email);
-  const adminId = await createUserWithRole("admin");
+  const adminId = await createManager();
 
   // An admin lists the repositories and sees which can be read.
   await signInAs(context, adminId);

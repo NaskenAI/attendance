@@ -3,8 +3,8 @@ import { expect, test } from "@playwright/test";
 import { addDays, formatWeek } from "@/lib/dates";
 import { periods } from "@/lib/periods";
 import { choose, expectNoSidewaysScroll, signInAs } from "../helpers/browser-session";
-import { addEmployeeRow, addProjectRow } from "../helpers/project-data";
-import { createAuthUser, createUserWithRole, sql, uniqueEmail } from "../helpers/supabase";
+import { addEmployeeRow, addProjectRow, createManager } from "../helpers/project-data";
+import { createAuthUser, sql, uniqueEmail } from "../helpers/supabase";
 
 test("write, submit, reopen and submit a weekly report again", async ({ page, context }) => {
   const [{ monday }] = await sql<{ monday: string }>(
@@ -19,7 +19,7 @@ test("write, submit, reopen and submit a weekly report again", async ({ page, co
   const employee = `=Writer ${Date.now()}`;
   await addEmployeeRow(projectId, employee, { email, start: addDays(monday, -14) });
   const userId = await createAuthUser(email);
-  const adminId = await createUserWithRole("admin");
+  const adminId = await createManager();
 
   await signInAs(context, userId);
   await page.goto("/my/reports");
@@ -137,7 +137,7 @@ test("weekly reports can be set up for a project and turned off", async ({ page,
   const projectId = await addProjectRow(`Report settings ${Date.now()}`);
   const email = uniqueEmail("off");
   await addEmployeeRow(projectId, "No Reports", { email });
-  await signInAs(context, await createUserWithRole("admin"));
+  await signInAs(context, await createManager());
   await page.goto(`/projects/${projectId}/settings`);
   await expect(page.getByLabel("Ask employees for a report")).toBeChecked();
   await expect(page.getByLabel("Due by the end of")).toHaveText("Monday");

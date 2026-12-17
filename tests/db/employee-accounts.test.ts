@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { MyAttendance } from "@/lib/report";
-import { addEmployeeRow, addMeetingRow, addProjectRow, tick, uniqueCode } from "../helpers/project-data";
+import { addEmployeeRow, addMeetingRow, addProjectRow, createManager, tick, uniqueCode } from "../helpers/project-data";
 import {
   apiClient, createAuthUser, createUserWithRole, db, ensureSuperAdmin, roleOf, sql, uniqueEmail,
 } from "../helpers/supabase";
@@ -8,7 +8,7 @@ import {
 let adminId: string;
 let projectId: string;
 beforeAll(async () => {
-  adminId = await createUserWithRole("admin");
+  adminId = await createManager();
   projectId = await addProjectRow("Account test project");
 });
 afterAll(() => db.end());
@@ -236,7 +236,8 @@ describe("a signed-in employee", () => {
       api.rpc("submit_access_request", { p_full_name: "x", p_organisation: "x", p_reason: "x" }),
       api.rpc("submit_employee_request", { p_full_name: "x", p_project_id: projectId }),
     ]);
-    for (const { error } of refused) expect(error?.code).toBe("42501");
+    // There is no such request, so the two about requests say that instead.
+    for (const { error } of refused) expect(["42501", "P0002"]).toContain(error?.code);
   });
 
   it("can change their own name and nothing else", async () => {

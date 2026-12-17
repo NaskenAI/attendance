@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-header";
 import { peopleCrumbs } from "@/lib/addresses";
-import { requireAdmin } from "@/lib/auth";
+import { requireManager } from "@/lib/access";
 import { getProject } from "@/lib/projects";
 import { addEmployee } from "../actions";
 import { EmployeeForm } from "../employee-form";
@@ -9,8 +9,8 @@ import { EmployeeForm } from "../employee-form";
 export const metadata: Metadata = { title: "Add employee" };
 
 export default async function NewEmployeePage({ searchParams }: PageProps<"/employees/new">) {
-  await requireAdmin();
   const item = await getProject((await searchParams).project);
+  await requireManager(item.id);
   return (
     <>
       <PageHeader

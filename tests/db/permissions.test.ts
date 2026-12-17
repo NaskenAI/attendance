@@ -1,0 +1,328 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { addEmployeeRow, addMeetingRow, addProjectRow, addScheduleRow, giveAccess, tick, uniqueCode } from "../helpers/project-data";
+import { apiClient, createAuthUser, createUserWithRole, db, ensureSuperAdmin, roleOf, sql, uniqueEmail } from "../helpers/supabase";
+
+/*
+ * Who can do what in project A, for every table and every function. Anything
+ * new in the database has to be added here, or the last tests fail.
+ */
+const everyone = ["superAdmin", "managerA", "viewerA", "managerB", "employeeA", "pending", "signedOut"] as const;
+type Who = (typeof everyone)[number];
+
+const superOnly: Who[] = ["superAdmin"];
+const managers: Who[] = ["superAdmin", "managerA"];
+const viewers: Who[] = [...managers, "viewerA"];
+const employee: Who[] = ["employeeA"];
+const pending: Who[] = ["pending"];
+/** Their own settings: anyone who can be sent an email. */
+const members: Who[] = [...viewers, "managerB", "employeeA"];
+
+/** SQL with names such as :project for the rows made below. It counts as allowed when it gives a row and `ok`, if there, is true. */
+type Check = [allowed: Who[], statement: string, setup?: string];
+
+const tables: Record<string, Partial<Record<"select" | "insert" | "update" | "delete", Check>>> = {
+  projects: {
+    select: [viewers, "select 1 from projects where id = :project"],
+    insert: [superOnly, "insert into projects (name, timezone) values ('New', 'Asia/Kolkata')"],
+    update: [managers, "update projects set name = 'Changed' where id = :project"],
+  },
+  project_access: { select: [["superAdmin", "managerA"], "select 1 from project_access where profile_id = :managerA"] },
+  project_schedules: {
+    select: [viewers, "select 1 from project_schedules where project_id = :project"],
+    insert: [
+      managers,
+      "insert into project_schedules (project_id, effective_from, weekdays, start_time) values (:project, current_date + 60, '{1}', '10:00')",
+    ],
+    delete: [managers, "delete from project_schedules where project_id = :project and effective_from > current_date + 1"],
+  },
+  employees: {
+    select: [viewers, "select 1 from employees where id = :other"],
+    insert: [managers, "insert into employees (project_id, full_name) values (:project, 'New')"],
+    update: [managers, "update employees set full_name = 'Changed' where id = :other"],
+    delete: [superOnly, "delete from employees where id = :other"],
+  },
+  employee_requests: { select: [[...managers, "pending"], "select 1 from employee_requests where profile_id = :pending"] },
+  meetings: {
+    select: [viewers, "select 1 from meetings where id = :meeting"],
+    insert: [managers, "insert into meetings (project_id, meeting_date, start_time, name) values (:project, '2026-12-03', '09:00', 'New')"],
+    update: [managers, "update meetings set name = 'Changed' where id = :meeting"],
+    delete: [managers, "delete from meetings where id = :meeting"],
+  },
+  attendance: {
+    select: [viewers, "select 1 from attendance where meeting_id = :meeting"],
+    insert: [managers, "insert into attendance (meeting_id, employee_id) values (:meeting, :other)"],
+    delete: [managers, "delete from attendance where meeting_id = :meeting"],
+  },
+  project_files: {
+    select: [[...viewers, "employeeA"], "select 1 from project_files where id = :file"],
+    insert: [
+      [...managers, "employeeA"],
+      "insert into project_files (project_id, title, purpose, kind, url) values (:project, 'x', 'x', 'other', 'https://example.com/x')",
+    ],
+    update: [managers, "update project_files set title = 'Changed' where id = :file"],
+    delete: [managers, "delete from project_files where id = :file"],
+  },
+  project_repositories: {
+    select: [viewers, "select 1 from project_repositories where project_id = :project"],
+    insert: [managers, "insert into project_repositories (project_id, full_name) values (:project, 'example/new')"],
+    delete: [managers, "delete from project_repositories where project_id = :project"],
+  },
+  github_accounts: { select: [[...viewers, "employeeA"], "select 1 from github_accounts where employee_id = :employee"] },
+  weekly_reports: {
+    select: [[...viewers, "employeeA"], "select 1 from weekly_reports where id = :report"],
+  },
+  report_activity: { select: [[...viewers, "employeeA"], "select 1 from report_activity where report_id = :report"] },
+  email_log: { select: [viewers, "select 1 from email_log where project_id = :project"] },
+  email_settings: {
+    select: [members, "select 1 from email_settings where profile_id = auth.uid()"],
+    insert: [members, "insert into email_settings (profile_id) values (auth.uid())", "delete from public.email_settings"],
+    update: [members, "update email_settings set digests = false where profile_id = auth.uid()"],
+  },
+  profiles: { select: [["superAdmin", "pending"], "select 1 from profiles where id = :pending"] },
+  audit_log: { select: [superOnly, "select 1 from audit_log where related_id = :project"] },
+};
+
+const functions: Record<string, Check | Check[]> = {
+  approve_employee_request: [managers, "select approve_employee_request(:pending, 'Joiner', :project)"],
+  attendance_report: [viewers, "select attendance_report(:project) is not null as ok"],
+  claim_request_notification: [pending, "select * from claim_request_notification()"],
+  decide_access: [superOnly, "select decide_access(:pending, 'approve')"],
+  disconnect_github: [[...managers, "employeeA"], "select disconnect_github(:employee)"],
+  employee_sign_in: [viewers, "select employee_sign_in(:other)"],
+  manage_all_projects: [superOnly, "select manage_all_projects(:viewerA)"],
+  mark_everyone_attended: [managers, "select mark_everyone_attended(:meeting)"],
+  meeting_checklist: [viewers, "select meeting_checklist(:meeting) is not null as ok"],
+  my_account: [employee, "select my_account() is not null as ok"],
+  my_attendance: [employee, "select my_attendance('all') is not null as ok"],
+  my_github: [employee, "select my_github() is not null as ok"],
+  my_project: [employee, "select my_project() is not null as ok"],
+  my_register: [employee, "select my_register() is not null as ok"],
+  my_report_weeks: [employee, "select jsonb_array_length(to_jsonb(array(select w from my_report_weeks() w))) > 0 as ok"],
+  project_file_list: [[...viewers, "employeeA"], "select 1 from project_file_list(:project)"],
+  project_meetings: [viewers, "select jsonb_array_length(project_meetings(:project)) > 0 as ok"],
+  project_register: [viewers, "select project_register(:project) is not null as ok"],
+  projects_overview: [viewers, "select jsonb_array_length(projects_overview(false, :project) -> 'projects') > 0 as ok"],
+  projects_to_join: [pending, "select 1 from projects_to_join()"],
+  reject_employee_request: [managers, "select reject_employee_request(:pending)"],
+  reopen_report: [managers, "select reopen_report(:report)"],
+  save_meeting_notes: [managers, "select save_meeting_notes(:meeting, 'x', 0)"],
+  save_my_report: [employee, "select save_my_report(date_trunc('week', now())::date, 'x', '', '', false)"],
+  save_project: [
+    [managers, "select ok from (select save_project('Changed', 'Asia/Kolkata', 75, '{}', p_id => :project) is not null as ok) x"],
+    [superOnly, "select ok from (select save_project('New', 'Asia/Kolkata', 75, '{}') is not null as ok) x"],
+  ],
+  save_scheduled_meeting: [managers, "select save_scheduled_meeting(:project, private.project_today(:project))"],
+  set_attended: [managers, "select set_attended(:meeting, :other, true)"],
+  set_my_name: [employee, "select set_my_name('New name')"],
+  set_project_access: [superOnly, "select set_project_access(:viewerA, :project, 'manage')"],
+  submit_access_request: [pending, "select submit_access_request('x', 'x', 'x')", "delete from public.employee_requests"],
+  submit_employee_request: [pending, "select submit_employee_request('x', :project)", "delete from public.employee_requests"],
+  team_report_author: [employee, "select team_report_author(:otherReport) is not null as ok"],
+  team_reports: [employee, "select 1 from team_reports()"],
+  today_meetings: [viewers, "select today_meetings() @> jsonb_build_array(jsonb_build_object('project_id', :project)) as ok"],
+  weekly_report_grid: [viewers, "select jsonb_array_length(weekly_report_grid(:project) -> 'projects') > 0 as ok"],
+};
+
+const ids: Record<string, string> = {};
+let otherProject: string;
+
+beforeAll(async () => {
+  ids.superAdmin = await ensureSuperAdmin();
+  for (const who of ["managerA", "viewerA", "managerB"]) ids[who] = await createUserWithRole("admin");
+  ids.pending = await createUserWithRole("pending");
+
+  ids.project = await addProjectRow("Project A");
+  otherProject = await addProjectRow("Project B");
+  await giveAccess(ids.managerA, ids.project);
+  await giveAccess(ids.viewerA, ids.project, "view");
+  await giveAccess(ids.managerB, otherProject);
+  await sql("update public.projects set share_reports = true, reports_from = '2026-11-01' where id = $1", [ids.project]);
+  await addScheduleRow(ids.project, "2026-12-01", [1, 2, 3, 4, 5, 6, 7], "09:00");
+  await sql("insert into public.project_schedules (project_id, effective_from, weekdays, start_time) values ($1, current_date + 30, '{1}', '09:00')", [ids.project]);
+
+  const email = uniqueEmail("employee-a");
+  ids.employee = await addEmployeeRow(ids.project, "Employee A", { email });
+  ids.other = await addEmployeeRow(ids.project, "Other A", { code: uniqueCode() });
+  ids.employeeA = await createAuthUser(email);
+  ids.meeting = await addMeetingRow(ids.project, "2026-12-01", { time: "09:00" });
+  await tick(ids.meeting, ids.employee);
+
+  const one = async (statement: string, values: unknown[]) => (await sql<{ id: string }>(`${statement} returning id`, values))[0].id;
+  ids.file = await one(
+    "insert into public.project_files (project_id, title, purpose, kind, url) values ($1, 'File', 'x', 'other', 'https://example.com')",
+    [ids.project],
+  );
+  const addReport = (employeeId: string) =>
+    one(
+      `insert into public.weekly_reports (employee_id, week_start, done, status, submitted_at, due_on, late)
+       values ($1, '2026-11-30', 'Work', 'submitted', now(), '2026-12-07', false)`,
+      [employeeId],
+    );
+  ids.report = await addReport(ids.employee);
+  ids.otherReport = await addReport(ids.other);
+  await sql("insert into public.project_repositories (project_id, full_name) values ($1, 'example/demo')", [ids.project]);
+  await sql("insert into public.github_accounts (employee_id, github_user_id, login) values ($1, $2, 'octo-a')", [ids.employee, Date.now()]);
+  await sql("insert into public.report_activity (report_id, status) values ($1, 'failed')", [ids.report]);
+  await sql("insert into public.email_log (key, kind, project_id, week_start, recipient, profile_id) values ($1, 'digest', $2, '2026-11-30', 'x@example.com', $3)", [
+    `matrix ${ids.project}`, ids.project, ids.managerA,
+  ]);
+  for (const who of members) await sql("insert into public.email_settings (profile_id) values ($1) on conflict do nothing", [ids[who]]);
+  const asked = await apiClient(ids.pending).rpc("submit_employee_request", { p_full_name: "Joiner", p_project_id: ids.project });
+  if (asked.error) throw asked.error;
+  await sql("update public.profiles set request_notified_at = null where id = $1", [ids.pending]);
+});
+afterAll(() => db.end());
+
+/** Runs one statement as the API would for this person, then undoes it. */
+async function isAllowed(who: Who, [, statement, setup]: Check) {
+  const client = await db.connect();
+  const fill = (text: string) => text.replace(/(?<!:):([a-zA-Z]+)\b/g, (_, name: string) => `'${ids[name]}'::uuid`);
+  try {
+    await client.query("begin");
+    if (setup) await client.query(setup);
+    await client.query("set local search_path = public");
+    const claims = who === "signedOut" ? { role: "anon" } : { sub: ids[who], role: "authenticated" };
+    await client.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify(claims)]);
+    await client.query(`set local role ${claims.role}`);
+    const { rowCount, rows } = await client.query(fill(statement));
+    return Boolean(rowCount) && rows[0]?.ok !== false && rows[0]?.ok !== null;
+  } catch (error) {
+    const code = (error as { code: string }).code;
+    // 42501 is "not allowed". The others are the functions' own refusals, for someone or something not there.
+    if (["42501", "P0002", "22023", "23503"].includes(code)) return false;
+    throw error;
+  } finally {
+    await client.query("rollback");
+    client.release();
+  }
+}
+
+const who = async (check: Check) => {
+  const allowed: Who[] = [];
+  for (const person of everyone) if (await isAllowed(person, check)) allowed.push(person);
+  return allowed;
+};
+const sorted = (list: Who[]) => everyone.filter((person) => list.includes(person));
+
+describe("tables in project A", () => {
+  it.each(Object.entries(tables).flatMap(([table, checks]) => Object.entries(checks).map(([action, check]) => ({ table, action, check }))))(
+    "$action $table",
+    async ({ check }) => expect(await who(check)).toEqual(sorted(check[0])),
+  );
+});
+
+describe("functions on project A", () => {
+  const checks = Object.entries(functions).flatMap(([name, list]) =>
+    (Array.isArray(list[0]) && Array.isArray(list[0][0]) ? (list as Check[]) : [list as Check]).map((check) => ({ name, check })),
+  );
+  it.each(checks)("$name", async ({ check }) => expect(await who(check)).toEqual(sorted(check[0])));
+});
+
+describe("the lists above are complete", () => {
+  it("every table, and every way to change one, is listed", async () => {
+    const granted = await sql<{ name: string; action: string }>(
+      `select c.relname as name, action from pg_class c cross join unnest(array['select', 'insert', 'update', 'delete']) as action
+       where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v', 'm', 'p')
+         and case when action = 'delete' then has_table_privilege('authenticated', c.oid, action)
+           else has_any_column_privilege('authenticated', c.oid, action) end
+       order by 1, 2`,
+    );
+    const listed = Object.entries(tables).flatMap(([name, checks]) => Object.keys(checks).map((action) => ({ name, action })));
+    const order = (rows: { name: string; action: string }[]) => rows.map(({ name, action }) => `${name} ${action}`).toSorted();
+    expect(order(granted)).toEqual(order(listed));
+  });
+
+  it("every function a person can call is listed", async () => {
+    const callable = await sql<{ name: string }>(
+      `select proname as name from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('authenticated', oid, 'execute')`,
+    );
+    expect(callable.map(({ name }) => name).toSorted()).toEqual(Object.keys(functions).toSorted());
+  });
+
+  it("only questions about the person, not a project, ask whether someone is an admin at all", async () => {
+    const uses = await sql<{ name: string }>(
+      `select policyname as name from pg_policies where coalesce(qual, '') || coalesce(with_check, '') like '%is_admin()%'
+       union all
+       select proname from pg_proc where pronamespace in ('public'::regnamespace, 'private'::regnamespace) and prosrc like '%is_admin()%'`,
+    );
+    expect(uses.map(({ name }) => name).toSorted()).toEqual([
+      "attendance_report", "people manage their own email settings", "projects_overview", "weekly_report_grid",
+    ]);
+  });
+});
+
+describe("project access", () => {
+  const superAdmin = () => apiClient(ids.superAdmin);
+  const levelsOf = (id: string) => sql("select project_id, level::text from public.project_access where profile_id = $1", [id]);
+
+  it("limits lists across projects to the allowed ones", async () => {
+    const api = apiClient(ids.managerB);
+    const overview = (await api.rpc("projects_overview")).data as { projects: { id: string }[]; employee_requests: number };
+    expect(overview.projects.map(({ id }) => id)).toEqual([otherProject]);
+    expect(overview.employee_requests).toBe(0);
+    const grid = (await apiClient(ids.viewerA).rpc("weekly_report_grid")).data as { projects: { id: string }[] };
+    expect(grid.projects.map(({ id }) => id)).toEqual([ids.project]);
+    const report = (await api.rpc("attendance_report")).data as { projects: unknown[]; employees: unknown[] };
+    expect(report).toMatchObject({ projects: [], employees: [] });
+    expect((await api.from("projects").select("id")).data).toEqual([{ id: otherProject }]);
+  });
+
+  it("is written to the audit log when given, changed and removed", async () => {
+    const admin = await createUserWithRole("admin");
+    for (const p_level of ["view", "view", "manage", undefined] as const) {
+      const { error } = await superAdmin().rpc("set_project_access", { p_profile_id: admin, p_project_id: ids.project, p_level });
+      expect(error).toBeNull();
+    }
+    expect(await sql("select action, actor_id, related_id, before, after from public.audit_log where entity_id = $1 and action like 'access.%' order by id", [admin])).toMatchObject([
+      { action: "access.granted", before: null, after: { level: "view" } },
+      { action: "access.changed", before: { level: "view" }, after: { level: "manage" } },
+      { action: "access.removed", before: { level: "manage" }, after: null },
+    ].map((entry) => ({ ...entry, actor_id: ids.superAdmin, related_id: ids.project })));
+  });
+
+  it("goes when someone stops being an admin, and does not come back by itself", async () => {
+    const admin = await createUserWithRole("admin");
+    await giveAccess(admin, ids.project);
+    await superAdmin().rpc("decide_access", { p_profile_id: admin, p_decision: "revoke" });
+    expect(await levelsOf(admin)).toEqual([]);
+    await superAdmin().rpc("decide_access", { p_profile_id: admin, p_decision: "restore" });
+    expect(await roleOf(admin)).toBe("admin");
+    expect((await apiClient(admin).from("projects").select("id")).data).toEqual([]);
+  });
+
+  it("cannot be given to anyone who is not an admin", async () => {
+    for (const id of [ids.pending, ids.employeeA, ids.superAdmin]) {
+      const { error } = await superAdmin().rpc("set_project_access", { p_profile_id: id, p_project_id: ids.project, p_level: "view" });
+      expect(error?.code).toBe("22023");
+    }
+  });
+
+  it("covers every active project at once, and not archived or later ones", async () => {
+    const admin = await createUserWithRole("admin");
+    const archived = await addProjectRow("Archived");
+    await sql("update public.projects set archived = true where id = $1", [archived]);
+    expect((await superAdmin().rpc("manage_all_projects", { p_profile_id: admin })).error).toBeNull();
+    const later = await addProjectRow("Later");
+    const given = (await levelsOf(admin)).map(({ project_id }) => project_id);
+    expect(given).toContain(ids.project);
+    expect(given).not.toContain(archived);
+    expect(given).not.toContain(later);
+  });
+
+  it("keeps archiving with the super admin, even in a project someone manages", async () => {
+    const archive = (id: string, archived: boolean) => apiClient(id).from("projects").update({ archived }).eq("id", ids.project).select("id");
+    expect((await archive(ids.managerA, true)).error?.code).toBe("42501");
+    expect((await archive(ids.superAdmin, true)).data).toHaveLength(1);
+    expect((await archive(ids.managerA, false)).error?.code).toBe("42501");
+    expect((await archive(ids.superAdmin, false)).data).toHaveLength(1);
+  });
+
+  it("approves people only between projects the admin manages", async () => {
+    const approve = (id: string, projectId: string) =>
+      apiClient(id).rpc("approve_employee_request", { p_profile_id: ids.pending, p_full_name: "Joiner", p_project_id: projectId });
+    // Asked for A: A's manager cannot put them in B, and B's manager cannot take them.
+    expect((await approve(ids.managerA, otherProject)).error?.code).toBe("42501");
+    expect((await approve(ids.managerB, otherProject)).error?.code).toBe("42501");
+    expect((await approve(ids.managerA, ids.project)).error).toBeNull();
+  });
+});

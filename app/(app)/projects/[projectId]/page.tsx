@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SubmitButton } from "@/components/button";
+import { ProjectFiles } from "@/components/project-files";
 import { requireAdmin } from "@/lib/auth";
 import { getProject, getSchedule } from "@/lib/projects";
 import { timeZoneNames } from "@/lib/timezones";
@@ -37,6 +38,10 @@ export default async function EditProjectPage({ params }: PageProps<"/projects/[
           start_time: schedule.start_time?.slice(0, 5) ?? "",
         }}
       />
+      <section className="max-w-3xl space-y-3 border-t border-line pt-5">
+        <h2 className="text-lg font-semibold">Files</h2>
+        <ProjectFiles projectId={item.id} />
+      </section>
       <Repositories projectId={item.id} />
       <section className="max-w-xl space-y-3 border-t border-line pt-5">
         <h2 className="text-lg font-semibold">{item.archived ? "This project is archived" : "Archive this project"}</h2>

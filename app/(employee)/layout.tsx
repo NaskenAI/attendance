@@ -10,6 +10,7 @@ export default async function EmployeeLayout({ children }: { children: React.Rea
         <>
           <NavLink href="/my/attendance">My attendance</NavLink>
           <NavLink href="/my/reports">My reports</NavLink>
+          <NavLink href="/my/files">Files</NavLink>
         </>
       }
     >

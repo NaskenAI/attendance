@@ -16,6 +16,9 @@ export const auditActions = {
   "employee.unlinked": "Unlinked sign-in account",
   "employee_request.approved": "Approved employee request",
   "employee_request.rejected": "Rejected employee request",
+  "file.added": "Added file link",
+  "file.edited": "Edited file link",
+  "file.deleted": "Deleted file link",
   "github.connected": "Connected GitHub account",
   "github.disconnected": "Disconnected GitHub account",
   "repository.added": "Added GitHub repository",
@@ -89,6 +92,13 @@ export function describeChanges(action: string, beforeJson: Json, afterJson: Jso
     return Object.entries(employeeFields)
       .filter(([key]) => before[key] !== after[key])
       .map(([key, label]) => `${label}: ${show(before[key])} → ${show(after[key])}`);
+  }
+  if (action.startsWith("file.")) {
+    if (!before || !after) return [`Link: ${show((after ?? before)?.url)}`];
+    const changes = [["Title", "title"], ["Type", "kind"], ["Link", "url"]]
+      .filter(([, key]) => before[key] !== after[key])
+      .map(([label, key]) => `${label}: ${show(before[key])} → ${show(after[key])}`);
+    return changes.length ? changes : ["Changed what it is for"];
   }
   if (action.startsWith("github.")) {
     const details = after ?? before;

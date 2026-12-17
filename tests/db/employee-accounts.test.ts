@@ -184,7 +184,7 @@ describe("a signed-in employee", () => {
   it("reads only their own record and their own project's name", async () => {
     expect((await asMe().rpc("my_account")).data).toEqual({
       id: me.employeeId, full_name: "Own Name", employee_id: null, email: me.email,
-      start_date: "2026-11-02", project_name: "My project",
+      start_date: "2026-11-02", project_id: expect.any(String), project_name: "My project",
     });
   });
 

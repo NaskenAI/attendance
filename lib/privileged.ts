@@ -2,11 +2,12 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import type { Activity, Summary } from "@/lib/activity";
 import type { Database, Json } from "@/lib/database.types";
+import type { DigestPerson, WaitingEmail } from "@/lib/email-content";
 import { supabaseEnv } from "@/lib/supabase/env";
 
 /**
  * The only file that may use the Supabase secret key, which skips every access
- * rule. It exports a few narrow writes and never the client itself. A test
+ * rule. It exports a few narrow functions and never the client itself. A test
  * checks which files import it.
  */
 function secretClient() {
@@ -70,4 +71,37 @@ export async function connectGitHub(profileId: string, account: { id: number; lo
   if (status === 409) return "taken";
   if (error) throw new Error("Could not connect the account", { cause: error });
   return "connected";
+}
+
+/** Adds the digests and reminders that are due to the email log. Safe to repeat. */
+export async function queueReportEmails() {
+  const { error } = await secretClient().rpc("queue_report_emails");
+  if (error) throw new Error("Could not work out which emails are due", { cause: error });
+}
+
+/** Call only for a report that was just submitted. Returns how many admins asked for an email. */
+export async function queueSubmissionEmails(reportId: string) {
+  const { data, error } = await secretClient().rpc("queue_submission_emails", { p_report_id: reportId });
+  if (error) throw new Error("Could not queue emails", { cause: error });
+  return data;
+}
+
+/** The next email to send, marked as being sent, or null when there is none or today's limit is reached. */
+export async function claimEmail(reportId?: string) {
+  const { data, error } = await secretClient().rpc("claim_email", { p_report_id: reportId });
+  if (error) throw new Error("Could not read the next email", { cause: error });
+  return data as WaitingEmail | null;
+}
+
+export async function getDigestContent(projectId: string, weekStart: string) {
+  const { data, error } = await secretClient().rpc("digest_content", { p_project_id: projectId, p_week_start: weekStart });
+  if (error) throw new Error("Could not load the reports", { cause: error });
+  return data as unknown as DigestPerson[];
+}
+
+type EmailOutcome = Pick<Database["public"]["Tables"]["email_log"]["Update"], "status" | "sent_at" | "resend_id" | "error">;
+
+export async function recordEmail(id: string, outcome: EmailOutcome) {
+  const { error } = await secretClient().from("email_log").update(outcome).eq("id", id);
+  if (error) throw new Error("Could not record an email", { cause: error });
 }

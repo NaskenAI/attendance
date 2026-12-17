@@ -51,6 +51,64 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"email_log": {
+                  Row: {
+                    "attempts": number,"created_at": string,"employee_id": string | null,"error": string | null,"id": string,"key": string,"kind": Database["public"]['Enums']["email_kind"],"profile_id": string | null,"project_id": string,"recipient": string,"report_id": string | null,"resend_id": string | null,"sent_at": string | null,"started_at": string | null,"status": Database["public"]['Enums']["email_status"],"week_start": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"created_at"?: string,"employee_id"?: string | null,"error"?: string | null,"id"?: string,"key": string,"kind": Database["public"]['Enums']["email_kind"],"profile_id"?: string | null,"project_id": string,"recipient": string,"report_id"?: string | null,"resend_id"?: string | null,"sent_at"?: string | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["email_status"],"week_start": string
+                  }
+                  Update: {
+                    "attempts"?: number,"created_at"?: string,"employee_id"?: string | null,"error"?: string | null,"id"?: string,"key"?: string,"kind"?: Database["public"]['Enums']["email_kind"],"profile_id"?: string | null,"project_id"?: string,"recipient"?: string,"report_id"?: string | null,"resend_id"?: string | null,"sent_at"?: string | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["email_status"],"week_start"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "email_log_employee_id_fkey"
+      columns: ["employee_id"]
+isOneToOne: false
+      referencedRelation: "employees"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "email_log_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "email_log_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "email_log_report_id_fkey"
+      columns: ["report_id"]
+isOneToOne: false
+      referencedRelation: "weekly_reports"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"email_settings": {
+                  Row: {
+                    "digests": boolean,"profile_id": string,"submissions": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "digests"?: boolean,"profile_id"?: string,"submissions"?: boolean
+                  }
+                  Update: {
+                    "digests"?: boolean,"profile_id"?: string,"submissions"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "email_settings_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"employee_requests": {
                   Row: {
                     "created_at": string,"email": string,"employee_id": string | null,"full_name": string,"profile_id": string,"project_id": string,"reject_reason": string | null,"status": Database["public"]['Enums']["employee_request_status"]
@@ -243,14 +301,14 @@ isOneToOne: false
                   ]
                 },"projects": {
                   Row: {
-                    "archived": boolean,"created_at": string,"created_by": string | null,"description": string | null,"id": string,"low_attendance_threshold": number,"name": string,"report_due_weekday": number,"reports_from": string,"start_date": string | null,"timezone": string,"weekly_reports": boolean
+                    "archived": boolean,"created_at": string,"created_by": string | null,"description": string | null,"id": string,"last_digest_week": string | null,"low_attendance_threshold": number,"name": string,"remind_day_before": boolean,"report_due_weekday": number,"reports_from": string,"share_reports": boolean,"start_date": string | null,"timezone": string,"weekly_reports": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived"?: boolean,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"low_attendance_threshold"?: number,"name": string,"report_due_weekday"?: number,"reports_from"?: string,"start_date"?: string | null,"timezone": string,"weekly_reports"?: boolean
+                    "archived"?: boolean,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"last_digest_week"?: string | null,"low_attendance_threshold"?: number,"name": string,"remind_day_before"?: boolean,"report_due_weekday"?: number,"reports_from"?: string,"share_reports"?: boolean,"start_date"?: string | null,"timezone": string,"weekly_reports"?: boolean
                   }
                   Update: {
-                    "archived"?: boolean,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"low_attendance_threshold"?: number,"name"?: string,"report_due_weekday"?: number,"reports_from"?: string,"start_date"?: string | null,"timezone"?: string,"weekly_reports"?: boolean
+                    "archived"?: boolean,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"last_digest_week"?: string | null,"low_attendance_threshold"?: number,"name"?: string,"remind_day_before"?: boolean,"report_due_weekday"?: number,"reports_from"?: string,"share_reports"?: boolean,"start_date"?: string | null,"timezone"?: string,"weekly_reports"?: boolean
                   }
                   Relationships: [
                     {
@@ -316,6 +374,9 @@ isOneToOne: false
 "begin_activity":
 { Args: { "p_report_id": string,"p_retry": boolean }; Returns: Json
                            },
+"claim_email":
+{ Args: { "p_now"?: string,"p_report_id"?: string }; Returns: Json
+                           },
 "claim_request_notification":
 { Args: Record<PropertyKey, never>; Returns: {
               "recipient": string,"requester_email": string,"requester_name": string
@@ -326,6 +387,9 @@ isOneToOne: false
                            },
 "decide_access":
 { Args: { "p_decision": Database["public"]['Enums']["access_decision"],"p_profile_id": string }; Returns: Database["public"]['Enums']["user_role"]
+                           },
+"digest_content":
+{ Args: { "p_now"?: string,"p_project_id": string,"p_week_start": string }; Returns: Json
                            },
 "disconnect_github":
 { Args: { "p_employee_id": string }; Returns: undefined
@@ -366,6 +430,12 @@ isOneToOne: false
               "id": string,"name": string
             }[]
                            },
+"queue_report_emails":
+{ Args: { "p_now"?: string }; Returns: number
+                           },
+"queue_submission_emails":
+{ Args: { "p_report_id": string }; Returns: number
+                           },
 "reject_employee_request":
 { Args: { "p_profile_id": string,"p_reason"?: string }; Returns: undefined
                            },
@@ -379,7 +449,7 @@ isOneToOne: false
 { Args: { "p_blockers": string,"p_done": string,"p_next_steps": string,"p_submit"?: boolean,"p_week_start": string }; Returns: string
                            },
 "save_project":
-{ Args: { "p_description"?: string,"p_id"?: string,"p_name": string,"p_report_due_weekday"?: number,"p_start_date"?: string,"p_start_time"?: string,"p_threshold": number,"p_timezone": string,"p_weekdays": (number)[],"p_weekly_reports"?: boolean }; Returns: string
+{ Args: { "p_description"?: string,"p_id"?: string,"p_name": string,"p_remind_day_before"?: boolean,"p_report_due_weekday"?: number,"p_share_reports"?: boolean,"p_start_date"?: string,"p_start_time"?: string,"p_threshold": number,"p_timezone": string,"p_weekdays": (number)[],"p_weekly_reports"?: boolean }; Returns: string
                            },
 "save_scheduled_meeting":
 { Args: { "p_cancel_reason"?: string,"p_date": string,"p_project_id": string }; Returns: string
@@ -396,6 +466,14 @@ isOneToOne: false
 "submit_employee_request":
 { Args: { "p_employee_id"?: string,"p_full_name": string,"p_project_id": string }; Returns: undefined
                            },
+"team_report_author":
+{ Args: { "p_report_id": string }; Returns: string
+                           },
+"team_reports":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "full_name": string,"late": boolean,"report_id": string,"submitted_at": string,"week_start": string
+            }[]
+                           },
 "today_meetings":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -404,7 +482,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "access_decision": "approve"|"reject"|"revoke"|"restore","activity_status": "collecting"|"collected"|"failed","employee_request_status": "open"|"rejected","employee_status": "active"|"archived","file_kind": "spec"|"design"|"meeting_notes"|"data"|"contract"|"other","meeting_status": "held"|"cancelled","report_status": "draft"|"submitted"|"reopened","user_role": "super_admin"|"admin"|"pending"|"rejected"|"revoked"|"employee"
+            "access_decision": "approve"|"reject"|"revoke"|"restore","activity_status": "collecting"|"collected"|"failed","email_kind": "digest"|"reminder"|"submission","email_status": "queued"|"sending"|"sent"|"failed"|"skipped","employee_request_status": "open"|"rejected","employee_status": "active"|"archived","file_kind": "spec"|"design"|"meeting_notes"|"data"|"contract"|"other","meeting_status": "held"|"cancelled","report_status": "draft"|"submitted"|"reopened","user_role": "super_admin"|"admin"|"pending"|"rejected"|"revoked"|"employee"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -520,7 +598,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "access_decision": ["approve", "reject", "revoke", "restore"],"activity_status": ["collecting", "collected", "failed"],"employee_request_status": ["open", "rejected"],"employee_status": ["active", "archived"],"file_kind": ["spec", "design", "meeting_notes", "data", "contract", "other"],"meeting_status": ["held", "cancelled"],"report_status": ["draft", "submitted", "reopened"],"user_role": ["super_admin", "admin", "pending", "rejected", "revoked", "employee"]
+            "access_decision": ["approve", "reject", "revoke", "restore"],"activity_status": ["collecting", "collected", "failed"],"email_kind": ["digest", "reminder", "submission"],"email_status": ["queued", "sending", "sent", "failed", "skipped"],"employee_request_status": ["open", "rejected"],"employee_status": ["active", "archived"],"file_kind": ["spec", "design", "meeting_notes", "data", "contract", "other"],"meeting_status": ["held", "cancelled"],"report_status": ["draft", "submitted", "reopened"],"user_role": ["super_admin", "admin", "pending", "rejected", "revoked", "employee"]
           }
         }
 } as const

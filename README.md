@@ -81,6 +81,23 @@ When an employee submits a report, the app can save what they did on GitHub that
 - **Only the server can write this record.** Employees and admins can read it, but not change it, even through the Supabase API. The server uses the Supabase secret key for this in one file, `lib/privileged.ts`, and a test checks which files use it.
 - With an Anthropic API key, a short AI summary appears above the list. Each point links to the commits or pull requests it came from, and a point citing anything else is dropped.
 
+### Emails about reports
+
+These need [email to be set up](#email-optional).
+
+- **Weekly digest:** one email per project and week, after the reports are due. It lists who submitted on time, late or not at all, followed by each submitted report. Admins get it with the GitHub summary.
+- **Share reports with the team**, under **Projects > Edit**, is off by default. When it is on, employees in the project can read each other's submitted reports, including earlier ones, and get the digest without the GitHub summary. Drafts, reopened reports and GitHub activity stay private.
+- **Remind employees the day before the due date** is also off by default. It emails anyone who has not submitted. Only an admin can turn it off, for the whole project.
+- Everyone can turn off the digest under **Email settings**. Admins can also ask for an email each time someone submits.
+
+How sending works:
+
+- One job runs each day between 3:30 and 4:30 UTC, about 9:00 to 10:00 in India. Vercel's Hobby plan allows no more than one run a day and does not promise the minute. The job works out from each project's timezone what is due, so a digest arrives on the first run after the due day ends there.
+- If runs are missed, the next one sends only the newest digest.
+- At most 90 report emails leave in a day, because Resend's free plan allows 100. The rest wait for the next day, up to a week.
+- No email is sent twice. If Resend refuses one, it is tried again on later days, five times in all. If no answer comes, it may have arrived, so it is not sent again. Admins see both kinds under **Email settings**.
+- The log has who was emailed and when, not what the email said. It is kept for a year.
+
 ## Project files
 
 Each project has a list of links to its files, such as a spec in Google Drive. The app keeps only the link and never opens it.
@@ -183,7 +200,7 @@ In the [Google Cloud console](https://console.cloud.google.com), create a projec
    | `PRODUCTION_SUPABASE_PROJECT_REF` | `<production-ref>` | `<production-ref>` (the same) |
    | `PRIVACY_CONTACT_EMAIL` (optional) | a public contact address | the same |
 
-   The publishable key is in Supabase under **Project Settings > API Keys**. A secret key is needed only for [GitHub activity](#github-activity-optional).
+   The publishable key is in Supabase under **Project Settings > API Keys**. A secret key is needed only for [GitHub activity](#github-activity-optional) and [weekly report emails](#email-optional).
    If you connected Supabase through Vercel's integration, it also adds secret keys and `POSTGRES_*` variables. Delete them: the app uses only the variables named in this README.
 4. On the **Environment Variables** page, tick **Enable access to System Environment Variables**. Builds stop without it, because the app could not tell a preview from production.
 5. **Opt out of AI model training** in your Vercel team settings before adding real employees. On Hobby, [Vercel's terms](https://vercel.com/legal/terms) allow it to train AI models on your content, and to share it with others for that, unless you opt out.
@@ -215,21 +232,29 @@ Keep the preview pattern out of the production project.
 
 1. Create the preview Supabase project and follow steps 1, 2 and 4 for it.
 2. In Vercel, add the **Preview** variables from step 3. They must point at the preview project. The build stops if they point at production.
-3. Delete `vercel.json` and merge that change. Branches created after that get a preview for each push.
+3. Delete the `git` part of `vercel.json`, but keep `crons`, and merge that change. Branches created after that get a preview for each push.
 
-### Email about access requests (optional)
+### Email (optional)
 
-Without this, new requests appear only under **Admins**. To get one email for each new person:
+Without this, no emails are sent, admin pages say that email isn't set up, and everything else works. New access requests then appear only under **Admins**.
 
-1. Create a [Resend](https://resend.com) account, verify a domain you own, and create an API key with sending access only.
-2. In Vercel, add these for **Production** only, then redeploy:
+1. Create a [Resend](https://resend.com) account. Under **Domains**, add a domain you own. Resend recommends a subdomain, such as `mail.example.com`. Add the DNS records it shows at your domain's provider, and wait until it is verified.
+2. Leave open and click tracking **off** for the domain. That is the default.
+3. Create an API key with sending access only, limited to that domain.
+4. Create a Supabase secret key as in step 4 of [GitHub activity](#github-activity-optional), unless you already have one. Access request emails work without it; weekly report emails do not.
+5. Make a long random secret for the daily job, for example with `openssl rand -hex 32`.
+6. In Vercel, add these for **Production** only, mark all except the sender as sensitive, then redeploy:
 
    | Name | Value |
    | --- | --- |
-   | `RESEND_API_KEY` | the key, marked as sensitive |
-   | `ACCESS_REQUEST_EMAIL_FROM` | a sender on that domain, such as `Attendance <attendance@example.com>` |
+   | `RESEND_API_KEY` | the key from step 3 |
+   | `EMAIL_FROM` | a sender on that domain, such as `Attendance <attendance@mail.example.com>` |
+   | `SUPABASE_SECRET_KEY` | the key from step 4 |
+   | `CRON_SECRET` | the secret from step 5 |
 
-The email goes to the super admin and contains the person's name and address. The privacy page mentions it once it is on.
+7. After the deployment, open the project's cron jobs in Vercel's settings. `/api/cron/emails` should be listed. Running it by hand is safe.
+
+If you set this up before `EMAIL_FROM` existed, `ACCESS_REQUEST_EMAIL_FROM` still works. Add `EMAIL_FROM`, then delete the old one.
 
 ### GitHub activity (optional)
 
@@ -251,7 +276,7 @@ Without this, project and report pages say that GitHub isn't connected, and ever
 
 2. On the app's page, note the **App ID** and **Client ID**. Generate a **client secret** and a **private key**. The key downloads as a `.pem` file.
 3. **Install it.** Choose **Install App** in the app's menu, then NaskenAI, then **Only select repositories**, and pick the ones your projects use. The number at the end of the address of the page you land on (`.../settings/installations/<number>`) is the installation ID.
-4. **Create a Supabase secret key** in the production project under **Project Settings > API Keys**, in the section for secret keys. Use it for this app only, so that you can delete it without affecting anything else.
+4. **Create a Supabase secret key** in the production project under **Project Settings > API Keys**, in the section for secret keys. Use it for this app only, so that you can delete it without affecting anything else. Weekly report emails use the same key.
 5. In Vercel, add these for **Production** only, mark everything except the IDs and model as sensitive, then redeploy:
 
    | Name | Value |

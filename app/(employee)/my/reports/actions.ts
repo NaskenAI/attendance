@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireEmployee } from "@/lib/auth";
 import { startCollecting } from "@/lib/collect-activity";
+import { announceSubmission } from "@/lib/report-emails";
 import { createClient } from "@/lib/supabase/server";
 import { MAX_REPORT_TEXT, type ReportText } from "@/lib/weekly-reports";
 
@@ -32,8 +33,8 @@ export async function saveReport(week: string, report: ReportText, submit: boole
   });
   if (status === 409) return { error: "This report was already submitted, perhaps in another tab. Reload the page." };
   if (error) return { error: "Not saved. Check your connection and try again." };
-  // The report is safe by now. Whatever happens with GitHub does not change that.
-  if (submit) await startCollecting(reportId);
+  // The report is safe by now. Whatever happens with GitHub or email does not change that.
+  if (submit) await Promise.all([startCollecting(reportId), announceSubmission(reportId)]);
   // Also for drafts: going back in the browser must not bring up an older copy.
   revalidatePath("/my/reports", "layout");
   return {};

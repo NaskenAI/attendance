@@ -12,6 +12,7 @@ export type MyAccount = {
   start_date: string;
   project_id: string;
   project_name: string;
+  share_reports: boolean;
 };
 
 /** The signed-in employee's own record. The database picks the person, never the caller. */

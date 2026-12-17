@@ -2,7 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseEnv } from "./env";
 
-const publicPaths = ["/sign-in", "/privacy", "/auth"];
+// The daily job has no session. It checks its own secret.
+const publicPaths = ["/sign-in", "/privacy", "/auth", "/api/cron"];
 
 /**
  * Refreshes the session cookie and sends signed-out visitors to sign-in.

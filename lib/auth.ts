@@ -57,6 +57,12 @@ export async function requireEmployee() {
   return viewer.profile;
 }
 
+/** For pages that admins and employees share. */
+export async function requireMember() {
+  const viewer = await getViewer();
+  return viewer?.profile?.role === "employee" ? viewer.profile : requireAdmin();
+}
+
 export async function requireSuperAdmin() {
   const profile = await requireAdmin();
   if (profile.role !== "super_admin") redirect("/");

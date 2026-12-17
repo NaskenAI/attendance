@@ -4,6 +4,7 @@ import { SubmitButton } from "@/components/button";
 import { ProjectFiles } from "@/components/project-files";
 import { requireAdmin } from "@/lib/auth";
 import { getProject, getSchedule } from "@/lib/projects";
+import { isReportEmailReady } from "@/lib/report-emails";
 import { timeZoneNames } from "@/lib/timezones";
 import { setProjectArchived } from "../actions";
 import { ProjectForm } from "../project-form";
@@ -26,6 +27,7 @@ export default async function EditProjectPage({ params }: PageProps<"/projects/[
       <ProjectForm
         projectId={item.id}
         timeZones={timeZoneNames()}
+        emailReady={isReportEmailReady()}
         initial={{
           name: item.name,
           description: item.description ?? "",
@@ -35,6 +37,8 @@ export default async function EditProjectPage({ params }: PageProps<"/projects/[
           weekdays: schedule.weekdays.join(","),
           weekly_reports: item.weekly_reports ? "on" : "",
           report_due_weekday: String(item.report_due_weekday),
+          share_reports: item.share_reports ? "on" : "",
+          remind_day_before: item.remind_day_before ? "on" : "",
           start_time: schedule.start_time?.slice(0, 5) ?? "",
         }}
       />

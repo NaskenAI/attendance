@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { generateKeyPairSync } from "node:crypto";
 import { defineConfig, devices } from "@playwright/test";
+import { WEBHOOK_SECRET } from "./tests/helpers/webhooks";
 
 const port = 3100;
 const servicesPort = 3199;
@@ -16,8 +17,12 @@ function testSettings(): Record<string, string> {
   return {
     SUPABASE_SECRET_KEY: JSON.parse(status).SECRET_KEY,
     CRON_SECRET: "test-cron-secret",
-    // Left out on purpose: nothing may be emailed from a test.
-    RESEND_API_KEY: "",
+    // Team emails go to the stand-in. Without a sender, the app's own emails are off.
+    RESEND_API_KEY: "test-key",
+    RESEND_TEST_URL: `http://localhost:${servicesPort}`,
+    RESEND_WEBHOOK_SECRET: WEBHOOK_SECRET,
+    EMAIL_FROM: "",
+    ACCESS_REQUEST_EMAIL_FROM: "",
     GITHUB_TEST_URL: `http://localhost:${servicesPort}`,
     GITHUB_APP_ID: "1",
     GITHUB_APP_INSTALLATION_ID: "1",

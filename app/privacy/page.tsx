@@ -112,6 +112,14 @@ export default function PrivacyPage() {
         The app keeps a list of report emails for a year: the kind, project, week, address, time and whether it was sent,
         but not what it said. Admins can see it. Everyone can turn off the weekly email under Email settings.
       </p>
+      <p>
+        Admins can email a project&apos;s team from the site. Those emails, and the replies to them, are recorded: who
+        wrote to whom, when, the subject, the names of attachments and whether it was delivered. An admin can also copy
+        the site on an email they write in Gmail, to record it in the same way. A reply is forwarded in full to the admin
+        who started the conversation, or to the super admin if that person has left the project. Message text and
+        attachments aren&apos;t kept on the site. Resend keeps its own copy for up to 30 days. Only admins who manage the
+        project see the record, which is kept as long as the project.
+      </p>
 
       <h2>AI summaries of GitHub activity</h2>
       <p>
@@ -130,8 +138,8 @@ export default function PrivacyPage() {
         time. That stops new activity being collected, and what is already saved with a report stays.
       </p>
       <p>
-        Archived employees stay in past reports. When an employee is permanently deleted, their details, attendance and
-        weekly reports are removed, and their personal details are taken out of the activity log. If discussion notes
+        Archived employees stay in past reports. When an employee is permanently deleted, their details, attendance,
+        weekly reports and email records are removed, and their personal details are taken out of the activity log. If discussion notes
         mention them, an admin has to edit those notes. Their sign-in account, with their name and email from Google,
         stays until they ask for it to be removed.
       </p>

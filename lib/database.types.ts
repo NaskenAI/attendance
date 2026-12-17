@@ -51,6 +51,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"email_conversations": {
+                  Row: {
+                    "created_at": string,"id": string,"last_activity_at": string,"project_id": string,"started_by": string | null,"subject": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"last_activity_at"?: string,"project_id": string,"started_by"?: string | null,"subject": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"last_activity_at"?: string,"project_id"?: string,"started_by"?: string | null,"subject"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "email_conversations_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "email_conversations_started_by_fkey"
+      columns: ["started_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"email_log": {
                   Row: {
                     "attempts": number,"created_at": string,"employee_id": string | null,"error": string | null,"id": string,"key": string,"kind": Database["public"]['Enums']["email_kind"],"profile_id": string | null,"project_id": string,"recipient": string,"report_id": string | null,"resend_id": string | null,"sent_at": string | null,"started_at": string | null,"status": Database["public"]['Enums']["email_status"],"week_start": string
@@ -89,6 +115,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"email_recipients": {
+                  Row: {
+                    "address": string,"email_id": string,"employee_id": string | null,"id": string,"resend_id": string | null,"status": string,"token": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address": string,"email_id": string,"employee_id"?: string | null,"id"?: string,"resend_id"?: string | null,"status"?: string,"token"?: string | null
+                  }
+                  Update: {
+                    "address"?: string,"email_id"?: string,"employee_id"?: string | null,"id"?: string,"resend_id"?: string | null,"status"?: string,"token"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "email_recipients_email_id_fkey"
+      columns: ["email_id"]
+isOneToOne: false
+      referencedRelation: "emails"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "email_recipients_employee_id_fkey"
+      columns: ["employee_id"]
+isOneToOne: false
+      referencedRelation: "employees"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"email_settings": {
                   Row: {
                     "digests": boolean,"profile_id": string,"submissions": boolean
@@ -106,6 +158,32 @@ isOneToOne: false
       columns: ["profile_id"]
 isOneToOne: true
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"emails": {
+                  Row: {
+                    "attachment_names": (string)[],"conversation_id": string,"direction": string,"employee_id": string | null,"from_address": string,"happened_at": string,"id": string,"message_ids": (string)[],"received_id": string | null,"subject": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attachment_names"?: (string)[],"conversation_id": string,"direction": string,"employee_id"?: string | null,"from_address": string,"happened_at"?: string,"id"?: string,"message_ids"?: (string)[],"received_id"?: string | null,"subject": string
+                  }
+                  Update: {
+                    "attachment_names"?: (string)[],"conversation_id"?: string,"direction"?: string,"employee_id"?: string | null,"from_address"?: string,"happened_at"?: string,"id"?: string,"message_ids"?: (string)[],"received_id"?: string | null,"subject"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "emails_conversation_id_fkey"
+      columns: ["conversation_id"]
+isOneToOne: false
+      referencedRelation: "email_conversations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "emails_employee_id_fkey"
+      columns: ["employee_id"]
+isOneToOne: false
+      referencedRelation: "employees"
       referencedColumns: ["id"]
     }
                   ]
@@ -406,6 +484,9 @@ isOneToOne: false
 "begin_activity":
 { Args: { "p_report_id": string,"p_retry": boolean }; Returns: Json
                            },
+"begin_team_email":
+{ Args: { "p_employee_ids": (string)[],"p_project_id": string,"p_sender_id": string,"p_subject": string }; Returns: Json
+                           },
 "claim_email":
 { Args: { "p_now"?: string,"p_report_id"?: string }; Returns: Json
                            },
@@ -426,8 +507,17 @@ isOneToOne: false
 "disconnect_github":
 { Args: { "p_employee_id": string }; Returns: undefined
                            },
+"email_list":
+{ Args: { "p_conversation_id"?: string,"p_employee_id"?: string }; Returns: Json
+                           },
+"emails_left_today":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "employee_sign_in":
 { Args: { "p_employee_id": string }; Returns: string
+                           },
+"log_sent_email":
+{ Args: { "p_answers": (string)[],"p_attachment_names": (string)[],"p_from": string,"p_message_id": string,"p_received_id": string,"p_subject": string,"p_to": (string)[] }; Returns: number
                            },
 "manage_all_projects":
 { Args: { "p_profile_id": string }; Returns: undefined
@@ -458,6 +548,9 @@ isOneToOne: false
               "due_on": string,"late": boolean,"report_id": string,"status": string,"week_start": string
             }[]
                            },
+"project_conversations":
+{ Args: { "p_project_id": string }; Returns: Json
+                           },
 "project_file_list":
 { Args: { "p_project_id"?: string }; Returns: {
               "added_by_name": string,"can_edit": boolean,"created_at": string,"id": string,"kind": Database["public"]['Enums']["file_kind"],"purpose": string,"title": string,"url": string
@@ -482,6 +575,12 @@ isOneToOne: false
                            },
 "queue_submission_emails":
 { Args: { "p_report_id": string }; Returns: number
+                           },
+"receive_reply":
+{ Args: { "p_attachment_names": (string)[],"p_from": string,"p_message_id": string,"p_received_id": string,"p_subject": string,"p_token": string }; Returns: Json
+                           },
+"record_delivery":
+{ Args: { "p_message_id"?: string,"p_recipient_id": string,"p_resend_id"?: string,"p_status": string }; Returns: undefined
                            },
 "reject_employee_request":
 { Args: { "p_profile_id": string,"p_reason"?: string }; Returns: undefined

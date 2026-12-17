@@ -10,8 +10,11 @@ const tabs = {
   "/reports": "Reports",
   "/weekly-reports": "Weekly reports",
   "/files": "Files",
+  "/email": "Email",
   "/settings": "Settings",
 };
+/** Pages that only people who can change the project may open. */
+const forManagers = ["/email", "/settings"];
 
 /** A layout is not rendered again when its page changes, so the current tab is worked out here. */
 export function ProjectTabs({ projectId, canManage }: { projectId: string; canManage: boolean }) {
@@ -20,10 +23,10 @@ export function ProjectTabs({ projectId, canManage }: { projectId: string; canMa
   return (
     <Tabs
       label="Project pages"
-      tabs={Object.entries(tabs).filter(([path]) => canManage || path !== "/settings").map(([path, label]) => ({
+      tabs={Object.entries(tabs).filter(([path]) => canManage || !forManagers.includes(path)).map(([path, label]) => ({
         href: home + path,
         label,
-        current: pathname === home + path,
+        current: pathname === home + path || (path !== "" && pathname.startsWith(`${home}${path}/`)),
       }))}
     />
   );

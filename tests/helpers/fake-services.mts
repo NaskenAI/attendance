@@ -1,4 +1,4 @@
-// Stands in for GitHub and Anthropic in the browser tests. Everything is made up.
+// Stands in for GitHub, Anthropic and Resend in the browser tests. Everything is made up.
 import { createServer } from "node:http";
 
 const PERSON = { id: 4242, node_id: "U_4242", login: "octo-example" };
@@ -28,7 +28,8 @@ const repository = {
 };
 
 createServer(async (request, response) => {
-  request.resume(); // What was sent does not matter here.
+  const chunks: Buffer[] = [];
+  for await (const chunk of request) chunks.push(chunk);
   const url = new URL(request.url ?? "/", "http://localhost");
   const send = (status: number, value?: unknown) => {
     response.writeHead(status, { "Content-Type": "application/json" });
@@ -74,5 +75,11 @@ createServer(async (request, response) => {
       stop_sequence: null, content: [{ type: "text", text }], usage: { input_tokens: 1, output_tokens: 1 },
     });
   }
+  if (path === "/emails/batch") {
+    const emails = JSON.parse(Buffer.concat(chunks).toString()) as unknown[];
+    return send(200, { data: emails.map((_, index) => ({ id: `sent-${index}` })) });
+  }
+  if (path.startsWith("/emails/receiving/")) return send(200, { from: "someone@example.com", text: "A reply" });
+  if (path === "/emails") return send(200, { id: "sent" });
   send(404, {});
 }).listen(Number(process.argv[2]), "localhost");

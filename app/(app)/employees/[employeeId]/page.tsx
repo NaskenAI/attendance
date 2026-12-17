@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { ButtonLink } from "@/components/button-link";
+import { EmailRows } from "@/components/email-rows";
 import { PageHeader } from "@/components/page-header";
 import { peopleCrumbs } from "@/lib/addresses";
 import { canManage } from "@/lib/access";
 import { requireAdmin } from "@/lib/auth";
+import { listPersonEmails } from "@/lib/email-data";
 import { createClient } from "@/lib/supabase/server";
 import { updateEmployee } from "../actions";
 import { EmployeeForm } from "../employee-form";
@@ -33,7 +35,7 @@ export default async function EmployeePage({ params }: PageProps<"/employees/[em
     supabase
       .from("employees")
       .select(
-        "id, full_name, employee_id, email, start_date, phone, notes, status, github:github_accounts(login), project:projects!inner(id, name), attendance(count)",
+        "id, full_name, employee_id, email, start_date, phone, notes, status, github:github_accounts(login), project:projects!inner(id, name, timezone), attendance(count)",
       )
       .eq("id", id.data)
       .maybeSingle(),
@@ -64,6 +66,7 @@ export default async function EmployeePage({ params }: PageProps<"/employees/[em
     );
   }
 
+  const emails = await listPersonEmails(employee.id);
   return (
     <>
       {header}
@@ -87,6 +90,19 @@ export default async function EmployeePage({ params }: PageProps<"/employees/[em
             : "Not connected. Only the employee can connect it, on their own page."}
         </p>
         {employee.github && <DisconnectGitHub employeeId={employee.id} />}
+      </section>
+      <section className="space-y-3 border-t pt-6">
+        <h2 className="text-base font-medium">Emails</h2>
+        {emails.length === 0 ? (
+          <p className="text-muted-foreground">No emails with {employee.full_name} are recorded.</p>
+        ) : (
+          <EmailRows
+            caption={`Emails with ${employee.full_name}`}
+            emails={emails}
+            timeZone={employee.project.timezone}
+            conversations={`/projects/${employee.project.id}/email`}
+          />
+        )}
       </section>
       <section className="max-w-xl space-y-3 border-t pt-6">
         <h2 className="text-base font-medium">{archived ? "Restore employee" : "Archive employee"}</h2>

@@ -10,6 +10,7 @@ const tabs = {
   "/reports": "Reports",
   "/weekly-reports": "Weekly reports",
   "/reviews": "Reviews",
+  "/work": "Work",
   "/files": "Files",
   "/email": "Email",
   "/settings": "Settings",

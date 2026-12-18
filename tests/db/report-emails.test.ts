@@ -372,7 +372,7 @@ describe("the daily job", () => {
     vi.stubEnv("CRON_SECRET", "a-long-test-secret");
     const response = await call("Bearer a-long-test-secret");
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ sent: 1, failed: 0, held: 0, reviews: { synced: 0, failed: 0 }, leavers: { finished: expect.any(Number), erased: 0 } });
+    expect(await response.json()).toEqual({ sent: 1, failed: 0, held: 0, reviews: { synced: 0, failed: 0 }, leavers: { finished: expect.any(Number), erased: 0 }, escalated: { items: expect.any(Number), emails: expect.any(Number) } });
   });
 
   it("does nothing until email is set up, and accepts the older sender name", async () => {
@@ -381,7 +381,7 @@ describe("the daily job", () => {
     expect(await (await call("Bearer a-long-test-secret")).json()).toMatchObject({ status: "Email isn't set up" });
     expect(await log()).toEqual([]);
     vi.stubEnv("ACCESS_REQUEST_EMAIL_FROM", "Old <old@example.com>");
-    expect(await (await call("Bearer a-long-test-secret")).json()).toEqual({ sent: 1, failed: 0, held: 0, reviews: { synced: 0, failed: 0 }, leavers: { finished: expect.any(Number), erased: 0 } });
+    expect(await (await call("Bearer a-long-test-secret")).json()).toEqual({ sent: 1, failed: 0, held: 0, reviews: { synced: 0, failed: 0 }, leavers: { finished: expect.any(Number), erased: 0 }, escalated: { items: expect.any(Number), emails: expect.any(Number) } });
     vi.stubEnv("ACCESS_REQUEST_EMAIL_FROM", "");
   });
 });

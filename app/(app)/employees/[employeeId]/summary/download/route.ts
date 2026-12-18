@@ -14,7 +14,8 @@ export async function GET(_request: Request, { params }: RouteContext<"/employee
   const { data, error } = await (await createClient()).rpc("leaver_summary", { p_employee_id: id.data });
   if (error) throw new Error("Could not load the summary", { cause: error });
   if (!data) notFound();
-  const summary = data as unknown as LeaverSummary;
+  const { data: work } = await (await createClient()).rpc("leaver_work", { p_employee_id: id.data });
+  const summary = { ...(data as unknown as LeaverSummary), work: (work ?? undefined) as LeaverSummary["work"] };
   const folder = summary.person.name.replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "leaver";
   const encoder = new TextEncoder();
   const zip = makeZip(summaryTables(summary).map(({ name, table }) => ({ name: `${folder}/${name}.csv`, data: encoder.encode(toCsv(table)) })));

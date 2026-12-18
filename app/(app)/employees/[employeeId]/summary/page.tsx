@@ -22,7 +22,8 @@ export default async function LeaverSummaryPage({ params }: PageProps<"/employee
   const { data, error } = await (await createClient()).rpc("leaver_summary", { p_employee_id: id.data });
   if (error) throw new Error("Could not load the summary", { cause: error });
   if (!data) notFound();
-  const summary = data as unknown as LeaverSummary;
+  const { data: work } = await (await createClient()).rpc("leaver_work", { p_employee_id: id.data });
+  const summary = { ...(data as unknown as LeaverSummary), work: (work ?? undefined) as LeaverSummary["work"] };
   const { person } = summary;
 
   return (

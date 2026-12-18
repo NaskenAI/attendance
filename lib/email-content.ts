@@ -164,6 +164,23 @@ export function githubReminderEmail(projectName: string, { appUrl }: Options) {
   );
 }
 
+/** One a day for each manager or owner, listing the work items newly overdue in their projects. */
+export function escalationEmail(items: { id: string; project: string; title: string; assignee: string; due_on: string; days_overdue: number }[], { appUrl }: Options) {
+  const count = items.length;
+  return compose(
+    count === 1 ? "1 work item is overdue" : `${count} work items are overdue`,
+    [
+      { text: "These were not done or declined by their due date, so they are escalated to you." },
+      {
+        label: "Overdue",
+        list: items.map((item) => `${oneLine(item.project)}: ${oneLine(item.title)}, with ${oneLine(item.assignee)}, due ${formatDay(item.due_on)}`),
+      },
+      { link: "Open My work", url: `${appUrl}/work` },
+    ],
+    { text: "You get this because you manage these projects." },
+  );
+}
+
 export function submissionEmail(email: WaitingEmail, { appUrl }: Options) {
   const author = oneLine(email.author ?? "Someone");
   const project = oneLine(email.project_name);

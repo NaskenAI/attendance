@@ -55,7 +55,7 @@ const summary: LeaverSummary = {
 describe("the leaver summary", () => {
   it("has a table for each part, with totals for hours", () => {
     const tables = summaryTables(summary);
-    expect(tables.map(({ name }) => name)).toEqual(["person", "projects", "roles", "hours", "weekly-reports", "pull-requests", "review-requests", "emails", "files"]);
+    expect(tables.map(({ name }) => name)).toEqual(["person", "projects", "roles", "hours", "weekly-reports", "pull-requests", "review-requests", "emails", "open-work-items", "blockers-raised", "files"]);
     expect(tables.find(({ name }) => name === "projects")?.table.rows).toEqual([["Maps", "2026-01-05", "2026-11-30", 40, 36, 90]]);
     expect(tables.find(({ name }) => name === "hours")?.table.footer).toEqual([["Total", null, 123.75]]);
     expect(tables.find(({ name }) => name === "roles")?.table.rows).toEqual([["2026-03-01", "Access given: View", "Maps"]]);
@@ -64,7 +64,7 @@ describe("the leaver summary", () => {
   it("goes into a zip that unzip tools read, one CSV file for each part", () => {
     const files = summaryTables(summary).map(({ name, table }) => ({ name: `Asha Example/${name}.csv`, data: new TextEncoder().encode(toCsv(table)) }));
     const contents = unzip(makeZip(files, new Date("2026-12-18T10:00:00Z")));
-    expect(Object.keys(contents)).toHaveLength(9);
+    expect(Object.keys(contents)).toHaveLength(11);
     expect(contents["Asha Example/projects.csv"]).toContain("Maps,2026-01-05,2026-11-30,40,36,90");
     // A spreadsheet must not run what someone wrote as a formula.
     expect(contents["Asha Example/emails.csv"]).toContain("'=SUM(A1)");

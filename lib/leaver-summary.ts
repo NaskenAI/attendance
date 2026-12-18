@@ -42,6 +42,11 @@ export type LeaverSummary = {
   review_requests: { asked: boolean; asked_to_review: boolean; requested_at: string; cancelled_at: string | null; repo: string; number: number }[];
   emails: { direction: "from them" | "to them"; at: string; subject: string; project: string | null }[];
   files: { project: string; title: string; added_at: string }[];
+  /** From leaver_work: their open items, assigned to them or created by them, and the blockers they raised. */
+  work?: {
+    items: { project: string; title: string; role: string; creator: string; assignee: string; due_on: string; state: string; overdue: boolean }[];
+    blockers: { project: string; what: string; created_at: string; resolved_at: string | null; taker: string | null }[];
+  };
 };
 
 const day = (moment: string | null) => moment?.slice(0, 10) ?? null;
@@ -146,6 +151,22 @@ export function summaryTables(summary: LeaverSummary): { name: string; title: st
       table: {
         columns: ["Date", "Direction", "Subject", "Project"],
         rows: summary.emails.map(({ at, direction, subject, project }) => [day(at), direction === "from them" ? "From them" : "To them", subject, project]),
+      },
+    },
+    {
+      name: "open-work-items",
+      title: "Open work items",
+      table: {
+        columns: ["Project", "Work item", "Theirs because", "Asked by", "Assigned to", "Due", "Overdue"],
+        rows: (summary.work?.items ?? []).map((item) => [item.project, item.title, item.role, item.creator, item.assignee, item.due_on, yesNo(item.overdue)]),
+      },
+    },
+    {
+      name: "blockers-raised",
+      title: "Blockers they raised",
+      table: {
+        columns: ["Raised", "Project", "Blocked", "Resolved", "Who's on it"],
+        rows: (summary.work?.blockers ?? []).map((blocker) => [day(blocker.created_at), blocker.project, blocker.what, day(blocker.resolved_at), blocker.taker]),
       },
     },
     {

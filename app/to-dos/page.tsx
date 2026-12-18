@@ -1,6 +1,7 @@
 import { ListTodo } from "lucide-react";
 import type { Metadata } from "next";
 import { EmptyState } from "@/components/empty-state";
+import { ListHint } from "@/components/field";
 import { requireMember } from "@/lib/auth";
 import { getPeopleToShareWith, getSharing } from "@/lib/sharing-data";
 import { getClock, getMyToday } from "@/lib/time-data";
@@ -21,6 +22,7 @@ export default async function ToDosPage() {
     <>
       <ToDoHeader current="mine" sharing={{ people, hasTeam, initial: usual }} />
       <QuickAdd />
+      <ListHint id="to-do-done" text="Tick a to-do when it's done. Tick it again to bring it back." />
       {list.length === 0 && <EmptyState icon={ListTodo} text="Nothing to do yet. Add the first one above." />}
       {groupToDos(list, today).map(({ name, items }) => (
         <section key={name} className="space-y-3" aria-label={name}>

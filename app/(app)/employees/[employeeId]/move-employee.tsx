@@ -41,7 +41,7 @@ function MoveForm({ id, name, projects, startDate, today, onDone }: Props & { on
   return (
     <form action={action} className="space-y-4" noValidate>
       <ProjectSelect id="move-project" projects={projects} defaultValue={values?.project_id} error={errors?.project_id?.[0]} />
-      <Field
+      <Field help="Their first day on the new project. Meetings before it stay with the old one."
         name="date"
         id="move-date"
         label="Move date"

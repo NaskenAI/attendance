@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import Link from "next/link";
 import { useId, useState, type ComponentProps, type ReactNode } from "react";
 import { SelectField } from "@/components/field";
+import { HelpTip } from "@/components/help-tip";
 import {
   Table,
   TableBody,
@@ -28,6 +29,8 @@ export type Column = {
   sort?: SortDirection;
   /** The heading is for screen readers only, as for a column of buttons. */
   hideLabel?: boolean;
+  /** A one-line explanation behind an ⓘ, for headings whose meaning isn't obvious. */
+  help?: string;
 };
 export type Row = {
   key: string;
@@ -78,7 +81,7 @@ export function DataTable({ caption, columns, rows, sorted, footer = [], wide }:
       {sortable.length > 1 && rows.length > 1 && (
         // The headings, which sort on a wide screen, are not shown on a phone.
         <div className="max-w-60 md:hidden">
-          <SelectField
+          <SelectField help="Choose the column to sort the list by."
             id={id}
             label="Sort by"
             placeholder="As listed"
@@ -93,7 +96,7 @@ export function DataTable({ caption, columns, rows, sorted, footer = [], wide }:
         <Table role="table" aria-label={caption} className="max-md:block">
           <TableHeader role="rowgroup" className="max-md:sr-only">
             <TableRow role="row">
-              {columns.map(({ key, label, numeric, sort, hideLabel }, index) => {
+              {columns.map(({ key, label, numeric, sort, hideLabel, help }, index) => {
                 const isCurrent = current?.column === index;
                 const Arrow = current?.direction === "desc" ? ArrowDown : ArrowUp;
                 return (
@@ -115,6 +118,7 @@ export function DataTable({ caption, columns, rows, sorted, footer = [], wide }:
                     ) : (
                       <span className={cn(hideLabel && "sr-only")}>{label}</span>
                     )}
+                    {help && <HelpTip label={label} text={help} />}
                   </TableHead>
                 );
               })}
@@ -149,7 +153,7 @@ function BodyRow({ row: { cells, opens }, columns }: { row: Row; columns: Column
       )}
     >
       {cells.map((cell, index) => {
-        const { key, label, numeric, wide, hideLabel } = columns[index];
+        const { key, label, numeric, wide, hideLabel, help } = columns[index];
         const shared = "min-w-0 break-words max-md:p-0";
         if (index === 0) {
           return (
@@ -166,8 +170,9 @@ function BodyRow({ row: { cells, opens }, columns }: { row: Row; columns: Column
             className={cn(shared, numeric && "md:text-right md:whitespace-nowrap", wide && "max-md:col-span-2", isEmpty && "max-md:hidden")}
           >
             {!hideLabel && (
-              <span aria-hidden="true" className="block text-xs font-normal text-muted-foreground md:hidden">
-                {label}
+              <span className="block text-xs font-normal text-muted-foreground md:hidden">
+                <span aria-hidden="true">{label}</span>
+                {help && <HelpTip label={label} text={help} />}
               </span>
             )}
             {cell}

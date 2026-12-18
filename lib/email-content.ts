@@ -164,6 +164,38 @@ export function githubReminderEmail(projectName: string, { appUrl }: Options) {
   );
 }
 
+/** The morning summary a person asked for: what they still have to do. Only sent when there is something. */
+export function morningEmail(todo: { title: string; detail: string; overdue: boolean }[], { appUrl }: Options) {
+  const count = todo.length;
+  return compose(
+    count === 1 ? "1 thing needs you today" : `${count} things need you today`,
+    [
+      { text: "Here is what you still have to do in the attendance app." },
+      { label: "To do", list: todo.slice(0, 20).map((entry) => `${oneLine(entry.title)}: ${oneLine(entry.detail)}`) },
+      ...(count > 20 ? [{ text: `And ${count - 20} more.` }] : []),
+      { link: "Open the app", url: appUrl },
+    ],
+    { text: "You get this because you chose Email me a morning summary in Email settings." },
+  );
+}
+
+/** One a day for each manager or owner, listing the work items newly overdue in their projects. */
+export function escalationEmail(items: { id: string; project: string; title: string; assignee: string; due_on: string; days_overdue: number }[], { appUrl }: Options) {
+  const count = items.length;
+  return compose(
+    count === 1 ? "1 work item is overdue" : `${count} work items are overdue`,
+    [
+      { text: "These were not done or declined by their due date, so they are escalated to you." },
+      {
+        label: "Overdue",
+        list: items.map((item) => `${oneLine(item.project)}: ${oneLine(item.title)}, with ${oneLine(item.assignee)}, due ${formatDay(item.due_on)}`),
+      },
+      { link: "Open My work", url: `${appUrl}/work` },
+    ],
+    { text: "You get this because you manage these projects." },
+  );
+}
+
 export function submissionEmail(email: WaitingEmail, { appUrl }: Options) {
   const author = oneLine(email.author ?? "Someone");
   const project = oneLine(email.project_name);
@@ -191,5 +223,23 @@ export function reviewRequestEmail(request: ReviewRequest, note: string) {
       { link: "Review on GitHub", url: request.url },
     ],
     { text: `Sent through Attendance. A reply goes to ${requester}.` },
+  );
+}
+
+/** To the sender, after the owner replies or changes the status. The reply itself stays in the app. */
+export function feedbackUpdateEmail(title: string, { appUrl, id }: Options & { id: string }) {
+  return compose(
+    `Update on your feedback: ${oneLine(title)}`,
+    [{ text: `There's an update on "${oneLine(title)}".` }, { link: "Open your request", url: `${appUrl}/feedback/${id}` }],
+    { text: "You get this because you sent this request in the attendance app." },
+  );
+}
+
+/** To each person who must read a required page, when it is published or its rules change. */
+export function knowledgeRequiredEmail(title: string, { appUrl, id }: Options & { id: string }) {
+  return compose(
+    `Required reading: ${oneLine(title)}`,
+    [{ text: `Please read "${oneLine(title)}" and confirm at the bottom of the page.` }, { link: "Open the page", url: `${appUrl}/knowledge/${id}` }],
+    { text: "You get this because the page is required reading for you." },
   );
 }

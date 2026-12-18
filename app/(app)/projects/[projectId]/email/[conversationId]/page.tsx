@@ -4,6 +4,7 @@ import { EmailRows } from "@/components/email-rows";
 import { ToastFromAddress } from "@/components/toast-from-address";
 import { ButtonLink } from "@/components/button-link";
 import { requireManager } from "@/lib/access";
+import { markOpened } from "@/lib/attention-data";
 import { getConversation } from "@/lib/email-data";
 import { gmailSearch } from "@/lib/email-record";
 import { getProject } from "@/lib/projects";
@@ -18,6 +19,7 @@ export default async function ConversationPage({
   const project = await getProject(projectId);
   await requireManager(project.id);
   const conversation = await getConversation(project.id, conversationId);
+  await markOpened("email_conversation", conversation.id);
   return (
     <>
       {(await searchParams).sent === "1" && <ToastFromAddress message="Email sent" />}

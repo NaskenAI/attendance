@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { SubmitButton } from "@/components/button";
-import { FieldFrame } from "@/components/field";
+import { FieldFrame, ListHint } from "@/components/field";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -72,14 +72,14 @@ export function ImportForm({ projectId, existing }: { projectId: string; existin
   return (
     <form action={action} className="space-y-6">
       <div className="max-w-xl space-y-4">
-        <FieldFrame
+        <FieldFrame help="One person per line: their employee ID, a comma, then their full name."
           id="list"
           label="Paste employees, one per line"
           hint="Use “name” or “employee ID, name”. An email at the end of a line is optional. You can also paste these columns from a spreadsheet."
         >
           <Textarea
             id="list"
-            aria-describedby="list-hint"
+            aria-describedby="list-help list-hint"
             rows={8}
             value={text}
             onChange={(event) => replaceText(event.target.value)}
@@ -88,7 +88,7 @@ export function ImportForm({ projectId, existing }: { projectId: string; existin
             spellCheck={false}
           />
         </FieldFrame>
-        <FieldFrame
+        <FieldFrame help="A CSV file with the same columns, if you have the list in a spreadsheet."
           id="file"
           label="Or choose a CSV file"
           hint="If the first row has headings, “Name”, “Employee ID” and “Email” are used and other columns are ignored."
@@ -99,7 +99,7 @@ export function ImportForm({ projectId, existing }: { projectId: string; existin
             id="file"
             type="file"
             accept=".csv,.txt,text/csv,text/plain"
-            aria-describedby="file-hint"
+            aria-describedby="file-help file-hint"
             onChange={(event) => chooseFile(event.currentTarget)}
             className="py-1"
           />
@@ -117,11 +117,13 @@ export function ImportForm({ projectId, existing }: { projectId: string; existin
             {errors > 0 && `, ${errors} with errors`}.
             {warnings > 0 && " Possible duplicates are left out unless you tick them."}
           </p>
+          <ListHint id="preview-row" text="Ticked rows are added. Untick anyone you don't want to add." />
           <ul className="divide-y divide-row-line rounded-lg border bg-card">
             {rows.map((row) => (
               <li key={row.line}>
                 <label className="flex min-h-12 items-start gap-3 px-4 py-3">
                   <Checkbox
+                    aria-describedby="preview-row-help"
                     checked={isChosen(row)}
                     disabled={Boolean(row.error)}
                     onCheckedChange={() =>

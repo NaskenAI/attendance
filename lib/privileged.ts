@@ -246,6 +246,33 @@ export async function finishLeavers() {
   return data as { finished: number; erased: number };
 }
 
+export type EscalationDigest = {
+  profile_id: string;
+  email: string;
+  name: string;
+  items: { id: string; project: string; title: string; assignee: string; creator: string; due_on: string; days_overdue: number }[];
+};
+
+/**
+ * Records "escalated" once for each newly overdue work item, and says who to tell about which. With email, each
+ * digest returned is already counted against today's limit, so a failed send still uses it.
+ */
+export async function escalateWorkItems(email: boolean) {
+  const { data, error } = await secretClient().rpc("escalate_work_items", { p_email: email });
+  if (error) throw new Error("Could not escalate work items", { cause: error });
+  return data as unknown as EscalationDigest[];
+}
+
+/**
+ * People whose local morning it is, who asked for a summary and have something to do. Each is claimed in the
+ * database before it is returned, within the daily email limit.
+ */
+export async function morningSummaries(github: boolean) {
+  const { data, error } = await secretClient().rpc("morning_summaries", { p_github: github });
+  if (error) throw new Error("Could not list the morning summaries", { cause: error });
+  return (data ?? []) as unknown as { profile_id: string; email: string; name: string; todo: { title: string; detail: string; overdue: boolean }[] }[];
+}
+
 /** Every repository of an active project. */
 export async function repositoriesToSync() {
   const { data, error } = await secretClient().rpc("repositories_to_sync");

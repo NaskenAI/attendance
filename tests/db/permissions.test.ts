@@ -21,6 +21,8 @@ const members: Who[] = [...viewers, "managerB", "employeeA"];
 
 /** On project A themselves, or able to see it. */
 const onProject: Who[] = [...viewers, "employeeA"];
+// Every manager, with or without access to project A.
+const allAdmins: Who[] = ["superAdmin", "managerA", "viewerA", "managerB"];
 
 const signedIn = everyone.filter((who) => who !== "signedOut" && who !== "pending").map((who) => `:${who}`).join(", ");
 /** A clock that everyone started this minute, or earlier. Other tests may have left one running. */
@@ -133,9 +135,31 @@ const tables: Record<string, Partial<Record<"select" | "insert" | "update" | "de
   time_entries: { select: [onProject, "select 1 from time_entries where id = :entry"] },
   // Why someone left: the owner and managers, never tech leads or the person.
   leaver_notes: { select: [[...admins, "viewerA"], "select 1 from leaver_notes where employee_id = :leaver"] },
+  // Changed only through functions, and never deleted.
+  work_items: { select: [onProject, "select 1 from work_items where id = :workItem"] },
+  work_item_events: { select: [onProject, "select 1 from work_item_events where item_id = :workItem"] },
+  blockers: { select: [onProject, "select 1 from blockers where id = :blocker"] },
+  blocker_events: { select: [onProject, "select 1 from blocker_events where blocker_id = :blocker"] },
+  catch_up_marks: { select: [["employeeA"], "select 1 from catch_up_marks where profile_id = :employeeA"] },
+  // Attention: each person reads only their own rows. Changes go through the functions.
+  attention_settings: { select: [["employeeA"], "select 1 from attention_settings where profile_id = :employeeA"] },
+  read_markers: { select: [["employeeA"], "select 1 from read_markers where profile_id = :employeeA"] },
+  dismissed_tips: { select: [["employeeA"], "select 1 from dismissed_tips where profile_id = :employeeA"] },
+  hidden_todos: { select: [["employeeA"], "select 1 from hidden_todos where profile_id = :employeeA"] },
   retention_settings: { select: [superOnly, "select 1 from retention_settings"] },
   profiles: { select: [["superAdmin", "pending"], "select 1 from profiles where id = :pending"] },
   audit_log: { select: [superOnly, "select 1 from audit_log where related_id = :project"] },
+  // Feedback: its sender and the owner. Changes go through the functions.
+  feedback: { select: [["superAdmin", "employeeA"], "select 1 from feedback where id = :feedback"] },
+  feedback_events: { select: [["superAdmin", "employeeA"], "select 1 from feedback_events where id = :feedbackEvent"] },
+  // Knowledge: sections for everyone here, project A's pages for its people; changes go through the functions.
+  knowledge_sections: { select: [members, "select 1 from knowledge_sections where id = :kSection"] },
+  knowledge_pages: { select: [onProject, "select 1 from knowledge_pages where id = :kPage"] },
+  knowledge_versions: { select: [onProject, "select 1 from knowledge_versions where page_id = :kPage"] },
+  knowledge_drafts: { select: [onProject, "select 1 from knowledge_drafts where id = :kDraft"] },
+  knowledge_confirmations: { select: [onProject, "select 1 from knowledge_confirmations where page_id = :kPage and profile_id = :employeeA"] },
+  knowledge_questions: { select: [onProject, "select 1 from knowledge_questions where id = :kQuestion"] },
+  knowledge_answers: { select: [onProject, "select 1 from knowledge_answers where id = :kAnswer"] },
 };
 
 const functions: Record<string, Check | Check[]> = {
@@ -188,6 +212,39 @@ const functions: Record<string, Check | Check[]> = {
   claim_github_reminders: [managers, "select jsonb_typeof(claim_github_reminders(:project)) = 'array' as ok"],
   erase_former_employee: [superOnly, "select erase_former_employee(:leaver, 'Leaver A')"],
   set_retention: [superOnly, "select set_retention(5)"],
+  my_work_projects: [members, "select jsonb_array_length(my_work_projects()) > 0 as ok"],
+  assignable_people: [onProject, "select jsonb_array_length(assignable_people(:project)) > 0 as ok"],
+  set_work_due_days: [managers, "select set_work_due_days(:project, 3)"],
+  create_work_item: [onProject, "select create_work_item(:project, 'New', null, :employeeA) is not null as ok"],
+  add_work_update: [["viewLeadA", "employeeA"], "select add_work_update(:workItem, 'Halfway')"],
+  set_work_state: [["viewLeadA"], "select set_work_state(:workItem, 'in_progress')"],
+  reassign_work_item: [[...managers, "employeeA"], "select reassign_work_item(:workItem, :employeeA)"],
+  cancel_work_item: [[...managers, "employeeA"], "select cancel_work_item(:workItem)"],
+  work_item: [onProject, "select work_item(:workItem) is not null as ok"],
+  my_work: [["viewLeadA"], "select jsonb_array_length(my_work() -> 'assigned') > 0 as ok"],
+  project_work: [onProject, "select jsonb_typeof(project_work(:project)) = 'object' as ok"],
+  work_history: [onProject, "select jsonb_array_length(work_history(:project)) > 0 as ok"],
+  work_people: [onProject, "select jsonb_array_length(work_people(:project)) > 0 as ok"],
+  raise_blocker: [onProject, "select raise_blocker(:project, 'Wifi', 'Down') is not null as ok"],
+  take_blocker: [onProject, "select take_blocker(:blocker) is not null as ok"],
+  resolve_blocker: [[...managers, "viewerA", "employeeA"], "select resolve_blocker(:blocker, 'Fixed')"],
+  reopen_blocker: [
+    [...managers, "viewerA", "employeeA"],
+    "select reopen_blocker(:blocker, 'Back again')",
+    "update public.blockers set resolved_at = now(), resolved_by = :employeeA, resolution_note = 'Fixed' where id = :blocker",
+  ],
+  blocker: [onProject, "select blocker(:blocker) is not null as ok"],
+  catch_up: [members, "select catch_up() is not null as ok"],
+  mark_caught_up: [members, "select mark_caught_up() is not null as ok"],
+  my_attention: [members, "select my_attention() is not null as ok"],
+  my_waiting_review_requests: [members, "select my_waiting_review_requests() is not null as ok"],
+  unread_items: [members, "select unread_items('work_item', array[gen_random_uuid()]) is not null as ok"],
+  mark_read: [members, "select mark_read('work_item', array[gen_random_uuid()])"],
+  attention_panel_opened: [members, "select attention_panel_opened()"],
+  hide_todo: [["viewLeadA"], "select hide_todo('work_item:' || :workItem)"],
+  dismiss_tip: [members, "select dismiss_tip('work')"],
+  save_attention_settings: [members, "select save_attention_settings(true, false)"],
+  leaver_work: [[...admins, "viewerA"], "select leaver_work(:leaver) is not null as ok"],
   save_event: [members, "select save_event('New', false, '2026-12-20 10:00', '2026-12-20 11:00') is not null as ok"],
   calendar_link: [
     members,
@@ -249,6 +306,42 @@ const functions: Record<string, Check | Check[]> = {
   team_report_author: [employee, "select team_report_author(:otherReport) is not null as ok"],
   team_reports: [employee, "select 1 from team_reports()"],
   today_meetings: [viewers, "select today_meetings() @> jsonb_build_array(jsonb_build_object('project_id', :project)) as ok"],
+  feedback_owner_name: [members, "select feedback_owner_name() is not null as ok"],
+  send_feedback: [members, "select send_feedback('bug', 'Broken', null, 'nice', '/', null, null, null)"],
+  reply_feedback: [["superAdmin", "employeeA"], "select reply_feedback(:feedback, 'More')"],
+  set_feedback_status: [superOnly, "select set_feedback_status(:feedback, 'planned')"],
+  open_feedback: [["superAdmin", "employeeA"], "select open_feedback(:feedback) is not null as ok"],
+  my_feedback: [["employeeA"], "select jsonb_array_length(my_feedback()) > 0 as ok"],
+  feedback_badges: [superOnly, "select (feedback_badges() ->> 'new')::int > 0 as ok"],
+  feedback_inbox: [superOnly, "select jsonb_array_length(feedback_inbox()) > 0 as ok"],
+  feedback_senders: [superOnly, "select jsonb_array_length(feedback_senders()) > 0 as ok"],
+  claim_feedback_email: [superOnly, "select claim_feedback_email(:feedback) is not null as ok"],
+  knowledge_home: [members, "select knowledge_home() is not null as ok"],
+  knowledge_scopes: [members, "select jsonb_array_length(knowledge_scopes() -> 'sections') > 0 as ok"],
+  knowledge_page: [onProject, "select knowledge_page(:kPage) is not null as ok"],
+  knowledge_history: [onProject, "select knowledge_history(:kPage) is not null as ok"],
+  knowledge_version: [onProject, "select knowledge_version(:kPage, 1) is not null as ok"],
+  save_knowledge_section: [allAdmins, "select save_knowledge_section(null, 'Rules')"],
+  set_knowledge_section_archived: [allAdmins, "select set_knowledge_section_archived(:kSection, false)"],
+  move_knowledge_section: [allAdmins, "select move_knowledge_section(:kSection, 1)"],
+  move_knowledge_page: [viewers, "select move_knowledge_page(:kPage, 1)"],
+  create_knowledge_page: [viewers, "select create_knowledge_page(:kSection, :project, 'How-to', 'Text')"],
+  edit_knowledge_page: [viewers, "select edit_knowledge_page(:kPage, 'Rules', 'New text', 'small_fix')"],
+  restore_knowledge_version: [viewers, "select restore_knowledge_version(:kPage, 1, 'small_fix')"],
+  set_knowledge_page_archived: [viewers, "select set_knowledge_page_archived(:kPage, false)"],
+  set_knowledge_required: [viewers, "select set_knowledge_required(:kPage, 'project')"],
+  confirm_knowledge_page: [onProject, "select confirm_knowledge_page(:kPage)"],
+  knowledge_readers: [viewers, "select knowledge_readers(:kPage) is not null as ok"],
+  save_knowledge_draft: [onProject, "select save_knowledge_draft(null, :kPage, null, null, 'Rules', 'Better text', null)"],
+  submit_knowledge_draft: [["employeeA"], "select submit_knowledge_draft(:kOwnDraft)"],
+  review_knowledge_draft: [viewers, "select review_knowledge_draft(:kDraft, 'changes', 'Shorter')"],
+  knowledge_draft: [onProject, "select knowledge_draft(:kDraft) is not null as ok"],
+  my_knowledge_drafts: [["employeeA"], "select jsonb_array_length(my_knowledge_drafts()) > 0 as ok"],
+  knowledge_to_review: [viewers, "select jsonb_array_length(knowledge_to_review()) > 0 as ok"],
+  ask_knowledge_question: [onProject, "select ask_knowledge_question(:kPage, 'Why?')"],
+  answer_knowledge_question: [onProject, "select answer_knowledge_question(:kQuestion, 'Because')"],
+  accept_knowledge_answer: [viewers, "select accept_knowledge_answer(:kAnswer)"],
+  claim_knowledge_emails: [viewers, "select claim_knowledge_emails(:kPage) is not null as ok"],
   weekly_report_grid: [viewers, "select jsonb_array_length(weekly_report_grid(:project) -> 'projects') > 0 as ok"],
 };
 
@@ -333,7 +426,32 @@ beforeAll(async () => {
   await sql("update public.employees set left_on = current_date - 1 where id = $1", [ids.leaver]);
   await sql("update public.employees set status = 'archived' where id = $1", [ids.leaver]);
   await sql("insert into public.leaver_notes (employee_id, note) values ($1, 'Moved away')", [ids.leaver]);
+  ids.feedback = await one(
+    "insert into public.feedback (sender_id, sender_role, kind, title, impact) values ($1, 'employee', 'bug', 'Map is blank', 'slows')",
+    [ids.employeeA],
+  );
+  ids.feedbackEvent = await one("insert into public.feedback_events (feedback_id, actor_id, kind, note) values ($1, $2, 'reply', 'Looking')", [ids.feedback, ids.superAdmin]);
+  ids.kSection = await one("insert into public.knowledge_sections (title) values ('Rules')", []);
+  ids.kPage = await one("insert into public.knowledge_pages (section_id, project_id, title, body, created_by) values ($1, $2, 'Standups', 'At ten', $3)", [ids.kSection, ids.project, ids.managerA]);
+  await sql("insert into public.knowledge_versions (page_id, number, title, body, change, author_id) values ($1, 1, 'Standups', 'At ten', 'created', $2)", [ids.kPage, ids.managerA]);
+  await sql("insert into public.knowledge_confirmations (page_id, profile_id, version) values ($1, $2, 1)", [ids.kPage, ids.employeeA]);
+  ids.kDraft = await one("insert into public.knowledge_drafts (page_id, base_version, section_id, project_id, title, body, writer_id, status) values ($1, 1, $2, $3, 'Standups', 'At half ten', $4, 'submitted')", [ids.kPage, ids.kSection, ids.project, ids.employeeA]);
+  ids.kOwnDraft = await one("insert into public.knowledge_drafts (section_id, project_id, title, body, writer_id) values ($1, $2, 'Retros', 'Fortnightly', $3)", [ids.kSection, ids.project, ids.employeeA]);
+  ids.kQuestion = await one("insert into public.knowledge_questions (page_id, asker_id, body) values ($1, $2, 'Online too?')", [ids.kPage, ids.employeeA]);
+  ids.kAnswer = await one("insert into public.knowledge_answers (question_id, author_id, body) values ($1, $2, 'Yes')", [ids.kQuestion, ids.managerA]);
   ids.toDo = await one("insert into public.to_dos (profile_id, title) values ($1, 'Print maps')", [ids.employeeA]);
+  ids.workItem = await one(
+    "insert into public.work_items (project_id, title, created_by, assignee_id, due_on) values ($1, 'Book the bus', $2, $3, current_date + 2)",
+    [ids.project, ids.employeeA, ids.viewLeadA],
+  );
+  await sql("insert into public.work_item_events (item_id, actor_id, kind, state, assignee_id) values ($1, $2, 'created', 'open', $3)", [ids.workItem, ids.employeeA, ids.viewLeadA]);
+  ids.blocker = await one("insert into public.blockers (project_id, raised_by, what, why) values ($1, $2, 'Projector', 'Broken')", [ids.project, ids.employeeA]);
+  await sql("insert into public.blocker_events (blocker_id, actor_id, kind) values ($1, $2, 'raised')", [ids.blocker, ids.employeeA]);
+  await sql("insert into public.catch_up_marks (profile_id) values ($1)", [ids.employeeA]);
+  await sql("insert into public.attention_settings (profile_id) values ($1)", [ids.employeeA]);
+  await sql("insert into public.read_markers (profile_id, kind, item_id) values ($1, 'work_item', $2)", [ids.employeeA, ids.workItem]);
+  await sql("insert into public.dismissed_tips (profile_id, tip) values ($1, 'work')", [ids.employeeA]);
+  await sql("insert into public.hidden_todos (profile_id, key, until) values ($1, 'blocker:' || $2, current_date + 1)", [ids.employeeA, ids.blocker]);
   ids.event = await one(
     "insert into public.events (profile_id, title, start_at, end_at) values ($1, 'Site visit', now() + interval '1 day', now() + interval '25 hours')",
     [ids.employeeA],
@@ -417,8 +535,9 @@ describe("the lists above are complete", () => {
        select proname from pg_proc where pronamespace in ('public'::regnamespace, 'private'::regnamespace) and prosrc like '%is_admin()%'`,
     );
     expect(uses.map(({ name }) => name).toSorted()).toEqual([
-      "can_decide_requests", "is_member", "leaver_summary", "managers read notes about people who left", "mark_as_left",
-      "people manage their own email settings", "restore_leaver", "sees_projects", "unlock_time",
+      "attention_counts", "attention_todo", "blocker", "can_decide_requests", "can_see_work_item", "is_member", "leaver_summary", "leaver_work",
+      "managers read notes about people who left", "mark_as_left", "people manage their own email settings", "publishes_knowledge", "reopen_blocker",
+      "resolve_blocker", "restore_leaver", "sees_projects", "send_feedback", "unlock_time",
     ]);
   });
 });

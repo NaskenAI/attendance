@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { HelpTip } from "@/components/help-tip";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { MAX_NOTES } from "@/lib/notes";
@@ -137,9 +138,12 @@ export function NotesBox({ meetingId, initial }: { meetingId: string; initial: N
   return (
     <section className="space-y-2">
       <div className="flex items-end justify-between gap-3">
-        <label htmlFor="notes" className="text-base font-medium">
-          Discussion notes
-        </label>
+        <span className="flex items-baseline gap-x-1">
+          <label htmlFor="notes" className="text-base font-medium">
+            Discussion notes
+          </label>
+          <HelpTip id="notes-help" label="Discussion notes" text="Everyone who can see the meeting can read these notes." />
+        </span>
         <p role="status" className={`text-xs ${status === "failed" ? "font-medium text-destructive" : "text-muted-foreground"}`}>
           {messages[status]}
         </p>
@@ -154,7 +158,7 @@ export function NotesBox({ meetingId, initial }: { meetingId: string; initial: N
         value={text}
         onChange={(event) => change(event.currentTarget.value)}
         onBlur={() => void flush()}
-        aria-describedby="notes-hint notes-count"
+        aria-describedby="notes-help notes-hint notes-count"
       />
       <p id="notes-count" className="text-xs text-muted-foreground">
         {text.length >= NEARLY_FULL &&

@@ -105,7 +105,7 @@ export async function createUserWithRole(role: Exclude<Role, "super_admin">) {
   return id;
 }
 
-export function accessTokenFor(userId: string) {
+export function accessTokenFor(userId: string, claims: Record<string, string> = {}) {
   const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
   const now = Math.floor(Date.now() / 1000);
   const body = `${encode({ alg: "HS256", typ: "JWT" })}.${encode({
@@ -115,15 +115,16 @@ export function accessTokenFor(userId: string) {
     role: "authenticated",
     iat: now,
     exp: now + 3600,
+    ...claims,
   })}`;
   return `${body}.${createHmac("sha256", stack.JWT_SECRET).update(body).digest("base64url")}`;
 }
 
-/** An API client signed in as the given user, or signed out when there is none. */
-export function apiClient(userId?: string) {
+/** An API client signed in as the given user, or signed out when there is none. Claims such as session_id go in its token. */
+export function apiClient(userId?: string, claims?: Record<string, string>) {
   return createClient<Database>(stack.API_URL, stack.PUBLISHABLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
-    ...(userId ? { accessToken: async () => accessTokenFor(userId) } : {}),
+    ...(userId ? { accessToken: async () => accessTokenFor(userId, claims) } : {}),
   });
 }
 

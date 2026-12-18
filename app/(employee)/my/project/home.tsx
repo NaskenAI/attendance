@@ -5,6 +5,7 @@ import { ButtonLink } from "@/components/button-link";
 import { ConnectFirst, GitHubResultMessage } from "@/components/connect-first";
 import { EmptyState } from "@/components/empty-state";
 import { NewestFiles } from "@/components/newest-files";
+import { ProjectKnowledge } from "@/components/project-knowledge";
 import { PageHeader } from "@/components/page-header";
 import { Register } from "@/components/register";
 import { Status, type StatusTone } from "@/components/status";
@@ -16,6 +17,7 @@ import { getMyAccount, getMyAttendance } from "@/lib/my-account";
 import { getMyProject, getMyRegister, type MyProject } from "@/lib/project-home";
 import { asSentence, scheduleSentence } from "@/lib/schedule";
 import { getMyGitHub } from "@/lib/activity-data";
+import { getUnread } from "@/lib/attention-data";
 import { isGitHubReady } from "@/lib/github";
 import { githubMessage } from "@/lib/github-return";
 import { getTeamReports } from "@/lib/team-reports";
@@ -80,6 +82,7 @@ export async function MyProjectHome({ github: result }: { github?: string | stri
         )}
       </section>
       <NewestFiles projectId={account.project_id} timeZone={account.timezone} path="/my/project/files" canAdd />
+      <ProjectKnowledge projectId={account.project_id} />
       {account.share_reports && <TeamReports />}
     </div>
   );
@@ -150,6 +153,7 @@ function MyReport({ week }: { week?: ReportWeek }) {
 async function TeamReports() {
   const reports = await getTeamReports();
   const week = reports[0]?.week_start;
+  const unread = await getUnread("weekly_report", reports.map(({ report_id }) => report_id));
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
@@ -166,10 +170,11 @@ async function TeamReports() {
           <TeamReportTable
             caption={`Team reports for ${formatWeek(week)}`}
             reports={reports.filter(({ week_start }) => week_start === week)}
+            unread={unread}
           />
         </>
       ) : (
-        <EmptyState icon={FileText} text="No one else has submitted a report yet" />
+        <EmptyState icon={FileText} text="No one else has submitted a report yet. When teammates submit theirs, they show here." />
       )}
     </section>
   );

@@ -140,7 +140,9 @@ test("a tech lead keeps their own pages, manages their project, and never acts o
 
   await page.goto(`/employees/${lead.employeeId}`);
   await expect(page.getByText("This is your own record. Only a manager can change it.")).toBeVisible();
-  await expect(page.getByRole("main").getByRole("button")).toHaveCount(0);
+  // Nothing that acts on the record: the bell and the ⓘ hints are on every page.
+  const actions = page.getByRole("main").getByRole("button").filter({ hasNotText: /^Help for / }).and(page.locator(':not([aria-label^="Needs your attention"])'));
+  await expect(actions).toHaveCount(0);
 
   await page.goto(`/employees/${mate.employeeId}`);
   await expect(page.getByLabel("Email (optional)")).not.toBeEditable();

@@ -7,6 +7,7 @@ import { ButtonLink } from "@/components/button-link";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { ExportLinks } from "@/components/export-links";
+import { HowThisPageWorks } from "@/components/how-this-page-works";
 import { Person } from "@/components/person";
 import { PullLink } from "@/components/pull-link";
 import { ReviewGrid } from "@/components/review-grid";
@@ -88,6 +89,7 @@ export default async function ProjectReviewsPage({ params, searchParams }: PageP
 
   return (
     <>
+      <HowThisPageWorks part="projectReviews" />
       <div className="space-y-3">
         <PeriodPicker key={choice.period} choice={choice} options={reviewPeriods} path={path} keep={defined(filter)} />
         {ready ? (
@@ -236,8 +238,8 @@ function PeopleTable({ rows }: { rows: ReviewerRow[] }) {
         { label: "Merged", numeric: true, sort: "desc" },
         { label: "Reviews given", sort: "desc" },
         { label: "Reviews received", numeric: true, sort: "desc" },
-        { label: "Waiting on them", numeric: true, sort: "desc" },
-        { label: "Median time to review", sort: "asc" },
+        { label: "Waiting on them", numeric: true, sort: "desc", help: "Pull requests that asked this person for a review and still have none from them." },
+        { label: "Median time to review", sort: "asc", help: "The middle time between being asked and reviewing, so one slow review doesn't skew it." },
       ]}
       rows={rows.map((row) => ({
         key: row.key,

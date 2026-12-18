@@ -47,7 +47,7 @@ export function MeetingForm({ save, submitLabel, pendingLabel, timeZone, rendere
   return (
     <form action={action} className="space-y-4" noValidate>
       <div className="grid grid-cols-2 items-end gap-3">
-        <Field
+        <Field help="The day the meeting is held."
           name="meeting_date"
           label="Date"
           type="date"
@@ -56,7 +56,7 @@ export function MeetingForm({ save, submitLabel, pendingLabel, timeZone, rendere
           onChange={(event) => setDate(event.currentTarget.value)}
           error={state.errors?.meeting_date?.[0]}
         />
-        <Field
+        <Field help="When it starts, in the project's time zone."
           name="start_time"
           label={`Start time (${zoneName(timeZone)})`}
           type="time"
@@ -66,7 +66,7 @@ export function MeetingForm({ save, submitLabel, pendingLabel, timeZone, rendere
           error={state.errors?.start_time?.[0]}
         />
       </div>
-      <Field
+      <Field help="A short name people recognise, such as Daily standup."
         name="name"
         label="Meeting name"
         maxLength={120}

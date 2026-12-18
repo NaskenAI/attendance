@@ -3,10 +3,12 @@ import { DataTable } from "@/components/data-table";
 import { MemberShell } from "@/components/member-shell";
 import { PageHeader } from "@/components/page-header";
 import { Status } from "@/components/status";
+import { getAttention } from "@/lib/attention-data";
 import { requireMember } from "@/lib/auth";
 import { formatDate, formatDay } from "@/lib/dates";
 import { isReportEmailReady } from "@/lib/report-emails";
 import { createClient } from "@/lib/supabase/server";
+import { AttentionForm } from "./attention-form";
 import { SettingsForm } from "./settings-form";
 
 export const metadata: Metadata = { title: "Email settings" };
@@ -15,6 +17,7 @@ export default async function EmailSettingsPage() {
   const profile = await requireMember();
   // A tech lead gets the same emails about their project as an admin.
   const isAdmin = profile.role !== "employee" || profile.lead !== null;
+  const attention = await getAttention();
   const supabase = await createClient();
   const { data, error } = await supabase.from("email_settings").select("digests, submissions").maybeSingle();
   if (error) throw new Error("Could not load your email settings", { cause: error });
@@ -27,6 +30,12 @@ export default async function EmailSettingsPage() {
           <Status tone="warn">Email isn&apos;t set up, so nothing is sent yet</Status>
         )}
         <SettingsForm digests={data?.digests ?? true} submissions={data?.submissions ?? false} isAdmin={isAdmin} />
+        <section aria-labelledby="tips-and-summary" className="space-y-3 border-t pt-6">
+          <h2 id="tips-and-summary" className="text-base font-medium">
+            Tips and morning summary
+          </h2>
+          <AttentionForm showTips={attention.show_tips} morningEmail={attention.morning_email} />
+        </section>
         <p className="text-xs text-muted-foreground">
           {isAdmin
             ? "The digest comes once a week for each project, after its reports are due. Reminders to employees are set for each project, in its settings."

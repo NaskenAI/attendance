@@ -4,12 +4,17 @@ import { ButtonLink } from "@/components/button-link";
 import { ConnectFirst, GitHubResultMessage } from "@/components/connect-first";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
+import { HowThisPageWorks } from "@/components/how-this-page-works";
 import { PageHeader } from "@/components/page-header";
+import { PageTip } from "@/components/page-tip";
 import { PullLink } from "@/components/pull-link";
+import { ReviewOnGitHub } from "@/components/review-link";
 import { Status, type StatusTone } from "@/components/status";
 import { SyncLine } from "@/components/sync-line";
 import { ToastFromAddress } from "@/components/toast-from-address";
+import { MarkAllRead, Unread } from "@/components/unread";
 import { getMyGitHub } from "@/lib/activity-data";
+import { getUnread, getWaitingRequests } from "@/lib/attention-data";
 import { requireEmployee } from "@/lib/auth";
 import { formatDateTime } from "@/lib/dates";
 import { isGitHubReady } from "@/lib/github";
@@ -27,6 +32,9 @@ export default async function MyReviewsPage({ searchParams }: PageProps<"/my/rev
   await startSync(repositories);
   const [state, reviews, { sent, github }] = await Promise.all([getSyncState(repositories), getMyReviews(), searchParams]);
   const { connected, waiting, requests, given, received, merged } = reviews;
+  const requestOf = new Map((await getWaitingRequests()).map(({ id, url }) => [url, id]));
+  const unread = await getUnread("review_request", [...requestOf.values()]);
+  const isNew = (url: string) => unread.has(requestOf.get(url) ?? "");
   const usable = ready && repositories.length > 0;
 
   return (
@@ -44,6 +52,8 @@ export default async function MyReviewsPage({ searchParams }: PageProps<"/my/rev
         }
       />
       <GitHubResultMessage message={githubMessage(github)} />
+      <HowThisPageWorks part="myReviews" />
+      <PageTip id="reviews" />
       {!usable && (
         <p className="text-muted-foreground">
           {ready ? "Your project has no GitHub repositories yet. A manager can add them." : "GitHub isn't connected. A manager has to set it up for this app first."}
@@ -52,7 +62,10 @@ export default async function MyReviewsPage({ searchParams }: PageProps<"/my/rev
       {usable && !connected && <ConnectFirst back="/my/reviews" why="Until then, your reviews can't be matched to you." />}
       {usable && <SyncLine state={state} />}
       <section className="space-y-3">
-        <h2 className="text-base font-medium">Waiting for me</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-medium">Waiting for me</h2>
+          <MarkAllRead kind="review_request" ids={[...requestOf.values()].filter((id) => unread.has(id))} />
+        </div>
         {waiting.length > 0 ? (
           <DataTable
             caption="Waiting for my review"
@@ -60,17 +73,17 @@ export default async function MyReviewsPage({ searchParams }: PageProps<"/my/rev
             rows={waiting.map((pull) => ({
               key: pull.url,
               cells: [
-                <PullLink key="pull" pull={pull} />,
+                <Unread key="pull" unread={isNew(pull.url)}>
+                  <PullLink pull={pull} />
+                </Unread>,
                 pull.from,
                 formatWait(pull.since),
-                <ButtonLink key="review" href={pull.url} target="_blank" rel="noreferrer" aria-label={`Review ${pull.title} on GitHub`}>
-                  Review on GitHub
-                </ButtonLink>,
+                <ReviewOnGitHub key="review" href={pull.url} title={pull.title} requestId={requestOf.get(pull.url)} />,
               ],
             }))}
           />
         ) : (
-          <EmptyState icon={GitPullRequest} text="Nobody is waiting for your review" />
+          <EmptyState icon={GitPullRequest} text="No pull requests are waiting for you. When a teammate asks for your review, it shows here." />
         )}
       </section>
       <section className="space-y-3">

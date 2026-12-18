@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { SubmitButton } from "@/components/button";
+import { HowThisPageWorks } from "@/components/how-this-page-works";
+import { PageTip } from "@/components/page-tip";
 import { requireManager } from "@/lib/access";
 import { getProject, getSchedule } from "@/lib/projects";
 import { isReportEmailReady } from "@/lib/report-emails";
@@ -8,6 +10,7 @@ import { setProjectArchived } from "../../actions";
 import { ProjectForm } from "../../project-form";
 import { ProjectAccess } from "./access";
 import { Repositories } from "./repositories";
+import { WorkSettings } from "./work-settings";
 
 export const metadata: Metadata = { title: "Project settings" };
 
@@ -18,6 +21,8 @@ export default async function ProjectSettingsPage({ params }: PageProps<"/projec
 
   return (
     <>
+      <HowThisPageWorks part="projectSettings" />
+      <PageTip id="project-settings" />
       <ProjectForm
         projectId={item.id}
         timeZones={timeZoneNames()}
@@ -37,6 +42,7 @@ export default async function ProjectSettingsPage({ params }: PageProps<"/projec
         }}
       />
       <Repositories projectId={item.id} />
+      <WorkSettings projectId={item.id} days={item.work_due_days} />
       {role === "super_admin" && (
         <>
           <ProjectAccess projectId={item.id} name={item.name} />

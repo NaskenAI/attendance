@@ -64,15 +64,15 @@ function MakeEmployeeForm({ id, name, email, projects, onDone }: Props & { onDon
   return (
     <form action={action} className="space-y-4" noValidate>
       <ProjectSelect id={`${id}-project`} projects={projects} defaultValue={values?.project_id} error={errors?.project_id?.[0]} />
-      <Field {...shared("full_name")} label="Full name" required maxLength={120} />
-      <Field {...shared("employee_id")} label="Employee ID (optional)" maxLength={40} />
-      <Field
+      <Field help="Enter the person's full name as you want it on reports and letters." {...shared("full_name")} label="Full name" placeholder="Priya Sharma" required maxLength={120} />
+      <Field help="Optional. Your company's ID for this person, if you use one." {...shared("employee_id")} label="Employee ID (optional)" placeholder="1024" maxLength={40} />
+      <Field help="Meetings before this date never count as missed."
         {...shared("start_date")}
         label="Start date"
         hint="Blank means today. Meetings before this date never count as missed."
         type="date"
       />
-      <SelectField
+      <SelectField help="A tech lead helps run this project and sees its pages. View lets them look; Edit lets them change things."
         id={`${id}-level`}
         name="level"
         label="Tech lead"

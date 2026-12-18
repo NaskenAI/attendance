@@ -1,26 +1,77 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { HelpTip } from "@/components/help-tip";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { notify } from "@/components/ui/sonner";
 import { Textarea } from "@/components/ui/textarea";
 
-type Notes = { label: string; hint?: ReactNode; error?: string };
+type Notes = {
+  label: string;
+  /** The one-line hint behind the ⓘ: what to enter and why it matters. Every field has one. */
+  help: string;
+  /** Shows "Required" after the label. Optional fields say "(optional)" in their label. */
+  required?: boolean;
+  /** Help that stays visible under the field, such as an important warning. */
+  hint?: ReactNode;
+  error?: string;
+};
 
-/** The ids that tie a field to its help text and its error. */
-const describedBy = (id: string, { hint, error }: Omit<Notes, "label">) =>
-  [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") || undefined;
+/** The ids that tie a field to its hint, its help text and its error. */
+const describedBy = (id: string, { hint, error }: Pick<Notes, "hint" | "error">) => [`${id}-help`, hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ");
+
+/** The label, its ⓘ and "Required". */
+export function FieldLabel({ id, label, help, required, htmlFor = true }: Pick<Notes, "label" | "help" | "required"> & { id: string; htmlFor?: boolean }) {
+  return (
+    <span className="flex flex-wrap items-baseline gap-x-1">
+      {htmlFor ? (
+        <label htmlFor={id} className="font-medium">
+          {label}
+        </label>
+      ) : (
+        <span id={`${id}-label`} className="font-medium">
+          {label}
+        </span>
+      )}
+      <HelpTip id={`${id}-help`} label={label} text={help} />
+      {required && <span className="text-xs text-muted-foreground">Required</span>}
+    </span>
+  );
+}
+
+/** The heading of a group of checkboxes or options, with its ⓘ. Each control in the group points at `${id}-help`. */
+export function FieldLegend({ id, label, help, required, className }: Pick<Notes, "label" | "help" | "required"> & { id: string; className?: string }) {
+  return (
+    <legend className={className}>
+      <span className="flex flex-wrap items-baseline gap-x-1">
+        <span className="font-medium">{label}</span>
+        <HelpTip id={`${id}-help`} label={label} text={help} />
+        {required && <span className="text-xs text-muted-foreground">Required</span>}
+      </span>
+    </legend>
+  );
+}
+
+/**
+ * For a checkbox on each row of a list (ticking a to-do done, marking attendance): one hint for the whole list that
+ * screen readers read with each checkbox. These are list controls rather than form fields, so they have no ⓘ.
+ */
+export function ListHint({ id, text }: { id: string; text: string }) {
+  return (
+    <span id={`${id}-help`} hidden>
+      {text}
+    </span>
+  );
+}
 
 /** A label above a field, and help or an error below it. */
-export function FieldFrame({ id, label, hint, error, children }: Notes & { id: string; children: ReactNode }) {
+export function FieldFrame({ id, label, help, required, hint, error, children }: Notes & { id: string; children: ReactNode }) {
   return (
     // A grid, because Radix adds a hidden element that would take up space with margins.
     <div className="grid min-w-0 gap-1">
-      <label htmlFor={id} className="block font-medium">
-        {label}
-      </label>
+      <FieldLabel id={id} label={label} help={help} required={required} />
       {children}
       {hint && (
         <p id={`${id}-hint`} className="text-xs text-muted-foreground">
@@ -43,16 +94,17 @@ type FieldProps = Notes & {
   multiline?: boolean;
 } & Omit<ComponentProps<"input"> & ComponentProps<"textarea">, "id" | "name" | "className" | "ref">;
 
-export function Field({ name, id = name, label, hint, error, multiline, ...input }: FieldProps) {
+export function Field({ name, id = name, label, help, required, hint, error, multiline, ...input }: FieldProps) {
   const shared = {
     ...input,
     id,
     name,
+    required,
     "aria-invalid": Boolean(error),
     "aria-describedby": describedBy(id, { hint, error }),
   };
   return (
-    <FieldFrame {...{ id, label, hint, error }}>
+    <FieldFrame {...{ id, label, help, required, hint, error }}>
       {multiline ? <Textarea rows={3} {...shared} /> : <Input type="text" {...shared} />}
     </FieldFrame>
   );
@@ -77,6 +129,8 @@ export function SelectField({
   id,
   name,
   label,
+  help,
+  required,
   hint,
   error,
   options,
@@ -102,7 +156,7 @@ export function SelectField({
   }, []);
   const hasEmpty = options.some((option) => option.value === "");
   return (
-    <FieldFrame {...{ id, label, hint, error }}>
+    <FieldFrame {...{ id, label, help, required, hint, error }}>
       {name && <input type="hidden" name={name} value={current} />}
       <Select
         value={current === "" && hasEmpty ? EMPTY : current}
@@ -129,19 +183,22 @@ export function SelectField({
   );
 }
 
-type CheckboxFieldProps = { name: string; label: string; hint?: ReactNode; defaultChecked?: boolean };
+type CheckboxFieldProps = { name: string; label: string; help: string; hint?: ReactNode; defaultChecked?: boolean };
 
-export function CheckboxField({ name, label, hint, defaultChecked = false }: CheckboxFieldProps) {
+export function CheckboxField({ name, label, help, hint, defaultChecked = false }: CheckboxFieldProps) {
   const id = useId();
   const [checked, setChecked] = useState(defaultChecked);
   return (
     <div>
       {checked && <input type="hidden" name={name} value="on" />}
-      <label className="flex min-h-9 cursor-pointer items-center gap-2 pointer-coarse:min-h-11">
-        {/* onClick, because Radix also reports React's reset of the form as a change. */}
-        <Checkbox checked={checked} onClick={() => setChecked(!checked)} aria-describedby={hint ? id : undefined} />
-        {label}
-      </label>
+      <span className="flex flex-wrap items-center gap-x-1">
+        <label className="flex min-h-9 cursor-pointer items-center gap-2 pointer-coarse:min-h-11">
+          {/* onClick, because Radix also reports React's reset of the form as a change. */}
+          <Checkbox checked={checked} onClick={() => setChecked(!checked)} aria-describedby={[`${id}-help`, hint && id].filter(Boolean).join(" ")} />
+          {label}
+        </label>
+        <HelpTip id={`${id}-help`} label={label} text={help} />
+      </span>
       {hint && (
         <p id={id} className="pl-8 text-xs text-muted-foreground">
           {hint}

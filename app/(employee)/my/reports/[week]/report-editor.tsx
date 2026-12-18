@@ -31,6 +31,13 @@ type Props = {
 };
 
 /** Saves by itself after a pause in typing, until the report is submitted. */
+/** The hints behind each box's ⓘ. */
+const reportHelp: Record<keyof ReportText, string> = {
+  done: "What you finished or moved forward this week, in a few lines.",
+  next_steps: "Optional. What you plan to do next week.",
+  blockers: "Optional. Anything in your way. Your manager reads this first.",
+};
+
 export function ReportEditor({ draftKey, week, initial, reopened }: Props) {
   const [text, setText] = useState(() => unconfirmed.get(draftKey) ?? initial);
   const [status, setStatus] = useState<{ message: string; failed?: boolean }>({ message: "" });
@@ -127,6 +134,8 @@ export function ReportEditor({ draftKey, week, initial, reopened }: Props) {
             key={key}
             id={key}
             label={required ? label : `${label} (optional)`}
+            help={reportHelp[key]}
+            required={required}
             hint={text[key].length > NEARLY_FULL && `${left} characters left`}
             error={invalid ? "Write what you did before submitting" : undefined}
           >
@@ -138,7 +147,7 @@ export function ReportEditor({ draftKey, week, initial, reopened }: Props) {
               disabled={submitting}
               required={required}
               aria-invalid={invalid}
-              aria-describedby={invalid ? "done-error" : undefined}
+              aria-describedby={[`${key}-help`, text[key].length > NEARLY_FULL && `${key}-hint`, invalid && "done-error"].filter(Boolean).join(" ")}
               onChange={(event) => change(key, event.target.value)}
               onBlur={() => void saveDraft()}
             />

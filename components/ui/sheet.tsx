@@ -10,9 +10,10 @@ import { overlayClass } from "./dialog";
 export const Sheet = SheetPrimitive.Root;
 export const SheetTrigger = SheetPrimitive.Trigger;
 export const SheetTitle = SheetPrimitive.Title;
+export const SheetDescription = SheetPrimitive.Description;
 
-/** A panel from the left edge. */
-export function SheetContent({ className, children, ...props }: ComponentProps<typeof SheetPrimitive.Content>) {
+/** A panel from the left edge, or from the right for panels such as "Needs your attention". */
+export function SheetContent({ className, children, side = "left", ...props }: ComponentProps<typeof SheetPrimitive.Content> & { side?: "left" | "right" }) {
   return (
     <SheetPrimitive.Portal>
       <SheetPrimitive.Overlay data-slot="sheet-overlay" className={overlayClass} />
@@ -20,7 +21,10 @@ export function SheetContent({ className, children, ...props }: ComponentProps<t
         data-slot="sheet-content"
         aria-describedby={undefined}
         className={cn(
-          "fixed inset-y-0 left-0 z-50 w-70 max-w-[85vw] border-r bg-background text-foreground outline-none data-[state=closed]:animate-slide-out data-[state=open]:animate-slide-in",
+          "fixed inset-y-0 z-50 max-w-[85vw] bg-background text-foreground outline-none",
+          side === "left"
+            ? "left-0 w-70 border-r data-[state=closed]:animate-slide-out data-[state=open]:animate-slide-in"
+            : "right-0 w-96 border-l",
           className,
         )}
         {...props}

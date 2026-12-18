@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { SelectField } from "@/components/field";
+import { FieldLegend, SelectField } from "@/components/field";
+import { HelpTip } from "@/components/help-tip";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { sharingLevels, type Sharing } from "@/lib/sharing";
@@ -34,7 +35,7 @@ export function SharingFields({ people, hasTeam, follows, canBeBusy, followsBusy
   const shown = people.filter(({ name }) => name.toLowerCase().includes(search.trim().toLowerCase()));
   return (
     <div className="space-y-3">
-      <SelectField
+      <SelectField help="Who can see it besides you. Nobody else can change it."
         id="sharing"
         name="sharing"
         label="Who can see it"
@@ -51,9 +52,10 @@ export function SharingFields({ people, hasTeam, follows, canBeBusy, followsBusy
         <div>
           {busy && <input type="hidden" name="as_busy" value="on" />}
           <label className="flex min-h-9 w-fit cursor-pointer items-center gap-2 pointer-coarse:min-h-11">
-            <Checkbox checked={busy} onClick={() => setBusy(!busy)} aria-describedby="as-busy-hint" />
+            <Checkbox checked={busy} onClick={() => setBusy(!busy)} aria-describedby="as-busy-help as-busy-hint" />
             Only show that I&apos;m busy
           </label>
+          <HelpTip id="as-busy-help" label="Only show that I'm busy" text="Keeps the details private while still showing when you're not free." />
           <p id="as-busy-hint" className="pl-8 text-xs text-muted-foreground">
             They see a busy block, without its title, project, place or notes.
           </p>
@@ -61,16 +63,16 @@ export function SharingFields({ people, hasTeam, follows, canBeBusy, followsBusy
       )}
       {sharing === "people" && (
         <fieldset className="space-y-2">
-          <legend className="mb-1 font-medium">People</legend>
+          <FieldLegend id="chosen-people" className="mb-1" label="People" help="Tick the people who can see it. Nobody else can." />
           {[...chosen].map((id) => (
             <input key={id} type="hidden" name="people" value={id} />
           ))}
-          {people.length > 8 && <Input aria-label="Find a person" placeholder="Find a person" value={search} onChange={({ target }) => setSearch(target.value)} />}
+          {people.length > 8 && <Input aria-label="Find a person" aria-describedby="chosen-people-help" placeholder="Priya" value={search} onChange={({ target }) => setSearch(target.value)} />}
           <ul className="max-h-60 divide-y divide-row-line overflow-y-auto rounded-lg border bg-card">
             {shown.map(({ id, name }) => (
               <li key={id}>
                 <label className="flex min-h-9 cursor-pointer items-center gap-3 px-3 py-1 hover:bg-muted pointer-coarse:min-h-11">
-                  <Checkbox checked={chosen.has(id)} onClick={() => toggle(id)} />
+                  <Checkbox aria-describedby="chosen-people-help" checked={chosen.has(id)} onClick={() => toggle(id)} />
                   <span className="min-w-0 break-words">{name}</span>
                 </label>
               </li>

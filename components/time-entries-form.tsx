@@ -90,7 +90,7 @@ export function EntriesForm({ entries = [], options, initial, split, onDone }: P
           const minutes = minutesIn(row);
           return (
             <li key={row.key} className="space-y-3 py-4 first:pt-0" aria-label={rows.length > 1 ? `Part ${index + 1}` : undefined}>
-              <SelectField
+              <SelectField help="The project or label the time counts toward."
                 id={`${id}-target`}
                 label="Worked on"
                 placeholder="Choose a project or label"
@@ -102,8 +102,8 @@ export function EntriesForm({ entries = [], options, initial, split, onDone }: P
                 ]}
               />
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field id={`${id}-start`} name="start" label="Start" type="datetime-local" required value={row.start} onChange={({ target }) => change(index, { start: target.value })} />
-                <Field
+                <Field help="When you started, in your own time zone." id={`${id}-start`} name="start" label="Start" type="datetime-local" required value={row.start} onChange={({ target }) => change(index, { start: target.value })} />
+                <Field help="When you stopped, in your own time zone."
                   id={`${id}-end`}
                   name="end"
                   label="End"
@@ -114,7 +114,7 @@ export function EntriesForm({ entries = [], options, initial, split, onDone }: P
                 />
               </div>
               {row.target !== BREAK && (
-                <Field id={`${id}-note`} name="note" label="What I did (optional)" maxLength={500} value={row.note} onChange={({ target }) => change(index, { note: target.value })} />
+                <Field help="Optional. A few words on what you did." id={`${id}-note`} name="note" label="What I did (optional)" maxLength={500} value={row.note} onChange={({ target }) => change(index, { note: target.value })} />
               )}
               <div className="flex min-h-9 flex-wrap items-center justify-between gap-2">
                 <span className="text-xs text-muted-foreground">{minutes > 0 ? formatMinutes(minutes) : ""}</span>

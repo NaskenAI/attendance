@@ -9,9 +9,9 @@ export function NameForm({ name }: { name: string }) {
   const [state, action] = useActionState<NameState, FormData>(saveMyName, { values: { full_name: name } });
   return (
     <form action={action} className="space-y-4" noValidate>
-      <Field
+      <Field help="Your name as you want it on reports. Your manager sees the change."
         name="full_name"
-        label="Your name"
+        label="Your name" placeholder="Priya Sharma"
         hint="Managers see this name in lists and reports."
         required
         maxLength={120}

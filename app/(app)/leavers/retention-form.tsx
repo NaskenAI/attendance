@@ -10,7 +10,7 @@ export function RetentionForm({ years }: { years: number | null }) {
   const [state, action] = useActionState<RetentionState, FormData>(setRetention, { values: { years: years === null ? "" : String(years) } });
   return (
     <form action={action} className="space-y-4" noValidate>
-      <Field
+      <Field help="How long to keep a former employee's details. Leave it empty to keep them until you erase them."
         name="years"
         id="retention-years"
         label="Years after the last working day (optional)"

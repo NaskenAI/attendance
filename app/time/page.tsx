@@ -4,6 +4,7 @@ import { PeriodPicker } from "@/app/(app)/reports/period-picker";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { Figures } from "@/components/figures";
+import { PageTip } from "@/components/page-tip";
 import { PercentBar } from "@/components/percent-bar";
 import { Swatch, TimeChart } from "@/components/time-chart";
 import { withParams } from "@/lib/addresses";
@@ -28,6 +29,7 @@ export default async function MyTimePage({ searchParams }: PageProps<"/time">) {
   return (
     <>
       <TimeHeader current="summary" clock={clock} query={query} />
+      <PageTip id="my-time" />
       <PeriodPicker key={choice.period} choice={choice} options={myRanges} path="/time" />
       {(targets.daily || targets.weekly) && <Progress today={today} {...targets} />}
       <h2 className="text-base font-medium">{describeRange(choice)}</h2>

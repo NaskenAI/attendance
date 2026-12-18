@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { PeriodPicker } from "@/app/(app)/reports/period-picker";
 import { AttendanceBars } from "@/components/attendance-bars";
 import { EmptyState } from "@/components/empty-state";
+import { HowThisPageWorks } from "@/components/how-this-page-works";
 import { PageHeader } from "@/components/page-header";
 import { ReportTable } from "@/components/report-table";
 import { WeeklyChart } from "@/components/weekly-chart";
@@ -33,6 +34,7 @@ export default async function MyAttendancePage({ searchParams }: PageProps<"/my/
             : "The meetings you attended and missed, in every project you have been on."
         }
       />
+      <HowThisPageWorks part="myAttendance" />
       <PeriodPicker key={choice.period} choice={choice} path="/my/attendance" />
       <h2 className="text-base font-medium">{describePeriod(choice.period, report)}</h2>
       {employee.expected === 0 ? (

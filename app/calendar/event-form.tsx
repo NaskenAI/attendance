@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { SubmitButton } from "@/components/button";
 import { Field, FormMessage, SelectField } from "@/components/field";
 import { thenDone } from "@/components/form-dialog";
+import { HelpTip } from "@/components/help-tip";
 import { SharingFields, type SharingProps } from "@/components/sharing-fields";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { Item } from "@/lib/timeline";
@@ -27,14 +28,17 @@ export function EventForm({ item, times, projects, sharing, onDone }: EventFormP
   const [end, setEnd] = useState(times.ends_on);
   return (
     <form action={action} className="space-y-4">
-      <Field name="title" label="Title" maxLength={200} required defaultValue={values?.title ?? item?.title ?? ""} error={errors?.title?.[0]} />
+      <Field help="A short name for the event, such as Sprint review." name="title" label="Title" maxLength={200} required defaultValue={values?.title ?? item?.title ?? ""} error={errors?.title?.[0]} />
       {allDay && <input type="hidden" name="all_day" value="on" />}
-      <label className="flex min-h-9 w-fit cursor-pointer items-center gap-2 pointer-coarse:min-h-11">
-        <Checkbox checked={allDay} onClick={() => setAllDay(!allDay)} />
-        All day
-      </label>
+      <span className="flex flex-wrap items-center gap-x-1">
+        <label className="flex min-h-9 w-fit cursor-pointer items-center gap-2 pointer-coarse:min-h-11">
+          <Checkbox aria-describedby="all-day-help" checked={allDay} onClick={() => setAllDay(!allDay)} />
+          All day
+        </label>
+        <HelpTip id="all-day-help" label="All day" text="For things without a time, such as a holiday. It fills the whole day." />
+      </span>
       <div className="grid grid-cols-2 gap-3">
-        <Field
+        <Field help="The day it starts."
           name="starts_on"
           label="Starts"
           type="date"
@@ -47,11 +51,11 @@ export function EventForm({ item, times, projects, sharing, onDone }: EventFormP
           }}
           error={errors?.starts_on?.[0]}
         />
-        {!allDay && <Field name="start_time" label="Start time" type="time" required defaultValue={values?.start_time ?? times.start_time} error={errors?.start_time?.[0]} />}
-        <Field name="ends_on" label="Ends" type="date" required value={end} onChange={({ target }) => setEnd(target.value)} error={errors?.ends_on?.[0]} />
-        {!allDay && <Field name="end_time" label="End time" type="time" required defaultValue={values?.end_time ?? times.end_time} error={errors?.end_time?.[0]} />}
+        {!allDay && <Field help="When it starts, in your own time zone. Leave it empty for an all-day event." name="start_time" label="Start time" type="time" required defaultValue={values?.start_time ?? times.start_time} error={errors?.start_time?.[0]} />}
+        <Field help="The day it ends." name="ends_on" label="Ends" type="date" required value={end} onChange={({ target }) => setEnd(target.value)} error={errors?.ends_on?.[0]} />
+        {!allDay && <Field help="When it ends, in your own time zone." name="end_time" label="End time" type="time" required defaultValue={values?.end_time ?? times.end_time} error={errors?.end_time?.[0]} />}
       </div>
-      <SelectField
+      <SelectField help="Ties the event to a project, so its people can see it if you share it."
         id="event-project"
         name="project_id"
         label="Project (optional)"
@@ -63,8 +67,8 @@ export function EventForm({ item, times, projects, sharing, onDone }: EventFormP
         ]}
         error={errors?.project_id?.[0]}
       />
-      <Field name="location" label="Location or link (optional)" maxLength={500} defaultValue={values?.location ?? item?.location ?? ""} error={errors?.location?.[0]} />
-      <Field name="notes" label="Notes (optional)" multiline maxLength={2000} defaultValue={values?.notes ?? item?.note ?? ""} error={errors?.notes?.[0]} />
+      <Field help="Where it happens: a room, an address or a meeting link." name="location" label="Location or link (optional)" maxLength={500} defaultValue={values?.location ?? item?.location ?? ""} error={errors?.location?.[0]} />
+      <Field help="Anything people should know or bring." name="notes" label="Notes (optional)" multiline maxLength={2000} defaultValue={values?.notes ?? item?.note ?? ""} error={errors?.notes?.[0]} />
       <SharingFields
         {...sharing}
         initial={{ sharing: item?.event?.sharing ?? "", people: item?.event?.shared_with ?? [], asBusy: item?.event?.as_busy }}

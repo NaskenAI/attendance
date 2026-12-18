@@ -5,6 +5,7 @@ import { z } from "zod";
 import { EmptyState } from "@/components/empty-state";
 import { HowThisPageWorks } from "@/components/how-this-page-works";
 import { PageHeader } from "@/components/page-header";
+import { PageTip } from "@/components/page-tip";
 import { MarkAllRead, Unread } from "@/components/unread";
 import { getUnread } from "@/lib/attention-data";
 import { requireMember } from "@/lib/auth";
@@ -47,6 +48,7 @@ export default async function CatchUpPage({ searchParams }: PageProps<"/catch-up
         actions={!chosen && <CaughtUp />}
       />
       <HowThisPageWorks part="catchUp" />
+      <PageTip id="catch-up" />
       <RangePicker from={from} to={to} />
       <section className="space-y-3">
         <h2 className="text-base font-medium">Waiting on you ({data.waiting_on_you.length})</h2>

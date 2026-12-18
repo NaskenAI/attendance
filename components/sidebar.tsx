@@ -9,6 +9,7 @@ import { saveTheme } from "@/app/theme/actions";
 import { Brand } from "@/components/brand";
 import { ClockControl } from "@/components/clock";
 import { PersonAvatar } from "@/components/person";
+import { IconTip } from "@/components/help-tip";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -131,11 +132,13 @@ export function MobileBar(props: Props) {
         <Brand />
       </Link>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label="Open menu">
-            <Menu />
-          </Button>
-        </SheetTrigger>
+        <IconTip text="Open the menu to move around the app.">
+          <SheetTrigger asChild>
+            <Button variant="ghost" size="icon" aria-label="Open menu">
+              <Menu />
+            </Button>
+          </SheetTrigger>
+        </IconTip>
         <SheetContent>
           <SheetTitle className="sr-only">Menu</SheetTitle>
           <SidebarContent {...props} onNavigate={() => setOpen(false)} />

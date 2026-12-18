@@ -13,6 +13,7 @@ import type { AccessChoice } from "@/lib/access-levels";
 import { byName } from "@/lib/employee-sort";
 import { shownName } from "@/lib/person-name";
 import type { Register } from "@/lib/register";
+import { techLeadHelp } from "@/lib/access-levels";
 
 type Employee = {
   id: string;
@@ -51,10 +52,10 @@ export function EmployeeList({ employees, caption, showProject, register, leads,
     ...(showRegister
       ? [
           { label: `Last ${register.meetings.length} meetings`, wide: true },
-          { label: "Rate", numeric: true, sort: "asc" as const },
+          { label: "Rate", numeric: true, sort: "asc" as const, help: "The share of meetings attended, out of those they were expected at." },
         ]
       : []),
-    ...(leads ? [{ label: "Tech lead" }] : []),
+    ...(leads ? [{ label: "Tech lead", help: techLeadHelp }] : []),
   ];
 
   return (

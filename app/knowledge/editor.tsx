@@ -115,7 +115,7 @@ export function Editor({ action, initial, sections, scopes, askChange, askNote, 
         />
       </FieldFrame>
       {askChange && (
-        <SelectField help="Small fix keeps who has read it; Changed the rules asks everyone to read it again."
+        <SelectField hint="If you choose Changed the rules, everyone who confirmed this page has to read it and confirm again." help="Small fix keeps who has read it; Changed the rules asks everyone to read it again."
           id="knowledge-change"
           name="change"
           label="What kind of change is this?"

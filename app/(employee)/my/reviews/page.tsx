@@ -6,6 +6,7 @@ import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { HowThisPageWorks } from "@/components/how-this-page-works";
 import { PageHeader } from "@/components/page-header";
+import { PageTip } from "@/components/page-tip";
 import { PullLink } from "@/components/pull-link";
 import { ReviewOnGitHub } from "@/components/review-link";
 import { Status, type StatusTone } from "@/components/status";
@@ -52,6 +53,7 @@ export default async function MyReviewsPage({ searchParams }: PageProps<"/my/rev
       />
       <GitHubResultMessage message={githubMessage(github)} />
       <HowThisPageWorks part="myReviews" />
+      <PageTip id="reviews" />
       {!usable && (
         <p className="text-muted-foreground">
           {ready ? "Your project has no GitHub repositories yet. A manager can add them." : "GitHub isn't connected. A manager has to set it up for this app first."}

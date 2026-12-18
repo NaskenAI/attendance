@@ -2,6 +2,7 @@ import { AccessSelect } from "@/app/(app)/managers/access-select";
 import { DataTable } from "@/components/data-table";
 import { Person } from "@/components/person";
 import { listAccess } from "@/lib/access-data";
+import { accessHelp } from "@/lib/access-levels";
 
 /** Who can see or change this project. For the super admin only. */
 export async function ProjectAccess({ projectId, name }: { projectId: string; name: string }) {
@@ -17,7 +18,7 @@ export async function ProjectAccess({ projectId, name }: { projectId: string; na
       {people.length > 0 && (
         <DataTable
           caption="Access to this project"
-          columns={[{ label: "Person" }, { label: "Access" }]}
+          columns={[{ label: "Person" }, { label: "Access", help: accessHelp }]}
           rows={people.map((person) => ({
             key: person.id,
             cells: [

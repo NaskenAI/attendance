@@ -7,6 +7,7 @@ import { HowThisPageWorks } from "@/components/how-this-page-works";
 import { MarkAllRead } from "@/components/unread";
 import { getUnread } from "@/lib/attention-data";
 import { PageHeader } from "@/components/page-header";
+import { PageTip } from "@/components/page-tip";
 import { Button } from "@/components/ui/button";
 import { requireMember } from "@/lib/auth";
 import { formatDay } from "@/lib/dates";
@@ -56,6 +57,7 @@ export default async function KnowledgePage({ searchParams }: PageProps<"/knowle
         }
       />
       <HowThisPageWorks part="knowledge" />
+      <PageTip id="knowledge" />
       <KnowledgeSearch initial={search} />
       {!search && (
         <section id="using-this-app" aria-labelledby="using-this-app-title" className="scroll-mt-4 space-y-3">

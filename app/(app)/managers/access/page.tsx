@@ -10,6 +10,7 @@ import { requireSuperAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { AccessSelect, ManageAll } from "../access-select";
 import { AdminTabs } from "../admin-tabs";
+import { accessHelp } from "@/lib/access-levels";
 
 export const metadata: Metadata = { title: "Project access" };
 
@@ -40,7 +41,7 @@ export default async function ProjectAccessPage() {
           wide
           columns={[
             { label: "Person", sort: "asc" },
-            ...projects.data.map(({ id, name }) => ({ key: id, label: name })),
+            ...projects.data.map(({ id, name }) => ({ key: id, label: name, help: accessHelp })),
             { label: "Shortcut", hideLabel: true, wide: true },
           ]}
           rows={people.map((person) => ({

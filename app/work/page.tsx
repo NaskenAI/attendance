@@ -4,6 +4,7 @@ import { EmptyState } from "@/components/empty-state";
 import { HowThisPageWorks } from "@/components/how-this-page-works";
 import { ListPart } from "@/components/list-part";
 import { PageHeader } from "@/components/page-header";
+import { PageTip } from "@/components/page-tip";
 import { MarkAllRead } from "@/components/unread";
 import { getUnread } from "@/lib/attention-data";
 import { requireMember } from "@/lib/auth";
@@ -37,6 +38,7 @@ export default async function MyWorkPage() {
         }
       />
       <HowThisPageWorks part="work" />
+      <PageTip id="work" />
       <ListPart title={`Assigned to me (${work.assigned.length})`} action={<MarkAllRead kind="work_item" ids={unreadIn(work.assigned)} />}>
         {work.assigned.length > 0 ? (
           <ItemTable caption="Assigned to me" items={work.assigned} show="creator" unread={unread} />

@@ -45,7 +45,7 @@ function ReviewForm({ id, decision, suggestion, onDone }: { id: string; decision
   return (
     <form action={action} className="space-y-4" noValidate>
       {decision === "publish" && suggestion && (
-        <SelectField help="Small fix keeps who has read it; Changed the rules asks everyone to read it again."
+        <SelectField hint="If you choose Changed the rules, everyone who confirmed this page has to read it and confirm again." help="Small fix keeps who has read it; Changed the rules asks everyone to read it again."
           id="review-change"
           name="change"
           label="What kind of change is this?"

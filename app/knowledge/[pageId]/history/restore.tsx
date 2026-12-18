@@ -11,7 +11,7 @@ export function RestoreVersion({ id, number }: { id: string; number: number }) {
   return (
     <div className="flex flex-wrap items-end gap-2">
       <div className="w-64">
-        <SelectField help="Small fix keeps who has read it; Changed the rules asks everyone to read it again."
+        <SelectField hint="If you choose Changed the rules, everyone who confirmed this page has to read it and confirm again." help="Small fix keeps who has read it; Changed the rules asks everyone to read it again."
           id={`restore-${number}`}
           label="Kind of change"
           options={[

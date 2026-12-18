@@ -238,8 +238,8 @@ function PeopleTable({ rows }: { rows: ReviewerRow[] }) {
         { label: "Merged", numeric: true, sort: "desc" },
         { label: "Reviews given", sort: "desc" },
         { label: "Reviews received", numeric: true, sort: "desc" },
-        { label: "Waiting on them", numeric: true, sort: "desc" },
-        { label: "Median time to review", sort: "asc" },
+        { label: "Waiting on them", numeric: true, sort: "desc", help: "Pull requests that asked this person for a review and still have none from them." },
+        { label: "Median time to review", sort: "asc", help: "The middle time between being asked and reviewing, so one slow review doesn't skew it." },
       ]}
       rows={rows.map((row) => ({
         key: row.key,

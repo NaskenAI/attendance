@@ -5,11 +5,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { hideUntilTomorrow, panelOpened } from "@/app/attention/actions";
+import { IconTip } from "@/components/help-tip";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { notify } from "@/components/ui/sonner";
 import { titleWithCount, type Attention, type NewsEntry, type TodoEntry } from "@/lib/attention-state";
 import { formatDateTime } from "@/lib/dates";
+import { attentionLearnMore } from "@/lib/tips";
 
 /**
  * The bell at the top of every page, its count, and the "Needs your attention" panel. The panel opens by itself once
@@ -42,14 +44,16 @@ export function AttentionBell({ attention, timeZone }: { attention: Attention; t
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <Button variant="ghost" size="icon" aria-label={total > 0 ? `Needs your attention: ${total}` : "Needs your attention: nothing"} onClick={() => setOpen(true)} className="relative">
-        <Bell aria-hidden="true" />
-        {total > 0 && (
-          <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 min-w-5 rounded-full bg-primary px-1 text-center text-xs leading-5 font-medium text-primary-foreground">
-            {total > 99 ? "99+" : total}
-          </span>
-        )}
-      </Button>
+      <IconTip text="Open what needs your attention: things to do, and what's new.">
+        <Button variant="ghost" size="icon" aria-label={total > 0 ? `Needs your attention: ${total}` : "Needs your attention: nothing"} onClick={() => setOpen(true)} className="relative">
+          <Bell aria-hidden="true" />
+          {total > 0 && (
+            <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 min-w-5 rounded-full bg-primary px-1 text-center text-xs leading-5 font-medium text-primary-foreground">
+              {total > 99 ? "99+" : total}
+            </span>
+          )}
+        </Button>
+      </IconTip>
       <SheetContent side="right" className="overflow-y-auto">
         <div className="space-y-6 p-4">
           <div className="space-y-1">
@@ -84,7 +88,7 @@ export function AttentionBell({ attention, timeZone }: { attention: Attention; t
               <p className="text-muted-foreground">Nothing new. When someone asks you for something or replies, it shows here.</p>
             )}
           </section>
-          <Link href="/knowledge/guide/getting-started#needs-your-attention" onClick={() => setOpen(false)} className="link inline-flex min-h-9 items-center">
+          <Link href={attentionLearnMore} onClick={() => setOpen(false)} className="link inline-flex min-h-9 items-center">
             Learn more
           </Link>
         </div>

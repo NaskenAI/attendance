@@ -25,7 +25,6 @@ const failed = "Not saved. Check your connection and try again.";
 
 function refresh() {
   revalidatePath("/calendar");
-  revalidatePath("/timeline");
 }
 
 export async function saveEvent(id: string | null, _previous: EventState, formData: FormData): Promise<EventState> {

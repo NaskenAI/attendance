@@ -5,13 +5,14 @@ import { ButtonLink } from "@/components/button-link";
 import { Tabs } from "@/components/tabs";
 import { withParams } from "@/lib/addresses";
 import { requireMember } from "@/lib/auth";
-import { calendarRange, calendarViews, describeCalendar, onCalendar, parseCalendar, stepCalendar, type CalendarView } from "@/lib/calendar";
+import { calendarRange, calendarViews, describeCalendar, onCalendar, parseCalendar, stepCalendar, TEAM_DAY, type CalendarView } from "@/lib/calendar";
 import { zoneName } from "@/lib/dates";
 import { getPeopleToShareWith, getSharing } from "@/lib/sharing-data";
 import { getClock } from "@/lib/time-data";
 import { getCalendarLink, getTimeline } from "@/lib/timeline-data";
 import { CalendarBoard } from "./calendar-board";
 import { CalendarHeader } from "./calendar-header";
+import { TeamDay } from "./_team/team-day";
 
 export const metadata: Metadata = { title: "Calendar" };
 
@@ -19,7 +20,9 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
   const profile = await requireMember();
   const { timezone, now, projects } = await getClock();
   const today = now.slice(0, 10);
-  const choice = parseCalendar(await searchParams, today);
+  const query = await searchParams;
+  if (query.view === TEAM_DAY) return <TeamDay query={query} />;
+  const choice = parseCalendar(query, today);
   const [items, usual, people, linkMade] = await Promise.all([getTimeline(calendarRange(choice)), getSharing("event"), getPeopleToShareWith(), getCalendarLink()]);
   const address = (change: Partial<typeof choice>) => withParams("/calendar", { ...choice, ...change });
   const hasTeam = profile.role === "employee";
@@ -41,7 +44,10 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
         <Tabs
           label="View"
           look="switch"
-          tabs={Object.entries(calendarViews).map(([key, label]) => ({ href: address({ view: key as CalendarView }), label, current: key === choice.view }))}
+          tabs={[
+            ...Object.entries(calendarViews).map(([key, label]) => ({ href: address({ view: key as CalendarView }), label, current: key === choice.view })),
+            { href: withParams("/calendar", { view: TEAM_DAY, date: choice.date }), label: "Team day", current: false },
+          ]}
         />
         <div className="flex items-center gap-1">
           <IconTip text={`Go back one ${choice.view}.`}>

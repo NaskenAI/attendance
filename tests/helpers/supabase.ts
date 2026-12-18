@@ -114,7 +114,7 @@ export function accessTokenFor(userId: string, claims: Record<string, string> = 
     aud: "authenticated",
     role: "authenticated",
     // A little in the past, so a clock a second ahead of the database never makes it "issued in the future".
-    iat: now - 30,
+    iat: now - 300,
     exp: now + 3600,
     ...claims,
   })}`;

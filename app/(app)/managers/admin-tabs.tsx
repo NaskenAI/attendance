@@ -7,7 +7,6 @@ const tabs = [
   { key: "left", href: "/managers?tab=left", label: "Left" },
   { key: "access", href: "/managers/access", label: "Project access" },
   { key: "removed", href: "/managers?tab=removed", label: "Rejected and revoked" },
-  { key: "audit", href: "/managers/audit", label: "Audit log" },
 ] as const;
 
 export function AdminTabs({ current }: { current: (typeof tabs)[number]["key"] }) {

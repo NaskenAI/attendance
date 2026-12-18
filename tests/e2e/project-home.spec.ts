@@ -27,9 +27,12 @@ test("the projects table leads into every part of a project", async ({ page, con
   await apiClient(await createUserWithRole("pending")).rpc("submit_employee_request", { p_full_name: "Joiner", p_project_id: projectId });
 
   await page.goto("/");
-  await expect((await openMenu(page)).getByRole("link")).toHaveText(["Projects", "Knowledge", "Reports", "People", /^Requests\d+ waiting for approval$/, "My time", "To-dos", "Timeline", "Calendar", "My work", "Catch-up"]);
+  await expect((await openMenu(page)).getByRole("link")).toHaveText(["Home", "My work", "Calendar", "My time", "Projects", /^People\d+ waiting for approval$/, "Reports", "Knowledge"]);
   await page.getByRole("button", { name: "Close" }).click();
-  await expect(page.getByText(/(person is|people are) waiting for approval/)).toBeVisible();
+  // Home lists the request under Needs you; the projects table is on Projects.
+  await expect(page.getByRole("region", { name: "Needs you" }).getByText("Joiner").first()).toBeVisible();
+  await openFromMenu(page, "Projects");
+  await expect(page).toHaveURL("/projects");
   const row = page.getByRole("row").filter({ hasText: name });
   await expect(row).toContainText("Not started");
   await expect(row).toContainText("50%");
@@ -38,7 +41,7 @@ test("the projects table leads into every part of a project", async ({ page, con
   // The row's link covers every cell, so the click is sent to that spot rather than to the text.
   await row.getByText("50%").click({ force: true });
   await expect(page).toHaveURL(`/projects/${projectId}`);
-  await expect(page.getByText("Today's 9:30 am meeting (Kolkata time) has not started. 3 people are expected.")).toBeVisible();
+  await expect(page.getByText("Today's 9:30 am meeting has not started. 3 people are expected.")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Start meeting/ })).toBeVisible();
   const attention = page.getByRole("listitem").filter({ hasText: "Ben Example" });
   await expect(attention).toContainText("0% attendance: 0 of the last 1 meeting");
@@ -79,7 +82,14 @@ test("old addresses lead to the new pages", async ({ page, context }) => {
     [`/employees?project=${id}&show=archived`, `/projects/${id}/people?show=archived`],
     [`/reports?project=${id}&period=all&view=employees`, `/projects/${id}/reports?period=all&view=employees`],
     [`/reports?project=${id}&view=weekly-reports&period=all`, `/projects/${id}/weekly-reports?period=all`],
-    ["/projects", "/"],
+    // Pages that moved in the redesign. A signed-in member is never sent to /privacy's public page.
+    ["/catch-up?from=2026-12-01", "/?from=2026-12-01#since"],
+    ["/to-dos", "/work?tab=to-dos"],
+    ["/to-dos/shared", "/work?tab=to-dos&view=shared"],
+    ["/timeline?date=2026-12-01&view=week", "/calendar?view=team&date=2026-12-01"],
+    ["/email-settings", "/settings#notifications"],
+    ["/time/settings", "/settings#time-tracking"],
+    ["/privacy", "/settings#privacy"],
   ];
   for (const [from, to] of moves) {
     await page.goto(from);
@@ -107,6 +117,11 @@ test("an employee starts from their project", async ({ page, context }) => {
 
   await signInAs(context, await createAuthUser(email));
   await page.goto("/");
+  // Home shows the meeting, the month and the report, and opens the project's own page.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Home");
+  await expect(page.getByRole("region", { name: "Today" })).toContainText("You attended");
+  await page.getByRole("link", { name: `Open ${name}` }).click();
+  await expect(page).toHaveURL("/my/project");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
   await expect(page.getByText("Evening batch")).toBeVisible();
   await expect(page.getByText("6:00 pm Kolkata time").first()).toBeVisible();
@@ -124,7 +139,7 @@ test("an employee starts from their project", async ({ page, context }) => {
   await page.getByRole("link", { name: /^Write/ }).click();
   await page.getByLabel("What I did").fill("Started");
   await expect(page.getByText(/Draft saved/)).toBeVisible();
-  await page.goto("/");
+  await page.goto("/my/project");
   await expect(page.getByRole("link", { name: /^Continue/ })).toBeVisible();
 });
 
@@ -152,7 +167,7 @@ test("a full register scrolls inside its own box on a phone", async ({ page, con
   await expectNoSidewaysScroll(page);
 
   await signInAs(context, await createAuthUser(email));
-  await page.goto("/");
+  await page.goto("/my/project");
   await expect(page.getByRole("table", { name: "My register" })).toBeVisible();
   await expectNoSidewaysScroll(page);
 });

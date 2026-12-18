@@ -24,3 +24,17 @@ export function PageSkeleton() {
     </div>
   );
 }
+
+/** One part of a page that has not arrived yet: its heading and two lines. */
+export function SectionSkeleton({ title }: { title: string }) {
+  return (
+    <div role="status" className="space-y-2">
+      <span className="sr-only">Loading {title}…</span>
+      <p aria-hidden="true" className="text-base font-medium">
+        {title}
+      </p>
+      <Skeleton className="h-4 w-1/2" />
+      <Skeleton className="h-4 w-1/3" />
+    </div>
+  );
+}

@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { requireProjectViewer } from "@/lib/auth";
 import { ProjectsOverview } from "./overview";
 
-export const metadata: Metadata = { title: "Archived projects" };
+export async function generateMetadata({ searchParams }: PageProps<"/projects">): Promise<Metadata> {
+  return { title: (await searchParams).show === "archived" ? "Archived projects" : "Projects" };
+}
 
-/** Active projects are on the start page, so only the archived ones are here. */
+/** Every project the viewer can see, with how each stands today; or the archived ones. */
 export default async function ProjectsPage({ searchParams }: PageProps<"/projects">) {
   await requireProjectViewer();
-  if ((await searchParams).show !== "archived") redirect("/");
-  return <ProjectsOverview archived />;
+  return <ProjectsOverview archived={(await searchParams).show === "archived"} />;
 }

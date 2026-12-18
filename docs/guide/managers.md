@@ -6,11 +6,14 @@ Managers run one or more projects. A manager has **View** or **Edit** access to 
 
 | Item | What it's for |
 | --- | --- |
+| **Home** | Approvals and overdue items under **Needs you**, today's meetings with **Start** or **Record**, and what changed. |
+| **My work** | Work items asked of you, escalated to you, or that you asked of others; blockers; your to-dos. |
+| **Calendar** | Your events, your projects' meetings, and **Team day**. |
+| **My time** | Your own hours. |
 | **Projects** | Every project you can see, and each project's tabs. |
-| **Knowledge** | Rules, best practices and how-tos; also **To review** and **Sections**. |
+| **People** | Everyone in your projects, current and former. **Requests** shows a count while people wait for approval. |
 | **Reports** | Attendance, weekly reports, reviews and time across your projects. |
-| **People** | Everyone in your projects, active and archived. |
-| **Requests** | People waiting for approval to join your projects. |
+| **Knowledge** | Rules, best practices and how-tos; also **To review** and **Sections**. |
 
 Each project has these tabs:
 
@@ -31,7 +34,7 @@ With **View** access you can see a project; with **Edit** access you can change 
 
 ## Add people
 
-1. Open [Projects](/), choose the project and open **People**.
+1. Open [Projects](/projects), choose the project and open **People**.
 2. To add one person, press **Add employee**, fill in their name and Google account, and save.
 3. To add many, press **Add many**. Paste them under **Paste employees, one per line**, or **Or choose a CSV file**.
 4. They sign in with Google and the app opens. A person who signs in first waits under [Requests](/managers/requests) for **Approve employee**.

@@ -41,7 +41,8 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   // No traces or videos: CI output of this repository is public.
   reporter: "list",
-  use: { ...devices["Pixel 7"], viewport: { width: 360, height: 740 }, baseURL: `http://localhost:${port}` },
+  // The first sign-in saves the browser's time zone, so every browser is in India unless a test says otherwise.
+  use: { ...devices["Pixel 7"], viewport: { width: 360, height: 740 }, baseURL: `http://localhost:${port}`, timezoneId: "Asia/Kolkata" },
   webServer: [
     {
       command: `node tests/helpers/fake-services.mts ${servicesPort}`,

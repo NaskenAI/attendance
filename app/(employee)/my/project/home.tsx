@@ -12,7 +12,8 @@ import { Status, type StatusTone } from "@/components/status";
 import { TeamReportTable } from "@/components/team-report-table";
 import { WeekStatus } from "@/components/week-status";
 import { requireEmployee } from "@/lib/auth";
-import { formatDay, formatTime, formatWeek, zoneName } from "@/lib/dates";
+import { formatDay, formatWeek, timeForViewer } from "@/lib/dates";
+import { getMyToday } from "@/lib/time-data";
 import { getMyAccount, getMyAttendance } from "@/lib/my-account";
 import { getMyProject, getMyRegister, type MyProject } from "@/lib/project-home";
 import { asSentence, scheduleSentence } from "@/lib/schedule";
@@ -55,7 +56,7 @@ export async function MyProjectHome({ github: result }: { github?: string | stri
       {connectFirst && <ConnectFirst back="/my/project" why="Until then, your work doesn't show in reviews or weekly reports." />}
       <dl className="divide-y divide-row-line rounded-lg border bg-card md:grid md:grid-cols-3 md:divide-x md:divide-y-0">
         <Part label="Next meeting">
-          <NextMeeting project={project} zone={zoneName(account.timezone)} />
+          <NextMeeting project={project} projectZone={account.timezone} viewerZone={(await getMyToday()).timezone} />
         </Part>
         <Part label="This week's report">
           <MyReport week={weeks[0]} />
@@ -105,14 +106,16 @@ const todayStatuses: Record<MyProject["today"][number]["status"], { label: strin
   cancelled: { label: "Cancelled", tone: "neutral" },
 };
 
-function NextMeeting({ project, zone }: { project: MyProject; zone: string }) {
-  const { today, next } = project;
+/** Times in the viewer's zone, with the project's in brackets where it differs. */
+export function NextMeeting({ project, projectZone, viewerZone }: { project: MyProject; projectZone: string; viewerZone: string }) {
+  const { today, next, day } = project;
+  const at = (date: string, time: string) => timeForViewer(date, time, projectZone, viewerZone);
   return (
     <>
       {today.map(({ start_time, status }, index) => (
         <div key={index}>
           <p>
-            Today, {formatTime(start_time)} {zone}
+            Today, {at(day, start_time)}
           </p>
           <Status tone={todayStatuses[status].tone}>{todayStatuses[status].label}</Status>
         </div>
@@ -120,7 +123,7 @@ function NextMeeting({ project, zone }: { project: MyProject; zone: string }) {
       {next ? (
         <p className={today.length > 0 ? "text-muted-foreground" : ""}>
           {today.length > 0 && "Next: "}
-          {formatDay(next.day)}, {formatTime(next.start_time)} {zone}
+          {formatDay(next.day)}, {at(next.day, next.start_time)}
         </p>
       ) : (
         today.length === 0 && <p>None scheduled</p>
@@ -129,7 +132,7 @@ function NextMeeting({ project, zone }: { project: MyProject; zone: string }) {
   );
 }
 
-function MyReport({ week }: { week?: ReportWeek }) {
+export function MyReport({ week }: { week?: ReportWeek }) {
   if (!week) return <p>Not used in this project</p>;
   const { status, week_start, due_on } = week;
   const action = !isWritable(status) ? "View" : status === "draft" || status === "reopened" ? "Continue" : "Write";

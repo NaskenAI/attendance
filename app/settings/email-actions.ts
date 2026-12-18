@@ -16,6 +16,6 @@ export async function saveEmailSettings(_previous: EmailSettingsState, formData:
     submissions: (profile.role !== "employee" || profile.lead !== null) && formData.get("submissions") === "on",
   });
   if (error) return { message: "Not saved. Check your connection and try again." };
-  revalidatePath("/email-settings");
+  revalidatePath("/settings");
   return { saved: "Email settings saved" };
 }

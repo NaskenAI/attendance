@@ -34,9 +34,9 @@ test("an employee sees their own attendance and no manager page", async ({ page,
   expect(await sql("select full_name from public.employees where id = $1", [employeeId])).toEqual([{ full_name: "Viewer Renamed" }]);
 
   const menu = await openMenu(page);
-  await expect(menu.getByRole("link")).toHaveText(["My project", "Knowledge", "My attendance", "My reports", "My time", "To-dos", "Timeline", "Calendar", "My work", "Catch-up", "Reviews"]);
-  await menu.getByRole("link", { name: "My reports" }).click();
-  await expect(page.getByRole("heading", { name: "My reports" })).toBeVisible();
+  await expect(menu.getByRole("link")).toHaveText(["Home", "My work", "Calendar", "My time", "Weekly reports", "Reviews", "Knowledge"]);
+  await menu.getByRole("link", { name: "Weekly reports" }).click();
+  await expect(page.getByRole("heading", { name: "Weekly reports" })).toBeVisible();
 
   const direct = [`/employees/${employeeId}`, `/employees/${colleague}`, `/reports/employees/${employeeId}`, `/meetings/${attended}`];
   const other = await addProjectRow("Hidden project");
@@ -83,7 +83,9 @@ test("ask to join, get rejected, ask again and be approved", async ({ page, cont
 
   await signInAs(context, adminId);
   await page.goto("/");
-  await openFromMenu(page, "Requests");
+  // Requests are a tab of People, shown while someone waits.
+  await openFromMenu(page, "People");
+  await page.getByRole("link", { name: /^Requests \(\d+\)$/ }).click();
   const card = page.getByRole("row").filter({ hasText: email });
   await expect(card).toContainText(`Possible duplicate: ${listed} is already in ${project}`);
   await expectNoSidewaysScroll(page);
@@ -113,13 +115,13 @@ test("ask to join, get rejected, ask again and be approved", async ({ page, cont
   await expect(card).toHaveCount(0);
   expect(await roleOf(userId)).toBe("employee");
 
-  await page.goto("/managers/audit?action=employee_request.approved");
+  await page.goto("/settings/audit?action=employee_request.approved");
   await expect(page.getByRole("table", { name: "Audit log" }).getByRole("rowheader").first()).toContainText(`Approved employee request: Asha Corrected (${project})`);
 
   await signInAs(context, userId);
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: project })).toBeVisible();
-  await openFromMenu(page, "My attendance");
+  await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
+  await page.getByRole("link", { name: "See full history" }).click();
   await expect(page.getByText("No meetings count for you in this period.")).toBeVisible();
 });
 

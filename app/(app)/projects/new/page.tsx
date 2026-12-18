@@ -13,7 +13,7 @@ export default async function NewProjectPage() {
     <>
       <PageHeader
         title="New project"
-        crumbs={[{ href: "/", label: "Projects" }]}
+        crumbs={[{ href: "/projects", label: "Projects" }]}
         description="You can change all of this later, in the project's settings."
       />
       <ProjectForm projectId={null} timeZones={timeZoneNames()} emailReady={isReportEmailReady()} />

@@ -49,8 +49,10 @@ describe("the tab title", () => {
     expect(unreadFor("/work", counts, "employee")).toBe(2);
     expect(unreadFor("/knowledge", counts, "admin")).toBe(5);
     expect(unreadFor("/feedback/inbox", counts, "super_admin")).toBe(4);
-    expect(unreadFor("/", counts, "employee")).toBe(6);
-    expect(unreadFor("/", counts, "admin")).toBe(7);
+    expect(unreadFor("/my/reports", counts, "employee")).toBe(6);
+    expect(unreadFor("/projects", counts, "admin")).toBe(7);
+    expect(unreadFor("/projects/some-project", counts, "employee")).toBe(7);
+    expect(unreadFor("/", counts, "admin")).toBe(0);
     expect(unreadFor("/time", counts, "employee")).toBe(0);
   });
 });
@@ -79,8 +81,8 @@ describe("tips", () => {
   });
 
   it("can't be hidden by Show tips when they're field help, tooltips or empty states", () => {
-    // Only the first-visit tip reads the setting; the rest save it, show it in Email settings, or describe its type.
-    const setting = ["app/attention/actions.ts", "app/email-settings/attention-form.tsx", "app/email-settings/page.tsx", "lib/attention-state.ts", "lib/database.types.ts"];
+    // Only the first-visit tip reads the setting; the rest save it, show it in Settings, or describe its type.
+    const setting = ["app/attention/actions.ts", "app/settings/forms.tsx", "app/settings/page.tsx", "lib/attention-state.ts", "lib/database.types.ts"];
     expect(code.filter(({ file, text }) => /show_tips/.test(text) && !setting.includes(file)).map(({ file }) => file)).toEqual(["components/page-tip.tsx"]);
   });
 });

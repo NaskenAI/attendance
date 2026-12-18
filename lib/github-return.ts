@@ -15,10 +15,10 @@ export function githubReturnPage(value: unknown): GitHubReturnPage {
   return githubReturnPages.find((page) => page === value) ?? "/my/attendance";
 }
 
-/** Where to send them with the result. The project home is served at the start page. */
+/** Where to send them with the result. */
 export function githubResultAddress(page: GitHubReturnPage, result: GitHubResult) {
   if (page === "/my/attendance") return `/my/attendance?github=${result}#github`;
-  return `${page === "/my/project" ? "/" : page}?github=${result}`;
+  return `${page}?github=${result}`;
 }
 
 /** The message for ?github=, or nothing for anything else. */

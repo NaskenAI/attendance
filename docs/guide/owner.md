@@ -6,20 +6,21 @@ The Owner sees every project and is the only one who manages managers. Everythin
 
 | Item | What it's for |
 | --- | --- |
-| **Managers** | Approve, remove and organise managers, project access and the audit log. |
-| **Feedback** | Every bug report and idea people sent. |
+| **People** | Its **Managers** tab approves, removes and organises managers and their project access. |
+| **Feedback** | Every bug report and idea people sent, with a count of new ones. |
+| **Settings** | In the account menu. **Organisation** shows whether email is set up, how long records of former employees are kept, and the audit log. |
 
 ## Managers
 
-1. Open [Managers](/managers).
+1. Open [People](/employees) and choose **Managers**, or open [Managers](/managers).
 2. Under **Pending requests**, press **Approve** or **Reject**.
 3. Under **Current managers**, press **Revoke** to remove access, or **Mark as left**.
 4. Under **Project access**, give each manager **None**, **View** or **Edit** for each project.
-5. **Audit log** lists who changed what.
+5. The [Audit log](/settings/audit), which lists who changed what, is under **Organisation** in Settings.
 
 ## Projects and tech leads
 
-1. Press **New project** on [Projects](/) to add one.
+1. Press **New project** on [Projects](/projects) to add one.
 2. On a project's **People** tab, choose a tech lead's access in the **Tech lead** column.
 3. Under **Settings**, press **Archive project** to close a project. Its records stay.
 
@@ -39,6 +40,6 @@ The Owner sees every project and is the only one who manages managers. Everythin
 
 ## Keep records of former employees
 
-1. Open [People](/employees) and choose **Archived**.
+1. Open [Settings](/settings#organisation) and find **Organisation**.
 2. Under **Keep records of former employees**, set **Years after the last working day**.
 3. On a leaver's **Leaver summary**, **Erase personal details now** removes their name and details at once. This can't be undone.

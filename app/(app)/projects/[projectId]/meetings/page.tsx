@@ -1,4 +1,5 @@
 import { CalendarCheck, Users } from "lucide-react";
+import { getMyToday } from "@/lib/time-data";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CancelScheduled } from "@/app/(app)/meetings/scheduled-actions";
@@ -40,7 +41,7 @@ export default async function ProjectMeetingsPage({
       ) : (
         overview.people > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <p className="max-w-[75ch]">{describeToday(overview)}</p>
+            <p className="max-w-[75ch]">{describeToday(overview, (await getMyToday()).timezone)}</p>
             {canStart && (
               <div className="flex flex-wrap gap-2">
                 {overview.today?.status === "not_started" && (

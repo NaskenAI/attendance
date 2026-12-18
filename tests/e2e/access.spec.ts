@@ -44,26 +44,34 @@ test("rejected and revoked users see only the not-approved page", async ({ page,
 
 test("old addresses of the managers pages still work", async ({ page, context }) => {
   await signInAs(context, await ensureSuperAdmin());
-  for (const path of ["", "/access", "/requests", "/audit?action=access.changed", "?tab=current"]) {
+  for (const path of ["", "/access", "/requests", "?tab=current"]) {
     await page.goto(`/admins${path}`);
     await expect(page).toHaveURL(`/managers${path}`);
     await expect(page.getByRole("navigation", { name: "Manager lists" })).toBeVisible();
   }
+  // The audit log moved on to Settings, with its filter.
+  // Two redirects, the second inside a streamed page, so the first navigation is cut short on purpose.
+  await page.goto("/admins/audit?action=access.changed").catch((error: Error) => {
+    if (!error.message.includes("ERR_ABORTED")) throw error;
+  });
+  await expect(page).toHaveURL("/settings/audit?action=access.changed");
+  await expect(page.getByRole("heading", { level: 1, name: "Audit log" })).toBeVisible();
 });
 
 test("a manager without projects is told to ask, and cannot open the manager pages", async ({ page, context }) => {
   await signInAs(context, await createUserWithRole("admin"));
-  for (const path of ["/", "/employees", "/reports"]) {
+  for (const path of ["/projects", "/employees", "/reports"]) {
     await page.goto(path);
     await expect(page.getByText("You don't have access to any projects yet. Ask the owner.")).toBeVisible();
   }
-  for (const path of ["/managers", "/managers/access", "/managers/audit", "/managers/requests", "/projects/new"]) {
+  for (const path of ["/managers", "/managers/access", "/managers/audit", "/settings/audit", "/managers/requests", "/projects/new"]) {
     await page.goto(path);
     await expect(page).toHaveURL("/");
   }
   const menu = await openMenu(page);
   await expect(menu.getByRole("link", { name: "Projects" })).toBeVisible();
   await expect(menu.getByRole("link", { name: /Managers|Requests/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Close" }).click();
   for (const path of ["/my/attendance", "/my/reports", "/my/files", "/my/project/files"]) {
     await page.goto(path);
     await expect(page).toHaveURL("/");
@@ -144,13 +152,15 @@ test("the theme is light until someone chooses, and stays as chosen", async ({ p
   expect(cookie).toMatchObject({ value: "light", path: "/", sameSite: "Lax" });
   expect(cookie!.expires).toBeGreaterThan(Date.now() / 1000 + 364 * 24 * 60 * 60);
 
-  // The account menu has the same choice.
+  // Settings has the same choice, under Display; the account menu opens Settings.
   await signInAs(context, await createUserWithRole("admin"));
   await page.goto("/");
+  await openMenu(page);
+  await page.getByRole("button", { name: /Account menu/ }).click();
+  await page.getByRole("menuitem", { name: "Settings" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
   for (const [name, colour] of [["Dark", dark], ["Light", light]]) {
-    await openMenu(page);
-    await page.getByRole("button", { name: /Account menu/ }).click();
-    await page.getByRole("menuitemradio", { name }).click();
+    await page.getByRole("radio", { name }).click();
     await expect.poll(background).toBe(colour);
     await page.reload();
     expect(await background()).toBe(colour);

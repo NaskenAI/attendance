@@ -18,15 +18,17 @@ import { attentionLearnMore } from "@/lib/tips";
  * after each sign-in when there is something in it; after that, only from the bell. The count also goes in the tab title.
  */
 export function AttentionBell({ attention, timeZone }: { attention: Attention; timeZone: string }) {
-  const [open, setOpen] = useState(false);
+  const [chosen, setChosen] = useState<boolean>();
   const opened = useRef(false);
   const pathname = usePathname();
   const { total, todo, news } = attention;
+  // Once per sign-in it opens by itself, except on Home, which shows the same list as "Needs you".
+  const open = chosen ?? (attention.open_panel && pathname !== "/");
+  const setOpen = (next: boolean) => setChosen(next);
 
   useEffect(() => {
     if (!attention.open_panel || opened.current) return;
     opened.current = true;
-    setOpen(true);
     void panelOpened();
   }, [attention.open_panel]);
 
@@ -65,11 +67,7 @@ export function AttentionBell({ attention, timeZone }: { attention: Attention; t
               To do
             </h2>
             {todo.length > 0 ? (
-              <ul className="divide-y rounded-md border">
-                {todo.map((entry) => (
-                  <TodoRow key={entry.key} entry={entry} onOpen={() => setOpen(false)} />
-                ))}
-              </ul>
+              <TodoList todo={todo} onOpen={() => setOpen(false)} />
             ) : (
               <p className="text-muted-foreground">Nothing to do. Things you still have to do, such as reviews and work items, show here.</p>
             )}
@@ -97,7 +95,18 @@ export function AttentionBell({ attention, timeZone }: { attention: Attention; t
   );
 }
 
-function TodoRow({ entry, onOpen }: { entry: TodoEntry; onOpen: () => void }) {
+/** The To do list, in the panel and on Home. */
+export function TodoList({ todo, onOpen }: { todo: TodoEntry[]; onOpen?: () => void }) {
+  return (
+    <ul className="divide-y rounded-md border">
+      {todo.map((entry) => (
+        <TodoRow key={entry.key} entry={entry} onOpen={onOpen} />
+      ))}
+    </ul>
+  );
+}
+
+function TodoRow({ entry, onOpen }: { entry: TodoEntry; onOpen?: () => void }) {
   const [pending, start] = useTransition();
   return (
     <li className="flex flex-wrap items-start justify-between gap-2 p-3">

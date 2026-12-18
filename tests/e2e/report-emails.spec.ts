@@ -33,12 +33,12 @@ test("share reports with the team, and change email settings", async ({ page, co
   await expect(page.getByLabel("Share reports with the team")).toBeChecked();
   await expect(page.getByLabel("Remind employees the day before the due date")).toBeChecked();
 
-  await openFromAccountMenu(page, "Email settings");
+  await openFromAccountMenu(page, "Settings");
   await expect(page.getByText("Email isn't set up, so nothing is sent yet")).toBeVisible();
   await page.getByLabel("Send me the weekly digest").uncheck();
   await page.getByLabel("Email me each time someone submits").check();
   await page.getByRole("button", { name: "Save email settings" }).click();
-  await expect(page.getByText("Email settings saved")).toBeVisible();
+  await expect(page.getByText("Email settings saved").first()).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("Send me the weekly digest")).not.toBeChecked();
   await expect(page.getByLabel("Email me each time someone submits")).toBeChecked();
@@ -52,7 +52,7 @@ test("share reports with the team, and change email settings", async ({ page, co
   await expect(page.getByText("Built the form")).toBeVisible();
   await expect(page.getByText("GitHub")).toHaveCount(0);
   await expectNoSidewaysScroll(page);
-  await openFromAccountMenu(page, "Email settings");
+  await openFromAccountMenu(page, "Settings");
   await expect(page.getByLabel("Send me the weekly digest")).toBeChecked();
   await expect(page.getByLabel("Email me each time someone submits")).toHaveCount(0);
 

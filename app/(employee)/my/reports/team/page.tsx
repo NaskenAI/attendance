@@ -22,7 +22,7 @@ export default async function TeamReportsPage() {
     <div className="max-w-3xl space-y-6">
       <PageHeader
         title="Team reports"
-        crumbs={[{ href: "/my/reports", label: "My reports" }]}
+        crumbs={[{ href: "/my/reports", label: "Weekly reports" }]}
         description={`What everyone else in ${account.project_name} has submitted.`}
         actions={<MarkAllRead kind="weekly_report" ids={reports.map(({ report_id }) => report_id).filter((id) => unread.has(id))} />}
       />

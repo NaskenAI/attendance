@@ -33,9 +33,10 @@ test("start today's meeting with one tap and take attendance for 30 people", asy
   await addScheduleRow(projectId, today(), everyDay, "09:30");
   await addEmployees(projectId, 30);
 
+  // Home's Today lists it, at the viewer's own time, with Start.
   await page.goto("/");
-  const item = page.getByRole("row").filter({ hasText: name });
-  await expect(item).toContainText("9:30 am Kolkata time");
+  const item = page.getByRole("region", { name: "Today" }).getByRole("listitem").filter({ hasText: name });
+  await expect(item).toContainText("9:30 am");
   await expect(item).toContainText("Not started");
   await expectNoSidewaysScroll(page);
   // The menu must leave most of a phone screen for the work.

@@ -6,38 +6,38 @@ What everyone on a project can do. Start with [Getting started](/knowledge/guide
 
 | Item | What it's for |
 | --- | --- |
-| **My project** | Your project's home: this month's attendance, the next meeting, this week's report and the newest files. |
-| **Knowledge** | The company's rules, best practices and how-tos, and your project's own pages. |
-| **My attendance** | The meetings you attended and missed, your details, and your GitHub connection. |
-| **My reports** | Your weekly reports: write, submit and look back. |
+| **Home** | What needs you, your meeting today, your attendance this month and this week's report. **Open** your project from here. |
+| **My work** | Work items: what people asked you for, and what you asked others. Also blockers and your own to-dos. |
+| **Calendar** | Your events and who can see them, and **Team day** for everyone's day. |
 | **My time** | Clock in and out and see your hours. |
-| **To-dos** | Your personal to-do list. |
-| **Timeline** | What happened, by day or week. |
-| **Calendar** | Your events and who can see them. |
+| **Weekly reports** | Your weekly reports: write, submit and look back. |
 | **Reviews** | Pull requests waiting for your review, and the reviews you asked for. |
-| **My work** | Work items: what people asked you for, and what you asked others. Also blockers. |
-| **Catch-up** | What happened since you last looked. |
+| **Knowledge** | The company's rules, best practices and how-tos, and your project's own pages. |
 | **Send feedback** | Tell the Owner something is broken, or suggest an idea. |
-| **How to use this app** | This guide. |
+| **Help** | This guide. |
+| **Settings** | In the account menu: your time zone, emails, theme, tips and sharing. |
+| **Sign out** | In the account menu. |
+
+Your full attendance history is on [My attendance](/my/attendance), linked from **See full history** on Home. Your project's own page, with its files and the team's reports, is at [My project](/my/project).
 
 ## Clock in and out and choose a project
 
-1. In the left panel, find the clock.
+1. At the top of the page, next to the bell, press **Clock in**.
 2. Under **Work on**, choose a project or label.
-3. Press **Clock in**. The clock shows **Working**.
-4. For a break, press **Start break**, then **End break**.
-5. To stop, press **Clock out**. If you forgot, press **Say when you stopped** and enter the time.
+3. Press **Clock in**. The button now shows the time you've worked today and the project.
+4. Press it again for **Start break** and **End break**, **Switch project**, or **Clock out**.
+5. If you forgot to stop, the button says **Still running**. Press it, then **Say when you stopped** and enter the time.
 6. Your hours are on [My time](/time).
 
 ## See your attendance
 
-1. Open [My attendance](/my/attendance).
-2. **Meeting history** lists each meeting and whether you attended or missed it.
-3. [My project](/) shows this month's total under **Attendance this month**.
+1. [Home](/) shows this month's total under **Attendance this month**.
+2. Press **See full history**, or open [My attendance](/my/attendance).
+3. **Meeting history** lists each meeting and whether you attended or missed it.
 
 ## Write and submit a weekly report
 
-1. Open [My reports](/my/reports).
+1. Open [Weekly reports](/my/reports).
 2. Press **Write this week's report**.
 3. Fill in **What I did**, **What's next** and **Blockers**. The draft saves itself.
 4. Press **Submit report**, then **Submit report** again to confirm.
@@ -59,14 +59,15 @@ Connect your GitHub account so your commits, pull requests and reviews count und
 4. Choose the **Pull request** and the **Reviewers**, add a **Note (optional)**, and press **Send review request**.
 5. **My requests** shows what you asked for, and **My last 30 days** your own reviews.
 
-## To-dos, timeline and calendar sharing
+## To-dos, team day and calendar sharing
 
-1. Open [To-dos](/to-dos). Type in **New to-do**, add **Due (optional)**, and press **Add to-do**.
-2. Press **Sharing** to choose who can see your to-dos.
-3. Open [Timeline](/timeline) and choose **Day** or **Week** under **View**.
-4. Open [Calendar](/calendar) and press **New event** to add one.
+1. Open [My work](/work?tab=to-dos) and choose **My to-dos**. Type in **New to-do**, add **Due (optional)**, and press **Add to-do**.
+2. Press **Sharing** to choose who can see your to-dos. **Shared with me** lists other people's to-dos you can see.
+3. Open [Calendar](/calendar) and press **New event** to add one.
+4. Choose **Team day** to see your day and what others share with you side by side, with your projects' meetings.
 5. Press **Sharing**, choose under **Who can see it**: **Only me**, **My project team** or **Chosen people**, then press **Save sharing**.
-6. To see your calendar in another app, press **Subscribe**, then **Get a link** and **Copy link**.
+6. All three sharing choices, for to-dos, events and time, are also together under **Sharing** in [Settings](/settings#sharing).
+7. To see your calendar in another app, press **Subscribe**, then **Get a link** and **Copy link**.
 
 ## Create a work item and assign it
 
@@ -88,13 +89,12 @@ A work item asks someone for something and keeps track of it until it is done.
 4. If you can help with someone's blocker, open it and press **I'm on it**. A work item is made for you.
 5. When you mark that item done, the blocker resolves by itself.
 
-## Catch-up
+## Since you last looked
 
-1. Open [Catch-up](/catch-up).
-2. **Waiting on you** lists what others asked you for; **You're waiting on** lists what you asked of others.
-3. Below, **What happened** lists new, done, overdue and escalated items and blockers, grouped by day.
-4. To look at other dates, choose **From** and **To** and press **Show**.
-5. When you have read it, press **Mark as caught up**.
+1. Open [Home](/#since) and find **Since you last looked**.
+2. It lists new, done, overdue and escalated items and blockers, grouped by day.
+3. What others asked of you, and what you asked of others, are on [My work](/work) under **Asked of me** and **I asked**.
+4. When you have read it, press **Mark as caught up**.
 
 ## Send feedback
 

@@ -61,7 +61,7 @@ test("a manager with both projects moves someone, who carries on signed in", asy
   await page.goto(`/reports/employees/${employeeId}`);
   await expect(page.getByText("100% attendance")).toBeVisible();
 
-  await mine.goto("/");
+  await mine.goto("/my/project");
   await expect(mine.getByRole("heading", { name: to, level: 1 })).toBeVisible();
   await mine.goto("/my/attendance");
   await expect(mine.getByText("50% attendance")).toBeVisible();

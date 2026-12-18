@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { choose, expectNoSidewaysScroll, openFromMenu, openMenu, signInAs } from "../helpers/browser-session";
+import { choose, expectNoSidewaysScroll, openMenu, signInAs } from "../helpers/browser-session";
 import { addEmployeeRow, addMeetingRow, addProjectRow, giveAccess, tick, uniqueCode } from "../helpers/project-data";
 import { createAuthUser, createUserWithRole, ensureSuperAdmin, roleOf, sql, uniqueEmail } from "../helpers/supabase";
 
@@ -110,12 +110,10 @@ test("a tech lead keeps their own pages, manages their project, and never acts o
 
   await page.goto("/");
   const menu = await openMenu(page);
-  for (const name of ["My project", "My attendance", "My reports", "Reviews", "Project", "Reports", "People"]) {
-    await expect(menu.getByRole("link", { name, exact: true })).toBeVisible();
-  }
-  for (const name of ["Managers", "Requests"]) await expect(menu.getByRole("link", { name })).toHaveCount(0);
+  await expect(menu.getByRole("link")).toHaveText(["Home", "My work", "Calendar", "My time", "Weekly reports", "Reviews", "Knowledge", "Manage project"]);
+  await expect(menu.getByRole("link", { name: "Manage project" })).toHaveAttribute("href", `/projects/${projectId}`);
   await page.keyboard.press("Escape");
-  await openFromMenu(page, "My attendance");
+  await page.getByRole("link", { name: "See full history" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "My attendance" })).toBeVisible();
 
   await page.goto(`/meetings/${meetingId}`);

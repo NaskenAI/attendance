@@ -24,7 +24,7 @@ test("ask for a review, and see it as the requester, the reviewer and a manager"
 
   // Before connecting, the page says what to do first.
   await signInAs(context, ashaUser);
-  await page.goto("/");
+  await page.goto("/my/project");
   await page.getByRole("link", { name: "Request a review" }).click();
   // The project home shows the same box, so wait for the request page.
   await expect(page).toHaveURL("/my/reviews/request");

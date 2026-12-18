@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { addDays, formatWeekday, todayIn } from "@/lib/dates";
-import { choose, expectNoSidewaysScroll, openFromMenu, openMenu, signInAs } from "../helpers/browser-session";
+import { expectNoSidewaysScroll, openFromMenu, openMenu, signInAs } from "../helpers/browser-session";
 import { addEmployeeRow, addProjectRow, giveAccess } from "../helpers/project-data";
 import { createAuthUser, createUserWithRole, sql, uniqueEmail } from "../helpers/supabase";
 
@@ -45,9 +45,15 @@ const addEntry = (user: string, project: string | null, label: string | null, st
      values ($1, gen_random_uuid(), 'work', $2, $3, $4::timestamp at time zone $6, $4::timestamp at time zone $6 + make_interval(mins => $5))`,
     [user, project, label, start, minutes, zone],
   );
-const clock = (page: Page) => page.getByRole("region", { name: "Clock" });
+/** The clock's panel, opened from its button in the top bar if it is closed. */
+const clock = async (page: Page) => {
+  // The button says at once whether the panel is open; the panel itself may still be fading out.
+  const button = page.getByRole("button", { name: /Open the clock$/ });
+  if ((await button.getAttribute("aria-expanded")) !== "true") await button.click();
+  return page.getByRole("region", { name: "Clock" });
+};
 const chooseWork = async (page: Page, field: string, option: string) => {
-  await clock(page).getByRole("combobox", { name: field }).click();
+  await (await clock(page)).getByRole("combobox", { name: field }).click();
   await page.getByRole("option", { name: option, exact: true }).click();
 };
 
@@ -55,44 +61,46 @@ test("a day on a phone: clock in, switch, break, clock out and fix the split", a
   const { name, worker } = await makeTeam();
   await signInAs(context, worker.user);
   await page.goto("/");
-  await expect(clock(page)).toContainText("Clocked out");
+  await expect(await clock(page)).toContainText("Clocked out");
   // The only project is chosen already, so clocking in takes one tap.
-  await clock(page).getByRole("button", { name: "Clock in" }).click();
-  await expect(clock(page)).toContainText("Working");
-  await expect(clock(page).getByRole("button", { name: "Clock in" })).toHaveCount(0);
+  await (await clock(page)).getByRole("button", { name: "Clock in" }).click();
+  // The panel closes once the clock is running.
+  await expect(page.getByRole("button", { name: /^Clocked in on .*Open the clock$/ })).toBeVisible();
+  await expect(await clock(page)).toContainText("Working");
+  await expect((await clock(page)).getByRole("button", { name: "Clock in" })).toHaveCount(0);
   await expectNoSidewaysScroll(page);
 
   // The clock really runs during the test, so a minute or two may be added.
   await earlier(worker.user, 120);
   await page.reload();
-  await expect(clock(page)).toContainText(/2 h( [1-3] min)? today/);
+  await expect(await clock(page)).toContainText(/2 h( [1-3] min)? today/);
 
   // A new label is made and started in one go.
-  await chooseWork(page, "Working on", "New label…");
+  await chooseWork(page, "Switch project", "New label…");
   await page.getByRole("dialog").getByLabel("Name").fill("Planning");
   await page.getByRole("dialog").getByRole("button", { name: "Add label" }).click();
-  await expect(clock(page).getByRole("combobox", { name: "Working on" })).toContainText("Planning");
+  await expect((await clock(page)).getByRole("combobox", { name: "Switch project" })).toContainText("Planning");
   await expect.poll(async () => (await sql("select 1 from public.time_entries where profile_id = $1", [worker.user])).length).toBe(2);
-  await clock(page).getByRole("button", { name: "Add note" }).click();
+  await (await clock(page)).getByRole("button", { name: "Add note" }).click();
   await page.getByRole("dialog").getByLabel("Note (optional)").fill("Drew up the route");
   await page.getByRole("dialog").getByRole("button", { name: "Save note" }).click();
-  await expect(clock(page).getByRole("button", { name: "Change note" })).toBeVisible();
+  await expect((await clock(page)).getByRole("button", { name: "Change note" })).toBeVisible();
 
   await earlier(worker.user, 30);
   await page.reload();
-  await clock(page).getByRole("button", { name: "Start break" }).click();
-  await expect(clock(page)).toContainText("On a break");
+  await (await clock(page)).getByRole("button", { name: "Start break" }).click();
+  await expect(await clock(page)).toContainText("On a break");
   await earlier(worker.user, 15);
   await page.reload();
   // The break added nothing.
-  await expect(clock(page)).toContainText(/2 h 3[0-3] min today/);
+  await expect(await clock(page)).toContainText(/2 h 3[0-3] min today/);
   await chooseWork(page, "Next, work on", name);
-  await clock(page).getByRole("button", { name: "End break" }).click();
-  await expect(clock(page)).toContainText("Working");
+  await (await clock(page)).getByRole("button", { name: "End break" }).click();
+  await expect(await clock(page)).toContainText("Working");
   await earlier(worker.user, 60);
   await page.reload();
 
-  await clock(page).getByRole("button", { name: "Clock out" }).click();
+  await (await clock(page)).getByRole("button", { name: "Clock out" }).click();
   const review = page.getByRole("dialog", { name: "You're clocked out" });
   await expect(review.getByRole("listitem")).toHaveCount(4);
   await expectNoSidewaysScroll(page);
@@ -103,8 +111,8 @@ test("a day on a phone: clock in, switch, break, clock out and fix the split", a
   await page.getByRole("option", { name: "Planning", exact: true }).click();
   await review.getByRole("button", { name: "Save", exact: true }).click();
   await expect(review).toBeHidden();
-  await expect(clock(page)).toContainText("Clocked out");
-  await expect(clock(page)).toContainText(/3 h 3[0-4] min today/);
+  await expect(await clock(page)).toContainText("Clocked out");
+  await expect(await clock(page)).toContainText(/3 h 3[0-4] min today/);
 
   await openFromMenu(page, "My time");
   await expect(page.getByRole("heading", { name: "My time" })).toBeVisible();
@@ -135,11 +143,11 @@ test("a clock left running asks when they stopped, and counts nothing after that
   await expect(ask.getByText("Choose a time between when you clocked in and now")).toBeVisible();
   // It can wait, but the clock can't be used until it is answered.
   await ask.getByRole("button", { name: "Close" }).click();
-  await expect(clock(page).getByRole("button", { name: "Clock out" })).toHaveCount(0);
-  await clock(page).getByRole("button", { name: "Say when you stopped" }).click();
+  await expect((await clock(page)).getByRole("button", { name: "Clock out" })).toHaveCount(0);
+  await (await clock(page)).getByRole("button", { name: "Say when you stopped" }).click();
   await ask.getByLabel("I stopped at").fill(`${yesterday}T17:30`);
   await ask.getByRole("button", { name: "Save" }).click();
-  await expect(clock(page)).toContainText("Clocked out");
+  await expect(await clock(page)).toContainText("Clocked out");
   const [{ minutes }] = await sql<{ minutes: number }>(
     "select (extract(epoch from sum(ended_at - started_at)) / 60)::int as minutes from public.time_entries where profile_id = $1",
     [worker.user],
@@ -149,14 +157,18 @@ test("a clock left running asks when they stopped, and counts nothing after that
 
 test("two tabs can't both clock in, and overlapping time is refused", async ({ page, context }) => {
   const { worker } = await makeTeam();
+  // Saved already, as for anyone who signed in before, so that neither tab saves it and so reloads itself.
+  await sql("insert into public.time_settings (profile_id, timezone) values ($1, $2)", [worker.user, zone]);
   await signInAs(context, worker.user);
   const other = await context.newPage();
   await Promise.all([page.goto("/"), other.goto("/")]);
-  await clock(page).getByRole("button", { name: "Clock in" }).click();
-  await expect(clock(page)).toContainText("Working");
-  await clock(other).getByRole("button", { name: "Clock in" }).click();
+  await (await clock(page)).getByRole("button", { name: "Clock in" }).click();
+  // The panel closes once the clock is running.
+  await expect(page.getByRole("button", { name: /^Clocked in on .*Open the clock$/ })).toBeVisible();
+  await expect(await clock(page)).toContainText("Working");
+  await (await clock(other)).getByRole("button", { name: "Clock in" }).click();
   await expect(other.getByText(/changed somewhere else/)).toBeVisible();
-  await expect(clock(other)).toContainText("Working");
+  await expect(await clock(other)).toContainText("Working");
   expect(await sql("select 1 from public.time_entries where profile_id = $1", [worker.user])).toHaveLength(1);
 
   await earlier(worker.user, 60);
@@ -233,13 +245,16 @@ test("label time follows the sharing setting, and never shows the label's name",
   };
   const share = async (option: string, person?: string) => {
     await signInAs(context, worker.user);
-    await page.goto("/time/settings");
-    await choose(page, "Who can see it", option);
+    await page.goto("/settings#sharing");
+    // Settings has one sharing form each for to-dos, events and time.
+    const time = page.getByRole("group", { name: "Time", exact: true });
+    await time.getByLabel("Who can see it", { exact: true }).click();
+    await page.getByRole("option", { name: option, exact: true }).click();
     if (person) {
-      await page.getByPlaceholder("Find a person").fill(person);
-      await page.getByRole("checkbox", { name: new RegExp(person) }).first().click();
+      await time.getByPlaceholder("Find a person").fill(person);
+      await time.getByRole("checkbox", { name: new RegExp(person) }).first().click();
     }
-    await page.getByRole("button", { name: "Save sharing" }).click();
+    await time.getByRole("button", { name: "Save sharing" }).click();
     await expect(page.getByText("Sharing saved").first()).toBeVisible();
   };
 
@@ -259,12 +274,13 @@ test("targets, the weekly report's hours and the app's manifest", async ({ page,
   await addEntry(worker.user, project, null, `${monday} 09:00`, 150);
   await signInAs(context, worker.user);
   await page.goto("/time/settings");
+  await expect(page).toHaveURL(/\/settings#time-tracking$/);
   await page.getByLabel("Hours per day (optional)").fill("25");
-  await page.getByRole("button", { name: "Save timezone and targets" }).click();
+  await page.getByRole("button", { name: "Save targets" }).click();
   await expect(page.getByText("Enter hours between 0 and 24, such as 7.5")).toBeVisible();
   await page.getByLabel("Hours per day (optional)").fill("2");
-  await page.getByRole("button", { name: "Save timezone and targets" }).click();
-  await expect(page.getByText("Time settings saved").first()).toBeVisible();
+  await page.getByRole("button", { name: "Save targets" }).click();
+  await expect(page.getByText("Targets saved").first()).toBeVisible();
 
   await page.goto(`/time?period=custom&from=${monday}&to=${addDays(monday, 6)}`);
   await expect(page.getByText("30 min over")).toBeVisible();

@@ -178,3 +178,12 @@ export function reviewRequestEmail(request: ReviewRequest, note: string) {
     { text: `Sent through Attendance. A reply goes to ${requester}.` },
   );
 }
+
+/** To the sender, after the owner replies or changes the status. The reply itself stays in the app. */
+export function feedbackUpdateEmail(title: string, { appUrl, id }: Options & { id: string }) {
+  return compose(
+    `Update on your feedback: ${oneLine(title)}`,
+    [{ text: `There's an update on "${oneLine(title)}".` }, { link: "Open your request", url: `${appUrl}/feedback/${id}` }],
+    { text: "You get this because you sent this request in the attendance app." },
+  );
+}

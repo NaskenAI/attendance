@@ -24,6 +24,7 @@ export const auditActions = {
   "employee.rejoined": "Restored employee who left",
   "employee.erased": "Erased personal details",
   "manager.left": "Marked manager as left",
+  "feedback.emailed": "Emailed an update on feedback",
   "manager.rejoined": "Restored manager who left",
   "retention.changed": "Changed how long records are kept",
   "employee.linked": "Linked sign-in account",

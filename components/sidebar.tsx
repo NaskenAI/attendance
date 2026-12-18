@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, CalendarCheck, CalendarDays, CalendarRange, ChevronsUpDown, Clock, FileText, FolderKanban, GitPullRequest, LayoutGrid, ListTodo, Lock, LogOut, Mail, Menu, ShieldCheck, UserCheck, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, CalendarCheck, CalendarDays, CalendarRange, ChevronsUpDown, Clock, FileText, Inbox, MessageSquarePlus, FolderKanban, GitPullRequest, LayoutGrid, ListTodo, Lock, LogOut, Mail, Menu, ShieldCheck, UserCheck, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -32,6 +32,8 @@ type Item = {
   also?: string[];
   /** People waiting for an answer there. */
   waiting?: number;
+  /** What the count means, for screen readers. */
+  counts?: string;
 };
 
 /** For everyone, whatever their role. */
@@ -44,7 +46,7 @@ const personal: Item[] = [
 
 type Section = { label?: string; items: Item[] };
 
-function menuFor({ role, waiting, manages, leads }: Pick<Props, "role" | "waiting" | "manages" | "leads">): Section[] {
+function menuFor({ role, waiting, manages, leads, feedback }: Pick<Props, "role" | "waiting" | "manages" | "leads" | "feedback">): Section[] {
   if (role === "employee") {
     const own: Section = {
       items: [
@@ -75,7 +77,10 @@ function menuFor({ role, waiting, manages, leads }: Pick<Props, "role" | "waitin
         { href: "/reports", label: "Reports", icon: BarChart3 },
         { href: "/employees", label: "People", icon: Users },
         ...(role === "super_admin"
-          ? [{ href: "/managers", label: "Managers", icon: ShieldCheck, waiting }]
+          ? [
+              { href: "/managers", label: "Managers", icon: ShieldCheck, waiting },
+              { href: "/feedback/inbox", label: "Feedback", icon: Inbox, waiting: feedback.new, counts: "new" },
+            ]
           : manages
             ? [{ href: "/managers/requests", label: "Requests", icon: UserCheck, waiting }]
             : []),
@@ -97,6 +102,8 @@ type Props = {
   /** The project this employee is the tech lead of. */
   leads?: string;
   theme: Theme;
+  /** Requests with news for their sender, and for the owner, new requests. */
+  feedback: { unseen: number; new: number };
 };
 
 export function Sidebar(props: Props) {
@@ -143,7 +150,7 @@ function SidebarContent({ onNavigate, clock, ...props }: Props & { onNavigate?: 
           <div key={section ?? "main"}>
             {section && <p className="px-2 pb-1 text-xs text-muted-foreground">{section}</p>}
             <ul className="space-y-1">
-              {items.map(({ href, label, icon: Icon, also = [], waiting }) => (
+              {items.map(({ href, label, icon: Icon, also = [], waiting, counts = "waiting for approval" }) => (
                 <li key={href}>
                   <Link
                     href={href}
@@ -156,7 +163,7 @@ function SidebarContent({ onNavigate, clock, ...props }: Props & { onNavigate?: 
                     {waiting ? (
                       <span className="ml-auto font-medium text-warn">
                         {waiting}
-                        <span className="sr-only"> waiting for approval</span>
+                        <span className="sr-only"> {counts}</span>
                       </span>
                     ) : null}
                   </Link>
@@ -166,9 +173,32 @@ function SidebarContent({ onNavigate, clock, ...props }: Props & { onNavigate?: 
           </div>
         ))}
       </nav>
+      <SendFeedback unseen={props.feedback.unseen} onNavigate={onNavigate} current={isWithin("/feedback") && pathname !== "/feedback/inbox" && !pathname.startsWith("/feedback/inbox/")} />
       {clock && <ClockControl place="side" />}
       <AccountMenu {...props} onNavigate={onNavigate} />
     </div>
+  );
+}
+
+/** For everyone, at the bottom. It brings the page they were on, as a path only. */
+function SendFeedback({ unseen, onNavigate, current }: { unseen: number; onNavigate?: () => void; current: boolean }) {
+  const pathname = usePathname();
+  const from = pathname.startsWith("/feedback") ? "" : `?from=${encodeURIComponent(pathname)}`;
+  return (
+    <Link
+      href={unseen ? "/feedback" : `/feedback/new${from}`}
+      onClick={onNavigate}
+      aria-current={current ? "page" : undefined}
+      className="group flex min-h-9 items-center gap-3 rounded-md border border-transparent px-2 text-muted-foreground hover:text-foreground aria-[current=page]:border-border aria-[current=page]:bg-card aria-[current=page]:font-medium aria-[current=page]:text-foreground pointer-coarse:min-h-11"
+    >
+      <MessageSquarePlus aria-hidden="true" className="size-4 shrink-0 group-aria-[current=page]:text-primary" />
+      Send feedback
+      {unseen > 0 && (
+        <span className="ml-auto size-[7px] rounded-full bg-primary">
+          <span className="sr-only"> New replies</span>
+        </span>
+      )}
+    </Link>
   );
 }
 

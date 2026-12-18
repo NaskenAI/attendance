@@ -329,6 +329,52 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"feedback": {
+                  Row: {
+                    "app_version": string | null,"browser": string | null,"created_at": string,"details": string | null,"fixed_in": string | null,"fixed_on": string | null,"id": string,"impact": string,"kind": string,"page": string | null,"screenshot": string | null,"sender_id": string | null,"sender_role": string,"sender_seen_at": string,"status": string,"status_reason": string | null,"time_zone": string | null,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "app_version"?: string | null,"browser"?: string | null,"created_at"?: string,"details"?: string | null,"fixed_in"?: string | null,"fixed_on"?: string | null,"id"?: string,"impact": string,"kind": string,"page"?: string | null,"screenshot"?: string | null,"sender_id"?: string | null,"sender_role": string,"sender_seen_at"?: string,"status"?: string,"status_reason"?: string | null,"time_zone"?: string | null,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "app_version"?: string | null,"browser"?: string | null,"created_at"?: string,"details"?: string | null,"fixed_in"?: string | null,"fixed_on"?: string | null,"id"?: string,"impact"?: string,"kind"?: string,"page"?: string | null,"screenshot"?: string | null,"sender_id"?: string | null,"sender_role"?: string,"sender_seen_at"?: string,"status"?: string,"status_reason"?: string | null,"time_zone"?: string | null,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "feedback_sender_id_fkey"
+      columns: ["sender_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"feedback_events": {
+                  Row: {
+                    "actor_id": string | null,"created_at": string,"feedback_id": string,"fixed_in": string | null,"id": string,"kind": string,"note": string | null,"status": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id"?: string | null,"created_at"?: string,"feedback_id": string,"fixed_in"?: string | null,"id"?: string,"kind": string,"note"?: string | null,"status"?: string | null
+                  }
+                  Update: {
+                    "actor_id"?: string | null,"created_at"?: string,"feedback_id"?: string,"fixed_in"?: string | null,"id"?: string,"kind"?: string,"note"?: string | null,"status"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "feedback_events_actor_id_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "feedback_events_feedback_id_fkey"
+      columns: ["feedback_id"]
+isOneToOne: false
+      referencedRelation: "feedback"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"github_accounts": {
                   Row: {
                     "connected_at": string,"employee_id": string,"github_user_id": number,"login": string
@@ -857,6 +903,9 @@ isOneToOne: false
 "claim_email":
 { Args: { "p_now"?: string,"p_report_id"?: string }; Returns: Json
                            },
+"claim_feedback_email":
+{ Args: { "p_feedback_id": string }; Returns: string
+                           },
 "claim_request_notification":
 { Args: Record<PropertyKey, never>; Returns: {
               "recipient": string,"requester_email": string,"requester_name": string
@@ -900,6 +949,18 @@ isOneToOne: false
                            },
 "erase_former_employee":
 { Args: { "p_confirm": string,"p_employee_id": string }; Returns: undefined
+                           },
+"feedback_badges":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"feedback_inbox":
+{ Args: { "p_from"?: string,"p_impact"?: string,"p_kind"?: string,"p_search"?: string,"p_sender"?: string,"p_status"?: string,"p_to"?: string }; Returns: Json
+                           },
+"feedback_owner_name":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"feedback_senders":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "finish_leavers":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -949,6 +1010,9 @@ isOneToOne: false
 "my_clock":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"my_feedback":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "my_github":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -980,6 +1044,9 @@ isOneToOne: false
                            },
 "new_calendar_link":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"open_feedback":
+{ Args: { "p_feedback_id": string }; Returns: Json
                            },
 "people_to_share_with":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -1047,6 +1114,9 @@ isOneToOne: false
 "reply_address_owner":
 { Args: { "p_token": string }; Returns: string
                            },
+"reply_feedback":
+{ Args: { "p_feedback_id": string,"p_note": string }; Returns: undefined
+                           },
 "report_minutes":
 { Args: { "p_employee_id": string,"p_week": string }; Returns: number
                            },
@@ -1080,11 +1150,17 @@ isOneToOne: false
 "save_time":
 { Args: { "p_entries": Json }; Returns: undefined
                            },
+"send_feedback":
+{ Args: { "p_app_version": string,"p_browser": string,"p_details": string,"p_impact": string,"p_kind": string,"p_page": string,"p_screenshot"?: string,"p_time_zone": string,"p_title": string }; Returns: string
+                           },
 "set_attended":
 { Args: { "p_attended": boolean,"p_employee_id": string,"p_meeting_id": string }; Returns: undefined
                            },
 "set_clock_note":
 { Args: { "p_note": string }; Returns: undefined
+                           },
+"set_feedback_status":
+{ Args: { "p_feedback_id": string,"p_fixed_in"?: string,"p_reason"?: string,"p_status": string }; Returns: undefined
                            },
 "set_my_name":
 { Args: { "p_full_name": string }; Returns: undefined

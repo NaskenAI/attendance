@@ -1,9 +1,10 @@
 import { expect, type BrowserContext, type Page } from "@playwright/test";
 import { createServerClient } from "@supabase/ssr";
-import { accessTokenFor, stack } from "./supabase";
+import { accessTokenFor, sql, stack } from "./supabase";
 
 /** Puts the app's own session cookies in the browser, in place of Google's sign-in screen. */
-export async function signInAs(context: BrowserContext, userId: string) {
+/** Signs the browser in as a user. A session id makes it a separate sign-in, as after signing out and in again. */
+export async function signInAs(context: BrowserContext, userId: string, session?: string) {
   const jar: { name: string; value: string }[] = [];
   const client = createServerClient(stack.API_URL, stack.PUBLISHABLE_KEY, {
     cookies: {
@@ -13,8 +14,10 @@ export async function signInAs(context: BrowserContext, userId: string) {
       },
     },
   });
+  // Auth accepts a session id only for a session it knows, as after a real sign-in.
+  if (session) await sql("insert into auth.sessions (id, user_id, created_at, updated_at, aal) values ($1, $2, now(), now(), 'aal1')", [session, userId]);
   const { error } = await client.auth.setSession({
-    access_token: accessTokenFor(userId),
+    access_token: accessTokenFor(userId, session ? { session_id: session } : {}),
     refresh_token: "not-used-in-tests",
   });
   if (error) throw error;

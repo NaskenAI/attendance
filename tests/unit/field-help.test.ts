@@ -94,7 +94,7 @@ describe("the help component", () => {
   const field = readFileSync(path.join(root, "components", "field.tsx"), "utf8");
 
   it("is a real button named after its field, closed with Escape, and opened by a tap", () => {
-    expect(source).toMatch(/<button[\s\S]*type="button"[\s\S]*aria-label=\{`Help for \$\{label\}`\}/);
+    expect(source).toMatch(/<button[\s\S]*type="button"[\s\S]*<span className="sr-only">Help for \{label\}<\/span>/);
     expect(source).toMatch(/event\.key === "Escape"/);
     expect(source).toMatch(/pointerType !== "mouse"/);
     expect(source).toMatch(/role="tooltip"/);

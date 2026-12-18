@@ -40,7 +40,6 @@ export function HelpTip({ id, label, text }: { id?: string; label: string; text:
     <span ref={box} className="relative inline-block align-super leading-none" onPointerLeave={(event) => event.pointerType === "mouse" && setOpen(false)}>
       <button
         type="button"
-        aria-label={`Help for ${label}`}
         aria-expanded={open}
         aria-describedby={hintId}
         className="inline-flex size-6 items-center justify-center rounded-full text-xs text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none pointer-coarse:size-9"
@@ -54,6 +53,8 @@ export function HelpTip({ id, label, text }: { id?: string; label: string; text:
         }}
       >
         <span aria-hidden="true">ⓘ</span>
+        {/* Its name comes from text rather than aria-label, so looking a field up by its label finds only the field. */}
+        <span className="sr-only">Help for {label}</span>
       </button>
       <span id={hintId} role="tooltip" hidden={!open} className={popupClass}>
         {text}

@@ -198,6 +198,10 @@ export default function PrivacyPage() {
           employee&apos;s name, the pull request&apos;s title and size, and the note. A reply goes to the employee&apos;s email address.
         </li>
         <li>If a manager turns on reminders for a project, employees without a submitted report get one the day before.</li>
+        <li>
+          A manager can email someone who hasn&apos;t connected GitHub a reminder with instructions, at most once a day. The activity log
+          records who sent it and when.
+        </li>
       </ul>
       <p>
         The app keeps a list of report emails for a year: the kind, project, week, address, time and whether it was sent,

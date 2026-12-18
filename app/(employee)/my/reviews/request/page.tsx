@@ -1,6 +1,6 @@
 import { GitPullRequest } from "lucide-react";
 import type { Metadata } from "next";
-import { ConnectFirst } from "@/components/connect-first";
+import { ConnectFirst, GitHubResultMessage } from "@/components/connect-first";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { SyncLine } from "@/components/sync-line";
@@ -8,6 +8,7 @@ import { getMyGitHub } from "@/lib/activity-data";
 import { requireEmployee } from "@/lib/auth";
 import { getEmailsLeft } from "@/lib/email-data";
 import { isGitHubReady } from "@/lib/github";
+import { githubMessage } from "@/lib/github-return";
 import { getReviewOptions, getSyncState } from "@/lib/review-data";
 import { isReviewEmailReady } from "@/lib/review-requests";
 import { syncForRequest } from "@/lib/sync-reviews";
@@ -15,7 +16,7 @@ import { RequestForm } from "./request-form";
 
 export const metadata: Metadata = { title: "Request a review" };
 
-export default async function RequestReviewPage() {
+export default async function RequestReviewPage({ searchParams }: PageProps<"/my/reviews/request">) {
   await requireEmployee();
   const repositories = (await getMyGitHub())?.repositories ?? [];
   const usable = isGitHubReady() && repositories.length > 0;
@@ -29,12 +30,13 @@ export default async function RequestReviewPage() {
         crumbs={[{ href: "/my/reviews", label: "Reviews" }]}
         description="Emails teammates a link to your pull request. Nothing changes on GitHub."
       />
+      <GitHubResultMessage message={githubMessage((await searchParams).github)} />
       {!usable ? (
         <p className="text-muted-foreground">
           {isGitHubReady() ? "Your project has no GitHub repositories yet. A manager can add them." : "GitHub isn't connected. A manager has to set it up for this app first."}
         </p>
       ) : !options.connected ? (
-        <ConnectFirst why="Then your open pull requests are listed here." />
+        <ConnectFirst back="/my/reviews/request" why="Then your open pull requests are listed here." />
       ) : !isReviewEmailReady() ? (
         <p className="text-muted-foreground">Email isn&apos;t set up, so requests can&apos;t be sent.</p>
       ) : (

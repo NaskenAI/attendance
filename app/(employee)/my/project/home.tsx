@@ -2,6 +2,7 @@ import { CalendarCheck, FileText } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/button-link";
+import { ConnectFirst, GitHubResultMessage } from "@/components/connect-first";
 import { EmptyState } from "@/components/empty-state";
 import { NewestFiles } from "@/components/newest-files";
 import { PageHeader } from "@/components/page-header";
@@ -14,21 +15,26 @@ import { formatDay, formatTime, formatWeek, zoneName } from "@/lib/dates";
 import { getMyAccount, getMyAttendance } from "@/lib/my-account";
 import { getMyProject, getMyRegister, type MyProject } from "@/lib/project-home";
 import { asSentence, scheduleSentence } from "@/lib/schedule";
+import { getMyGitHub } from "@/lib/activity-data";
 import { isGitHubReady } from "@/lib/github";
+import { githubMessage } from "@/lib/github-return";
 import { getTeamReports } from "@/lib/team-reports";
 import { getMyWeeks } from "@/lib/weekly-report-data";
 import { isWritable, type ReportWeek } from "@/lib/weekly-reports";
 
 /** The employee start page. */
-export async function MyProjectHome() {
+export async function MyProjectHome({ github: result }: { github?: string | string[] }) {
   await requireEmployee();
-  const [account, project, weeks, attendance, register] = await Promise.all([
+  const [account, project, weeks, attendance, register, github] = await Promise.all([
     getMyAccount(),
     getMyProject(),
     getMyWeeks(),
     getMyAttendance({ period: "this-month", from: undefined, to: undefined }),
     getMyRegister(),
+    getMyGitHub(),
   ]);
+  // Their work only counts once GitHub knows who they are.
+  const connectFirst = isGitHubReady() && github !== null && github.repositories.length > 0 && !github.login;
   const { attended, expected } = attendance.employees[0];
 
   return (
@@ -43,6 +49,8 @@ export async function MyProjectHome() {
           .join(" ")}
         actions={isGitHubReady() && <ButtonLink href="/my/reviews/request">Request a review</ButtonLink>}
       />
+      <GitHubResultMessage message={githubMessage(result)} />
+      {connectFirst && <ConnectFirst back="/my/project" why="Until then, your work doesn't show in reviews or weekly reports." />}
       <dl className="divide-y divide-row-line rounded-lg border bg-card md:grid md:grid-cols-3 md:divide-x md:divide-y-0">
         <Part label="Next meeting">
           <NextMeeting project={project} zone={zoneName(account.timezone)} />

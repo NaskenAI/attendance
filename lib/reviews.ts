@@ -147,8 +147,27 @@ export function formatWait(since: string, now = Date.now()) {
   return plural(Math.floor(minutes / (24 * 60)), "day");
 }
 
-/** Someone in the report: an employee of the project, or a GitHub account that is nobody's here. */
-export type Reviewer = { key: string; name: string; outside: boolean };
+/**
+ * Someone in the report: an employee of the project, or a GitHub account from outside it. An outside account is
+ * either someone's in the app who is on another project, or `unlinked`: nobody in the app has connected it.
+ */
+export type Reviewer = { key: string; name: string; outside: boolean; unlinked: boolean };
+
+/** What to call an outside account. */
+export const outsideLabel = ({ outside, unlinked }: Reviewer) =>
+  !outside ? null : unlinked ? "Not linked to anyone in the app" : "Not on this project";
+
+/** Every GitHub account the period's data mentions, to ask which are linked to anyone. */
+export function githubIdsIn(reviews: ProjectReviews, pulls?: ProjectPulls) {
+  const ids = [
+    ...reviews.activity.map(({ github_id }) => github_id),
+    ...reviews.pairs.flatMap(({ author_id, reviewer_id }) => [author_id, reviewer_id]),
+    ...reviews.merged_by.map(({ github_id }) => github_id),
+    ...reviews.stale.map(({ author_id }) => author_id),
+    ...(pulls?.pulls ?? []).flatMap((pull) => [pull.author_id, pull.merged_by_id, ...pull.reviews.map(({ github_id }) => github_id)]),
+  ];
+  return [...new Set(ids.filter((id): id is number => id !== null))];
+}
 export type ReviewerRow = Reviewer & {
   opened: number;
   merged: number;
@@ -168,14 +187,23 @@ const byName = (a: Reviewer, b: Reviewer) => Number(a.outside) - Number(b.outsid
 export const pairKey = (author: Reviewer, reviewer: Reviewer) => `${author.key} ${reviewer.key}`;
 
 type Person = ProjectPulls["people"][number];
-const employee = ({ id, name, ...person }: Person): Reviewer => ({ key: id, name: shownName({ full_name: name, ...person }), outside: false });
+const employee = ({ id, name, ...person }: Person): Reviewer => ({
+  key: id,
+  name: shownName({ full_name: name, ...person }),
+  outside: false,
+  unlinked: false,
+});
 
-/** Finds whose GitHub account something came from. An account that is nobody's here goes by its username. */
-function matchAccounts(people: Person[]) {
+/**
+ * Finds whose GitHub account something came from. An account that is nobody's on this project goes by its username,
+ * and `linked` says whether someone in the app has connected it.
+ */
+function matchAccounts(people: Person[], linked: ReadonlySet<number>) {
   const byAccount = new Map(people.flatMap((person) => (person.github_id === null ? [] : [[person.github_id, person] as const])));
   return (githubId: number | null, login: string): Reviewer => {
     const person = githubId === null ? undefined : byAccount.get(githubId);
-    return person ? employee(person) : { key: `github-${githubId ?? login}`, name: login, outside: true };
+    if (person) return employee(person);
+    return { key: `github-${githubId ?? login}`, name: login, outside: true, unlinked: githubId === null || !linked.has(githubId) };
   };
 }
 
@@ -194,8 +222,8 @@ function makeGrid(pairs: { author: Reviewer; reviewer: Reviewer; total: number }
 }
 
 /** Puts names to the numbers. Everything is sorted by name: nobody is ranked. */
-export function reviewReport({ people, activity, pairs, merged_by, stale }: ProjectReviews) {
-  const find = matchAccounts(people);
+export function reviewReport({ people, activity, pairs, merged_by, stale }: ProjectReviews, linked: ReadonlySet<number> = new Set()) {
+  const find = matchAccounts(people, linked);
   const rows = new Map<string, ReviewerRow>();
   const rowOf = (who: Reviewer) => {
     let row = rows.get(who.key);
@@ -246,8 +274,8 @@ export type PullFilter = z.infer<typeof pullFilterSchema>;
 export const parsePullFilter = (params: Record<string, string | string[] | undefined>): PullFilter => pullFilterSchema.parse(params);
 
 /** The pull requests with people's names, those that match the filter, and who merged whose in the period. */
-export function pullReport({ people, pulls }: ProjectPulls, { person, state }: PullFilter = {}) {
-  const find = matchAccounts(people);
+export function pullReport({ people, pulls }: ProjectPulls, { person, state }: PullFilter = {}, linked: ReadonlySet<number> = new Set()) {
+  const find = matchAccounts(people, linked);
   const byId = new Map(people.map((one) => [one.id, employee(one)]));
   const all = pulls.map((pull) => ({
     ...pull,
@@ -289,7 +317,10 @@ export function reviewSentence(choice: ReviewPeriodChoice, data: ProjectReviews)
   return `${reviewDates(choice, data)}: ${plural(data.opened, "pull request")} opened, ${data.merged} merged${median}.`;
 }
 
-const fullName = ({ name, outside }: Reviewer) => (outside ? `${name} (not on this project)` : name);
+const fullName = (who: Reviewer) => {
+  const label = outsideLabel(who);
+  return label ? `${who.name} (${label.toLowerCase()})` : who.name;
+};
 
 /** For the downloads. */
 export const reviewTables = {

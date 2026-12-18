@@ -22,7 +22,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   }
   return (
     <MemberShell profile={profile}>
-      <Suspense fallback={<PageSkeleton />}>{isEmployee ? <MyProjectHome /> : <ProjectsOverview />}</Suspense>
+      <Suspense fallback={<PageSkeleton />}>{isEmployee ? <MyProjectHome github={(await searchParams).github} /> : <ProjectsOverview />}</Suspense>
     </MemberShell>
   );
 }

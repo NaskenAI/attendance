@@ -50,6 +50,23 @@ export async function getProjectReviews(projectId: string, { period, from, to }:
   return data as unknown as ProjectReviews;
 }
 
+/** Which of these GitHub accounts someone in the app has connected. Yes or no only. */
+export async function getLinkedAccounts(projectId: string, ids: number[]) {
+  if (ids.length === 0) return new Set<number>();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("github_accounts_linked", { p_project_id: projectId, p_ids: ids.slice(0, 1000) });
+  if (error) throw new Error("Could not check GitHub accounts", { cause: error });
+  return new Set(data);
+}
+
+/** The project's active employees who haven't connected GitHub, for everyone who can see the project. */
+export async function getNotConnected(projectId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("github_not_connected", { p_project_id: projectId });
+  if (error) throw new Error("Could not load who has connected GitHub", { cause: error });
+  return data as unknown as { id: string; name: string; has_email: boolean; reminded_today: boolean }[];
+}
+
 export async function getProjectPulls(projectId: string, { period, from, to }: ReviewPeriodChoice) {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("project_pull_requests", { p_project_id: projectId, p_period: period, p_from: from, p_to: to });

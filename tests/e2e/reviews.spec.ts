@@ -26,7 +26,9 @@ test("ask for a review, and see it as the requester, the reviewer and a manager"
   await signInAs(context, ashaUser);
   await page.goto("/");
   await page.getByRole("link", { name: "Request a review" }).click();
-  await expect(page.getByText("Connect your GitHub account first.")).toBeVisible();
+  // The project home shows the same box, so wait for the request page.
+  await expect(page).toHaveURL("/my/reviews/request");
+  await expect(page.getByText(/^Connect your GitHub account so your commits, pull requests and reviews count under your name\./)).toBeVisible();
   await expectNoSidewaysScroll(page);
   await sql("insert into public.github_accounts (employee_id, github_user_id, login) values ($1, 4242, 'octo-example')", [ashaId]);
 
@@ -74,7 +76,7 @@ test("ask for a review, and see it as the requester, the reviewer and a manager"
   await expect(page.getByText("In the last 30 days: 3 pull requests opened, 1 merged, a median of 1 day to first review and 2 days to merge.")).toBeVisible();
   await expect(page.getByText(/^Updated .* ago$/)).toBeVisible();
   const people = page.getByRole("table", { name: "Reviews for each person" });
-  await expect(people.getByRole("row").filter({ hasText: "outside-example" })).toContainText("Not on this project");
+  await expect(people.getByRole("row").filter({ hasText: "outside-example" })).toContainText("Not linked to anyone in the app");
   const mark = page.getByRole("button", { name: "outside-example gave Asha Example 1 review" });
   // Scrolling closes a tooltip, so that has to be over before the click.
   await mark.scrollIntoViewIfNeeded();

@@ -7,6 +7,7 @@ import { ButtonLink } from "@/components/button-link";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { ExportLinks } from "@/components/export-links";
+import { HowThisPageWorks } from "@/components/how-this-page-works";
 import { Person } from "@/components/person";
 import { PullLink } from "@/components/pull-link";
 import { ReviewGrid } from "@/components/review-grid";
@@ -75,6 +76,7 @@ export default async function ProjectReviewsPage({ params, searchParams }: PageP
 
   return (
     <>
+      <HowThisPageWorks part="projectReviews" />
       <div className="space-y-3">
         <PeriodPicker key={choice.period} choice={choice} options={reviewPeriods} path={path} keep={defined(filter)} />
         {isGitHubReady() ? (

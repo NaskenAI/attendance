@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SubmitButton } from "@/components/button";
+import { HowThisPageWorks } from "@/components/how-this-page-works";
 import { requireManager } from "@/lib/access";
 import { getProject, getSchedule } from "@/lib/projects";
 import { isReportEmailReady } from "@/lib/report-emails";
@@ -18,6 +19,7 @@ export default async function ProjectSettingsPage({ params }: PageProps<"/projec
 
   return (
     <>
+      <HowThisPageWorks part="projectSettings" />
       <ProjectForm
         projectId={item.id}
         timeZones={timeZoneNames()}

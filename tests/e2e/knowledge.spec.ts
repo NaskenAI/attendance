@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { choose, expectNoSidewaysScroll, openFromMenu, signInAs } from "../helpers/browser-session";
+import { choose, expectNoSidewaysScroll, openFromMenu, openMenu, signInAs } from "../helpers/browser-session";
 import { addEmployeeRow, addProjectRow, giveAccess } from "../helpers/project-data";
 import { createAuthUser, createUserWithRole, uniqueEmail } from "../helpers/supabase";
 
@@ -81,4 +81,28 @@ test("a manager publishes required reading; an employee confirms it and suggests
   await expect(page.getByText("Published", { exact: true })).toBeVisible();
   await page.goto(address);
   await expect(page.getByRole("button", { name: "I have read this" })).toBeVisible();
+});
+
+test("the guide shows each person the pages for their role and below", async ({ page, context }) => {
+  const run = Math.random().toString(36).slice(2, 7);
+  const project = await addProjectRow(`Guide ${run}`);
+  const email = uniqueEmail("guide");
+  await addEmployeeRow(project, `Priya Example ${run}`, { email, start: "2026-01-01" });
+  await signInAs(context, await createAuthUser(email));
+  await page.goto("/");
+  await openMenu(page);
+  await page.getByRole("link", { name: "How to use this app" }).click();
+  await expect(page.getByRole("heading", { name: "For employees", level: 1 })).toBeVisible();
+  await expect(page.getByText(/^Last updated /)).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Other guide pages" }).getByRole("link")).toHaveText(["Getting started"]);
+  // The page streams behind a loading state, so the refusal shows as the not-found page, not a 404 status.
+  for (const [slug, title] of [["managers", "For managers"], ["owner", "For the Owner"], ["tech-leads", "For tech leads"]]) {
+    await page.goto(`/knowledge/guide/${slug}`);
+    await expect(page.getByText("This page could not be found.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: title })).toHaveCount(0);
+  }
+  await page.goto("/my/attendance");
+  await page.getByRole("link", { name: "How this page works" }).click();
+  await expect(page).toHaveURL(/\/knowledge\/guide\/employees#see-your-attendance$/);
+  await expect(page.getByRole("heading", { name: "See your attendance" })).toBeVisible();
 });

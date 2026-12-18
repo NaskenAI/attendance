@@ -3,11 +3,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { z } from "zod";
 import { EmptyState } from "@/components/empty-state";
+import { HowThisPageWorks } from "@/components/how-this-page-works";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { requireMember } from "@/lib/auth";
 import { formatDay } from "@/lib/dates";
 import { changes } from "@/lib/knowledge";
+import { guideFor } from "@/lib/guide";
 import { getKnowledgeHome } from "@/lib/knowledge-data";
 import { PageList } from "./page-list";
 import { KnowledgeSearch } from "./search";
@@ -16,7 +18,8 @@ export const metadata: Metadata = { title: "Knowledge" };
 
 /** Rules, best practices and how-tos: what the viewer must read first, then every section and project. */
 export default async function KnowledgePage({ searchParams }: PageProps<"/knowledge">) {
-  await requireMember();
+  const profile = await requireMember();
+  const guide = guideFor({ role: profile.role, lead: Boolean(profile.lead) });
   const search = z.string().trim().max(100).optional().catch(undefined).parse((await searchParams).q) || undefined;
   const home = await getKnowledgeHome(search);
   const sections = home.sections.filter(({ pages, archived }) => pages.length > 0 || (!search && home.manages_sections && !archived));
@@ -47,7 +50,24 @@ export default async function KnowledgePage({ searchParams }: PageProps<"/knowle
           </div>
         }
       />
+      <HowThisPageWorks part="knowledge" />
       <KnowledgeSearch initial={search} />
+      {!search && (
+        <section id="using-this-app" aria-labelledby="using-this-app-title" className="scroll-mt-4 space-y-3">
+          <h2 id="using-this-app-title" className="text-base font-medium">
+            Using this app
+          </h2>
+          <ul className="divide-y rounded-md border">
+            {guide.map((page) => (
+              <li key={page.slug} className="px-3 py-2">
+                <Link className="link inline-flex min-h-9 items-center font-medium" href={`/knowledge/guide/${page.slug}`}>
+                  {page.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {home.required.length > 0 && (
         <section aria-labelledby="required" className="space-y-3">
           <h2 id="required" className="text-base font-medium">

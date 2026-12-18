@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, BookOpen, CalendarCheck, CalendarDays, CalendarRange, ChevronsUpDown, Clock, FileText, FolderKanban, GitPullRequest, LayoutGrid, ListTodo, Lock, LogOut, Mail, Menu, ShieldCheck, UserCheck, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, BookOpen, CalendarCheck, CalendarDays, CalendarRange, ChevronsUpDown, Clock, FileText, LifeBuoy, FolderKanban, GitPullRequest, LayoutGrid, ListTodo, Lock, LogOut, Mail, Menu, ShieldCheck, UserCheck, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import type { Role } from "@/lib/auth";
+import { ownGuide } from "@/lib/guide";
 import { themes, type Theme } from "@/lib/theme";
 
 type Item = {
@@ -168,6 +169,14 @@ function SidebarContent({ onNavigate, clock, ...props }: Props & { onNavigate?: 
           </div>
         ))}
       </nav>
+      <Link
+        href={`/knowledge/guide/${ownGuide({ role: props.role, lead: Boolean(props.leads) })}`}
+        onClick={onNavigate}
+        className="flex min-h-9 items-center gap-3 rounded-md px-2 text-muted-foreground hover:text-foreground pointer-coarse:min-h-11"
+      >
+        <LifeBuoy aria-hidden="true" className="size-4 shrink-0" />
+        How to use this app
+      </Link>
       {clock && <ClockControl place="side" />}
       <AccountMenu {...props} onNavigate={onNavigate} />
     </div>

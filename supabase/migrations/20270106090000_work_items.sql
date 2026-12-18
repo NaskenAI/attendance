@@ -822,7 +822,7 @@ as $$
   )::integer
 $$;
 
-create index audit_log_emailed_idx on public.audit_log (created_at) where action like '%.emailed';
+create index if not exists audit_log_emailed_idx on public.audit_log (created_at) where action like '%.emailed';
 
 -- When someone's access ends, their open assigned items go back to whoever asked. Items they created stay, for a
 -- manager to reassign.

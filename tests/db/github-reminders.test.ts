@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addDays, todayIn } from "@/lib/dates";
 import { addEmployeeRow, addProjectRow, giveAccess } from "../helpers/project-data";
 import { apiClient, createUserWithRole, sql, uniqueEmail } from "../helpers/supabase";
@@ -10,6 +10,11 @@ let editor: string;
 let viewer: string;
 let stranger: string;
 const people: Record<string, string> = {};
+
+// Reminders count against today's email limit, which the browser tests that follow on the same database expect to be full.
+afterAll(async () => {
+  await sql("delete from public.audit_log where action = 'github.reminded' and related_id = $1", [project]);
+});
 
 type Listed = { id: string; name: string; has_email: boolean; reminded_today: boolean };
 const listed = async (who: string) => ((await apiClient(who).rpc("github_not_connected", { p_project_id: project })).data ?? []) as Listed[];

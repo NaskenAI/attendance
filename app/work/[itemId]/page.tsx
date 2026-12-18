@@ -5,6 +5,7 @@ import { z } from "zod";
 import { PageHeader } from "@/components/page-header";
 import { Status } from "@/components/status";
 import { ToastFromAddress } from "@/components/toast-from-address";
+import { markOpened } from "@/lib/attention-data";
 import { requireMember } from "@/lib/auth";
 import { getClock } from "@/lib/time-data";
 import { formatDateTime, formatDay } from "@/lib/dates";
@@ -22,6 +23,7 @@ export default async function WorkItemPage({ params, searchParams }: PageProps<"
   if (!id.success) notFound();
   const item = await getWorkItem(id.data);
   if (!item) notFound();
+  await markOpened("work_item", item.id);
   const query = await searchParams;
   const status = workStatus(item);
   const open = item.state === "open" || item.state === "in_progress";

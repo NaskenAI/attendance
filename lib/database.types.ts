@@ -1634,6 +1634,9 @@ isOneToOne: false
 "my_to_dos":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"my_waiting_review_requests":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "my_work":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },

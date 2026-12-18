@@ -1,8 +1,11 @@
 import { ListChecks } from "lucide-react";
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
 import { NewWorkItem, RaiseBlocker } from "@/app/work/forms";
 import { BlockerTable, ItemTable } from "@/app/work/work-tables";
+import { HowThisPageWorks } from "@/components/how-this-page-works";
+import { ListPart } from "@/components/list-part";
+import { MarkAllRead } from "@/components/unread";
+import { getUnread } from "@/lib/attention-data";
 import { EmptyState } from "@/components/empty-state";
 import { requireProjectViewer } from "@/lib/auth";
 import { getProject } from "@/lib/projects";
@@ -25,33 +28,39 @@ export default async function ProjectWorkPage({ params, searchParams }: PageProp
   ]);
   const here = askable.filter(({ id }) => id === project.id);
   const overdue = board.open.filter(({ overdue: late }) => late);
+  const [unread, unreadBlockers] = await Promise.all([
+    getUnread("work_item", [...board.open, ...history].map(({ id }) => id)),
+    getUnread("blocker", [...board.blockers, ...board.resolved].map(({ id }) => id)),
+  ]);
+  const unreadIn = (list: { id: string }[], set = unread) => [...new Set(list.map(({ id }) => id).filter((id) => set.has(id)))];
   const path = `/projects/${project.id}/work`;
   const download = new URLSearchParams(Object.entries(filter).filter((entry): entry is [string, string] => Boolean(entry[1])));
 
   return (
     <>
+      <HowThisPageWorks part="work" />
       {here.length > 0 && !project.archived && (
         <div className="flex flex-wrap gap-2">
           <NewWorkItem projects={here} />
           <RaiseBlocker projects={here} />
         </div>
       )}
-      <Part title={`Overdue (${overdue.length})`}>
-        {overdue.length > 0 ? <ItemTable caption="Overdue work items" items={overdue} show="both" /> : <p className="text-muted-foreground">Nothing is overdue.</p>}
-      </Part>
-      <Part title={`Open (${board.open.length})`}>
-        {board.open.length > 0 ? <ItemTable caption="Open work items" items={board.open} show="both" /> : <EmptyState icon={ListChecks} text="No open work items" />}
-      </Part>
-      <Part title={`Blockers (${board.blockers.length})`}>
-        {board.blockers.length > 0 ? <BlockerTable caption="Open blockers" blockers={board.blockers} /> : <p className="text-muted-foreground">Nothing is blocked.</p>}
-      </Part>
-      <Part title={`Resolved (${board.resolved.length})`}>
+      <ListPart title={`Overdue (${overdue.length})`} action={<MarkAllRead kind="work_item" ids={unreadIn(overdue)} />}>
+        {overdue.length > 0 ? <ItemTable caption="Overdue work items" items={overdue} show="both" unread={unread} /> : <p className="text-muted-foreground">Nothing is overdue. Items not done by their due date show here.</p>}
+      </ListPart>
+      <ListPart title={`Open (${board.open.length})`} action={<MarkAllRead kind="work_item" ids={unreadIn(board.open)} />}>
+        {board.open.length > 0 ? <ItemTable caption="Open work items" items={board.open} show="both" unread={unread} /> : <EmptyState icon={ListChecks} text="No open work items. Press New work item to ask someone on this project for something." />}
+      </ListPart>
+      <ListPart title={`Blockers (${board.blockers.length})`} action={<MarkAllRead kind="blocker" ids={unreadIn(board.blockers, unreadBlockers)} />}>
+        {board.blockers.length > 0 ? <BlockerTable caption="Open blockers" blockers={board.blockers} unread={unreadBlockers} /> : <p className="text-muted-foreground">Nothing is blocked. Press Raise a blocker when something is stuck.</p>}
+      </ListPart>
+      <ListPart title={`Resolved (${board.resolved.length})`}>
         {board.resolved.length > 0 ? (
-          <BlockerTable caption="Resolved blockers" blockers={board.resolved} resolved />
+          <BlockerTable caption="Resolved blockers" blockers={board.resolved} resolved unread={unreadBlockers} />
         ) : (
           <p className="text-muted-foreground">No blockers were resolved{filter.from || filter.to ? " in this period" : ""}.</p>
         )}
-      </Part>
+      </ListPart>
       <section id="history" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-x-4">
           <h2 className="text-base font-medium">History ({history.length})</h2>
@@ -66,17 +75,8 @@ export default async function ProjectWorkPage({ params, searchParams }: PageProp
           states={[...Object.entries(workStates).map(([value, { label }]) => ({ value, label })), { value: "overdue", label: "Overdue" }]}
         />
         <p className="text-xs text-muted-foreground">Person means who asked or who was asked. The period is when anything happened to the item. Nothing is ever deleted.</p>
-        {history.length > 0 ? <ItemTable caption="Work item history" items={history} show="both" /> : <p className="text-muted-foreground">No work items match.</p>}
+        {history.length > 0 ? <ItemTable caption="Work item history" items={history} show="both" unread={unread} /> : <p className="text-muted-foreground">No work items match. Change the filters above to see more.</p>}
       </section>
     </>
-  );
-}
-
-function Part({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="space-y-3">
-      <h2 className="text-base font-medium">{title}</h2>
-      {children}
-    </section>
   );
 }

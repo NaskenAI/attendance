@@ -517,6 +517,29 @@ begin
 end
 $$;
 
+-- The viewer's review requests still waiting for them, so Reviews can show which are new. The review itself is on GitHub.
+create function public.my_waiting_review_requests() returns jsonb
+language plpgsql stable security definer set search_path = ''
+as $$
+begin
+  if not private.is_member() then
+    raise exception 'Not allowed' using errcode = '42501';
+  end if;
+  if private.my_project_id() is null then
+    return '[]';
+  end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object('id', r.id, 'url', pr.url))
+    from private.waiting_requests(private.my_project_id()) w
+    join public.pull_requests pr on pr.id = w.pull_request_id
+    join lateral (
+      select q.id from public.review_requests q
+      where q.pull_request_id = w.pull_request_id and q.reviewer_id = w.reviewer_id and q.cancelled_at is null
+      order by q.requested_at desc limit 1) r on true
+    where w.reviewer_id = private.my_employee_id()), '[]');
+end
+$$;
+
 -- The panel opened by itself in this session; it won't again until the next sign-in.
 create function public.attention_panel_opened() returns void
 language plpgsql security definer set search_path = ''
@@ -641,10 +664,10 @@ revoke all on function private.zone_of(uuid), private.my_attention_settings(), p
 grant execute on function private.zone_of(uuid), private.my_attention_settings(), private.can_see_item(text, uuid),
   private.last_change(text, uuid, uuid), private.is_unread(text, uuid, timestamptz), private.attention_todo(boolean),
   private.attention_news(timestamptz), private.attention_counts(timestamptz) to authenticated;
-revoke all on function public.unread_items(text, uuid[]), public.mark_read(text, uuid[]), public.my_attention(boolean),
+revoke all on function public.my_waiting_review_requests(), public.unread_items(text, uuid[]), public.mark_read(text, uuid[]), public.my_attention(boolean),
   public.attention_panel_opened(), public.hide_todo(text), public.dismiss_tip(text), public.save_attention_settings(boolean, boolean),
   public.morning_summaries(boolean, timestamptz) from public, anon;
-grant execute on function public.unread_items(text, uuid[]), public.mark_read(text, uuid[]), public.my_attention(boolean),
+grant execute on function public.my_waiting_review_requests(), public.unread_items(text, uuid[]), public.mark_read(text, uuid[]), public.my_attention(boolean),
   public.attention_panel_opened(), public.hide_todo(text), public.dismiss_tip(text), public.save_attention_settings(boolean, boolean)
   to authenticated;
 grant execute on function public.morning_summaries(boolean, timestamptz) to service_role;

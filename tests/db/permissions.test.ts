@@ -237,6 +237,7 @@ const functions: Record<string, Check | Check[]> = {
   catch_up: [members, "select catch_up() is not null as ok"],
   mark_caught_up: [members, "select mark_caught_up() is not null as ok"],
   my_attention: [members, "select my_attention() is not null as ok"],
+  my_waiting_review_requests: [members, "select my_waiting_review_requests() is not null as ok"],
   unread_items: [members, "select unread_items('work_item', array[gen_random_uuid()]) is not null as ok"],
   mark_read: [members, "select mark_read('work_item', array[gen_random_uuid()])"],
   attention_panel_opened: [members, "select attention_panel_opened()"],

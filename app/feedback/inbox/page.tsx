@@ -2,6 +2,8 @@ import { Inbox } from "lucide-react";
 import type { Metadata } from "next";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
+import { MarkAllRead } from "@/components/unread";
+import { getUnread } from "@/lib/attention-data";
 import { requireSuperAdmin } from "@/lib/auth";
 import { parseInboxFilter } from "@/lib/feedback";
 import { getInbox, getSenders } from "@/lib/feedback-data";
@@ -16,6 +18,7 @@ export default async function FeedbackInboxPage({ searchParams }: PageProps<"/fe
   const filter = parseInboxFilter(await searchParams);
   const [requests, senders] = await Promise.all([getInbox(filter), getSenders()]);
   const fresh = requests.filter(({ status }) => status === "new").length;
+  const unread = await getUnread("feedback", requests.map(({ id }) => id));
   const download = new URLSearchParams(Object.entries(filter).filter((entry): entry is [string, string] => Boolean(entry[1])));
   return (
     <div className="space-y-6">
@@ -26,7 +29,16 @@ export default async function FeedbackInboxPage({ searchParams }: PageProps<"/fe
           Download CSV
         </a>
       </div>
-      {requests.length > 0 ? <FeedbackTable caption="Feedback requests" requests={requests} owner /> : <EmptyState icon={Inbox} text="No requests match" />}
+      {requests.length > 0 ? (
+        <>
+          <div className="flex justify-end">
+            <MarkAllRead kind="feedback" ids={requests.filter(({ id }) => unread.has(id)).map(({ id }) => id)} />
+          </div>
+          <FeedbackTable caption="Feedback requests" requests={requests} owner unread={unread} />
+        </>
+      ) : (
+        <EmptyState icon={Inbox} text="No requests match. When people send feedback, it shows here; change the filters to see more." />
+      )}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { PageHeader } from "@/components/page-header";
 import { ToastFromAddress } from "@/components/toast-from-address";
 import { Button } from "@/components/ui/button";
+import { markOpened } from "@/lib/attention-data";
 import { requireMember } from "@/lib/auth";
 import { formatDateTime } from "@/lib/dates";
 import { getKnowledgePage, getScopes, signImages } from "@/lib/knowledge-data";
@@ -20,6 +21,7 @@ export default async function KnowledgePageView({ params, searchParams }: PagePr
   if (!id.success) notFound();
   const page = await getKnowledgePage(id.data);
   if (!page) notFound();
+  await markOpened("knowledge_page", page.id);
   const query = await searchParams;
   const [{ timezone }, images, scopes] = await Promise.all([
     getClock(),

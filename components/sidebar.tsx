@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import type { Role } from "@/lib/auth";
+import { unreadFor, type Attention } from "@/lib/attention-state";
 import { ownGuide } from "@/lib/guide";
 import { themes, type Theme } from "@/lib/theme";
 
@@ -102,6 +103,8 @@ type Props = {
   name: string;
   email: string;
   waiting: number;
+  /** Unread items for the viewer, by part of the app. */
+  unread: Attention["counts"];
   /** Can change at least one project, so can approve people into it. */
   manages: boolean;
   /** The project this employee is the tech lead of. */
@@ -169,6 +172,11 @@ function SidebarContent({ onNavigate, clock, ...props }: Props & { onNavigate?: 
                       <span className="ml-auto font-medium text-warn">
                         {waiting}
                         <span className="sr-only"> {counts}</span>
+                      </span>
+                    ) : unreadFor(href, props.unread, props.role) > 0 ? (
+                      <span className="ml-auto text-xs font-medium text-foreground">
+                        {unreadFor(href, props.unread, props.role)}
+                        <span className="sr-only"> unread</span>
                       </span>
                     ) : null}
                   </Link>

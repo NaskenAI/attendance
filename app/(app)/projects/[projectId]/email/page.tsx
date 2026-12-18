@@ -5,7 +5,9 @@ import { DataTable, RowLink } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { Status } from "@/components/status";
 import { Tabs } from "@/components/tabs";
+import { MarkAllRead, Unread } from "@/components/unread";
 import { requireManager } from "@/lib/access";
+import { getUnread } from "@/lib/attention-data";
 import { formatDateTime } from "@/lib/dates";
 import { getEmailsLeft, listAppEmails, listConversations } from "@/lib/email-data";
 import { appEmailKinds, deliveryLabels, type AppEmail, type Conversation } from "@/lib/email-record";
@@ -44,6 +46,7 @@ export default async function ProjectEmailPage({ params, searchParams }: PagePro
     );
   }
   const conversations = await listConversations(project.id);
+  const unread = await getUnread("email_conversation", conversations.map(({ id }) => id));
   return (
     <>
       {views}
@@ -53,18 +56,21 @@ export default async function ProjectEmailPage({ params, searchParams }: PagePro
             ? `Who was emailed and when, not what was said. Answer replies from Gmail as usual, and they are recorded. For an email you start in Gmail, put ${LOG_ADDRESS} in Bcc. ${left} left to send today.`
             : "Email isn't set up, so nothing can be sent from here."}
         </p>
-        {conversations.length > 0 && compose}
+        <span className="flex flex-wrap gap-2">
+          <MarkAllRead kind="email_conversation" ids={conversations.map(({ id }) => id).filter((id) => unread.has(id))} />
+          {conversations.length > 0 && compose}
+        </span>
       </div>
       {conversations.length === 0 ? (
-        <EmptyState icon={Mail} text="No emails yet" action={compose} />
+        <EmptyState icon={Mail} text="No emails yet. Emails you send the team, and their replies, show here." action={compose} />
       ) : (
-        <Conversations conversations={conversations} path={path} timeZone={project.timezone} />
+        <Conversations conversations={conversations} path={path} timeZone={project.timezone} unread={unread} />
       )}
     </>
   );
 }
 
-function Conversations({ conversations, path, timeZone }: { conversations: Conversation[]; path: string; timeZone: string }) {
+function Conversations({ conversations, path, timeZone, unread }: { conversations: Conversation[]; path: string; timeZone: string; unread: Set<string> }) {
   return (
     <DataTable
       caption="Email conversations"
@@ -83,7 +89,7 @@ function Conversations({ conversations, path, timeZone }: { conversations: Conve
         values: [item.subject, null, item.last_activity_at, item.sent, item.received, item.problems + item.held],
         cells: [
           <RowLink key="subject" href={`${path}/${item.id}`}>
-            {item.subject}
+            <Unread unread={unread.has(item.id)}>{item.subject}</Unread>
           </RowLink>,
           item.people.length > 3 ? `${item.people.slice(0, 2).join(", ")} and ${item.people.length - 2} more` : item.people.join(", "),
           formatDateTime(item.last_activity_at, timeZone),

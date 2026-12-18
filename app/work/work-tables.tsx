@@ -1,10 +1,11 @@
 import { DataTable, RowLink } from "@/components/data-table";
 import { Status } from "@/components/status";
+import { Unread } from "@/components/unread";
 import { formatDay } from "@/lib/dates";
 import { workStatus, type Blocker, type WorkItem } from "@/lib/work";
 
 /** Items, each opening its own page. */
-export function ItemTable({ caption, items, show }: { caption: string; items: WorkItem[]; show: "assignee" | "creator" | "both" }) {
+export function ItemTable({ caption, items, show, unread }: { caption: string; items: WorkItem[]; show: "assignee" | "creator" | "both"; unread?: Set<string> }) {
   return (
     <DataTable
       caption={caption}
@@ -24,7 +25,9 @@ export function ItemTable({ caption, items, show }: { caption: string; items: Wo
           values: [item.title, ...(show !== "assignee" ? [item.creator] : []), ...(show !== "creator" ? [item.assignee] : []), item.due_on, null],
           cells: [
             <span key="title">
-              <RowLink href={`/work/${item.id}`}>{item.title}</RowLink>
+              <RowLink href={`/work/${item.id}`}>
+                <Unread unread={Boolean(unread?.has(item.id))}>{item.title}</Unread>
+              </RowLink>
               <span className="block text-xs text-muted-foreground">{item.project}</span>
             </span>,
             ...(show !== "assignee" ? [item.creator] : []),
@@ -40,7 +43,7 @@ export function ItemTable({ caption, items, show }: { caption: string; items: Wo
   );
 }
 
-export function BlockerTable({ caption, blockers, resolved = false }: { caption: string; blockers: Blocker[]; resolved?: boolean }) {
+export function BlockerTable({ caption, blockers, resolved = false, unread }: { caption: string; blockers: Blocker[]; resolved?: boolean; unread?: Set<string> }) {
   return (
     <DataTable
       caption={caption}
@@ -56,7 +59,9 @@ export function BlockerTable({ caption, blockers, resolved = false }: { caption:
         values: [blocker.what, blocker.raiser, resolved ? blocker.resolved_at : blocker.created_at, null],
         cells: [
           <span key="what">
-            <RowLink href={`/work/blockers/${blocker.id}`}>{blocker.what}</RowLink>
+            <RowLink href={`/work/blockers/${blocker.id}`}>
+              <Unread unread={Boolean(unread?.has(blocker.id))}>{blocker.what}</Unread>
+            </RowLink>
             <span className="block text-xs text-muted-foreground">{blocker.project}</span>
           </span>,
           blocker.raiser,

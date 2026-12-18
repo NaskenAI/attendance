@@ -5,6 +5,7 @@ import { z } from "zod";
 import { PageHeader } from "@/components/page-header";
 import { Status } from "@/components/status";
 import { ToastFromAddress } from "@/components/toast-from-address";
+import { markOpened } from "@/lib/attention-data";
 import { requireMember } from "@/lib/auth";
 import { getClock } from "@/lib/time-data";
 import { formatDateTime } from "@/lib/dates";
@@ -22,6 +23,7 @@ export default async function BlockerPage({ params, searchParams }: PageProps<"/
   if (!id.success) notFound();
   const blocker = await getBlocker(id.data);
   if (!blocker) notFound();
+  await markOpened("blocker", blocker.id);
   const resolved = blocker.resolved_at !== null;
   return (
     <div className="max-w-3xl space-y-6">

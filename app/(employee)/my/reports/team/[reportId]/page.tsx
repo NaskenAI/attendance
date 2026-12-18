@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/page-header";
 import { ReportTextView } from "@/components/report-text";
 import { WeekStatus } from "@/components/week-status";
+import { markOpened } from "@/lib/attention-data";
 import { requireEmployee } from "@/lib/auth";
 import { formatWeek } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
@@ -17,6 +18,7 @@ export default async function TeamReportPage({ params }: PageProps<"/my/reports/
   const { data: author, error } = await supabase.rpc("team_report_author", { p_report_id: report.id });
   if (error) throw new Error("Could not load the report", { cause: error });
   if (!author) notFound();
+  await markOpened("weekly_report", report.id);
 
   return (
     <div className="max-w-2xl space-y-6">

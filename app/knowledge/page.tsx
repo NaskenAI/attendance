@@ -4,6 +4,8 @@ import Link from "next/link";
 import { z } from "zod";
 import { EmptyState } from "@/components/empty-state";
 import { HowThisPageWorks } from "@/components/how-this-page-works";
+import { MarkAllRead } from "@/components/unread";
+import { getUnread } from "@/lib/attention-data";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { requireMember } from "@/lib/auth";
@@ -23,6 +25,9 @@ export default async function KnowledgePage({ searchParams }: PageProps<"/knowle
   const search = z.string().trim().max(100).optional().catch(undefined).parse((await searchParams).q) || undefined;
   const home = await getKnowledgeHome(search);
   const sections = home.sections.filter(({ pages, archived }) => pages.length > 0 || (!search && home.manages_sections && !archived));
+  const everyPage = [...home.required, ...home.sections.flatMap(({ pages }) => pages), ...home.projects.flatMap(({ pages }) => pages)];
+  const unread = await getUnread("knowledge_page", [...new Set(everyPage.map(({ id }) => id))]);
+  const updated = [...new Map(everyPage.filter(({ id }) => unread.has(id)).map((page) => [page.id, page])).values()];
   const nothing = sections.every(({ pages }) => pages.length === 0) && home.projects.length === 0;
   return (
     <div className="space-y-8">
@@ -68,20 +73,31 @@ export default async function KnowledgePage({ searchParams }: PageProps<"/knowle
           </ul>
         </section>
       )}
+      {!search && updated.length > 0 && (
+        <section aria-labelledby="updated" className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="updated" className="text-base font-medium">
+              Updated since you last read it ({updated.length})
+            </h2>
+            <MarkAllRead kind="knowledge_page" ids={updated.map(({ id }) => id)} />
+          </div>
+          <PageList pages={updated} unread={unread} />
+        </section>
+      )}
       {home.required.length > 0 && (
         <section aria-labelledby="required" className="space-y-3">
           <h2 id="required" className="text-base font-medium">
             Required reading ({home.required.length})
           </h2>
           <p className="text-muted-foreground">Read these and press &ldquo;I have read this&rdquo; at the bottom of each.</p>
-          <PageList pages={home.required} />
+          <PageList pages={home.required} unread={unread} />
         </section>
       )}
       {search && <p>Results for &ldquo;{search}&rdquo;.</p>}
       {nothing && (
         <EmptyState
           icon={BookOpen}
-          text={search ? "No pages match" : home.manages_sections ? "No sections yet. Add one, such as Rules or How-tos." : "Nothing here yet"}
+          text={search ? "No pages match. Try other words, or fewer of them." : home.manages_sections ? "No sections yet. Add one, such as Rules or How-tos." : "Nothing here yet. When managers publish rules and how-tos, they show here."}
           action={!search && home.manages_sections ? <Link className="link" href="/knowledge/sections">Add a section</Link> : undefined}
         />
       )}
@@ -91,7 +107,7 @@ export default async function KnowledgePage({ searchParams }: PageProps<"/knowle
             {section.title}
             {section.archived ? " (archived)" : ""}
           </h2>
-          {section.pages.length > 0 ? <PageList pages={section.pages} /> : <p className="text-muted-foreground">No pages yet.</p>}
+          {section.pages.length > 0 ? <PageList pages={section.pages} unread={unread} /> : <p className="text-muted-foreground">No pages yet. Pages published in this section show here.</p>}
         </section>
       ))}
       {home.projects.map((project) => (
@@ -99,7 +115,7 @@ export default async function KnowledgePage({ searchParams }: PageProps<"/knowle
           <h2 id={`project-${project.id}-title`} className="text-base font-medium">
             {project.name}
           </h2>
-          <PageList pages={project.pages} />
+          <PageList pages={project.pages} unread={unread} />
         </section>
       ))}
       {!search && home.recent.length > 0 && (

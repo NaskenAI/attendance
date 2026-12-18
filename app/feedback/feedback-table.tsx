@@ -1,10 +1,11 @@
 import { DataTable, RowLink } from "@/components/data-table";
 import { Status } from "@/components/status";
+import { Unread } from "@/components/unread";
 import { formatDay } from "@/lib/dates";
 import { impacts, kinds, statuses, type Feedback } from "@/lib/feedback";
 
 /** Requests, newest first, each opening its thread. The sender column is for the owner. */
-export function FeedbackTable({ caption, requests, owner = false }: { caption: string; requests: Feedback[]; owner?: boolean }) {
+export function FeedbackTable({ caption, requests, owner = false, unread }: { caption: string; requests: Feedback[]; owner?: boolean; unread: Set<string> }) {
   return (
     <DataTable
       caption={caption}
@@ -21,14 +22,9 @@ export function FeedbackTable({ caption, requests, owner = false }: { caption: s
         opens: true,
         values: [request.title, kinds[request.kind].label, ...(owner ? [impacts[request.impact], request.sender] : [null]), statuses[request.status].label, request.created_at],
         cells: [
-          <span key="title" className="flex items-center gap-2">
-            {request.unseen && (
-              <span className="size-[7px] shrink-0 rounded-full bg-primary">
-                <span className="sr-only">New reply or status</span>
-              </span>
-            )}
-            <RowLink href={`/feedback/${request.id}`}>{request.title}</RowLink>
-          </span>,
+          <RowLink key="title" href={`/feedback/${request.id}`}>
+            <Unread unread={unread.has(request.id) || (!owner && request.unseen)}>{request.title}</Unread>
+          </RowLink>,
           kinds[request.kind].label,
           ...(owner
             ? [impacts[request.impact], request.sender]

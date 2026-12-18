@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { PageHeader } from "@/components/page-header";
 import { Status } from "@/components/status";
+import { markOpened } from "@/lib/attention-data";
 import { requireMember } from "@/lib/auth";
 import { formatDateTime, formatDay } from "@/lib/dates";
 import { claudePrompt, impacts, kinds, statuses } from "@/lib/feedback";
@@ -19,6 +20,7 @@ export default async function FeedbackPage({ params }: PageProps<"/feedback/[fee
   if (!id.success) notFound();
   const request = await openFeedback(id.data);
   if (!request) notFound();
+  await markOpened("feedback", id.data);
   const { timezone } = await getClock();
   const owner = profile.role === "super_admin";
   const shot = request.screenshot ? await screenshotLink(request.screenshot) : null;

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { PageHeader } from "@/components/page-header";
 import { Status } from "@/components/status";
 import { ToastFromAddress } from "@/components/toast-from-address";
+import { markOpened } from "@/lib/attention-data";
 import { requireMember } from "@/lib/auth";
 import { formatDateTime } from "@/lib/dates";
 import { draftStatuses } from "@/lib/knowledge";
@@ -24,6 +25,7 @@ export default async function DraftPage({ params, searchParams }: PageProps<"/kn
   if (!id.success) notFound();
   const draft = await getDraft(id.data);
   if (!draft) notFound();
+  await markOpened("knowledge_draft", draft.id);
   const [{ timezone }, images, scopes] = await Promise.all([getClock(), signImages(draft.body), draft.page_id ? null : getScopes()]);
   const status = draftStatuses[draft.status];
   const editable = draft.mine && (draft.status === "draft" || draft.status === "changes_requested");

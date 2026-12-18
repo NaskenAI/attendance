@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { SubmitButton } from "@/components/button";
-import { Field, FormMessage } from "@/components/field";
+import { Field, FieldLegend, FormMessage } from "@/components/field";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { EmailFormState } from "../actions";
@@ -27,8 +27,8 @@ export function EmailForm({ send, people, withoutEmail, left }: Props) {
   };
   return (
     <form action={action} className="max-w-xl space-y-6">
-      <fieldset className="space-y-2" aria-describedby="people-notes">
-        <legend className="mb-1 font-medium">To</legend>
+      <fieldset className="space-y-2" aria-describedby="people-help people-notes">
+        <FieldLegend id="people" className="mb-1" label="To" help="Tick everyone who should get the email. Their replies come back here." required />
         {[...chosen].map((id) => (
           <input key={id} type="hidden" name="people" value={id} />
         ))}
@@ -37,7 +37,7 @@ export function EmailForm({ send, people, withoutEmail, left }: Props) {
             <li key={id}>
               <label className="flex min-h-11 cursor-pointer items-center gap-3 px-4 py-2 hover:bg-muted">
                 {/* onClick, because Radix also reports React's reset of the form as a change. */}
-                <Checkbox checked={chosen.has(id)} onClick={() => toggle(id)} />
+                <Checkbox aria-describedby="people-help" checked={chosen.has(id)} onClick={() => toggle(id)} />
                 <span className="min-w-0 break-words">
                   {name}
                   <span className="block text-xs text-muted-foreground">{email}</span>
@@ -60,8 +60,8 @@ export function EmailForm({ send, people, withoutEmail, left }: Props) {
         )}
         {state.errors?.people && <p className="text-xs text-destructive">{state.errors.people[0]}</p>}
       </fieldset>
-      <Field label="Subject" name="subject" required maxLength={200} defaultValue={state.values?.subject} error={state.errors?.subject?.[0]} />
-      <Field
+      <Field help="A short line saying what the email is about." label="Subject" placeholder="Friday demo moves to 3 pm" name="subject" required maxLength={200} defaultValue={state.values?.subject} error={state.errors?.subject?.[0]} />
+      <Field help="Plain text. Replies come back to the project's Email tab."
         label="Message"
         name="message"
         multiline

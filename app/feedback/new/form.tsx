@@ -52,7 +52,7 @@ export function FeedbackForm({ page, version }: Props) {
   const details = kind ? kinds[kind].prompt : "Choose a type first";
   return (
     <form action={submit} className="max-w-xl space-y-4" noValidate>
-      <SelectField
+      <SelectField help="Whether something is broken or you'd like something new."
         id="feedback-kind"
         name="kind"
         label="Type"
@@ -62,9 +62,9 @@ export function FeedbackForm({ page, version }: Props) {
         onValueChange={(value) => setKind(value as FeedbackKind)}
         error={errors?.kind?.[0]}
       />
-      <Field name="title" id="feedback-title" label="Title" maxLength={150} defaultValue={values?.title} error={errors?.title?.[0]} />
-      <Field name="details" id="feedback-details" label="Details" hint={details} multiline maxLength={5000} defaultValue={values?.details} error={errors?.details?.[0]} />
-      <SelectField
+      <Field help="A short summary, such as Report page is blank." name="title" id="feedback-title" label="Title" maxLength={150} defaultValue={values?.title} error={errors?.title?.[0]} />
+      <Field help="The more you say, the faster it can be fixed or built." name="details" id="feedback-details" label="Details" hint={details} multiline maxLength={5000} defaultValue={values?.details} error={errors?.details?.[0]} />
+      <SelectField help="Helps the Owner decide what to do first."
         id="feedback-impact"
         name="impact"
         label="How much does it affect your work?"
@@ -73,9 +73,10 @@ export function FeedbackForm({ page, version }: Props) {
         defaultValue={values?.impact}
         error={errors?.impact?.[0]}
       />
-      <FieldFrame id="feedback-file" label="Screenshot (optional)" hint="One PNG or JPEG image, up to 5 MB. Only you and the owner can see it." error={problem ?? errors?.screenshot?.[0]}>
+      <FieldFrame help="A picture of the problem makes it much quicker to fix." id="feedback-file" label="Screenshot (optional)" hint="One PNG or JPEG image, up to 5 MB. Only you and the owner can see it." error={problem ?? errors?.screenshot?.[0]}>
         <input
           id="feedback-file"
+          aria-describedby="feedback-file-help feedback-file-hint"
           name="file"
           type="file"
           accept="image/png,image/jpeg"

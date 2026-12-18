@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { SubmitButton } from "@/components/button";
-import { Field, FormMessage } from "@/components/field";
+import { Field, FieldLegend, FormMessage } from "@/components/field";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { MAX_NOTE, MAX_REVIEWERS, pullSize, type ReviewOptions } from "@/lib/reviews";
@@ -24,9 +24,9 @@ export function RequestForm({ pulls, teammates, requests_left, emails_left }: Re
   return (
     <form action={action} className="space-y-6">
       <fieldset className="space-y-2">
-        <legend className="mb-1 font-medium">Pull request</legend>
+        <FieldLegend id="pull" className="mb-1" label="Pull request" help="The open pull request you want reviewed." required />
         <input type="hidden" name="pull" value={pullId} />
-        <RadioGroup value={pullId} aria-label="Pull request" className={listClass}>
+        <RadioGroup value={pullId} aria-label="Pull request" aria-describedby="pull-help" className={listClass}>
           {pulls.map((pull) => (
             <label key={pull.id} className={rowClass}>
               {/* onClick, because Radix also reports React's reset of the form as a change. */}
@@ -45,7 +45,7 @@ export function RequestForm({ pulls, teammates, requests_left, emails_left }: Re
       </fieldset>
 
       <fieldset className="space-y-2" aria-describedby="reviewers-hint">
-        <legend className="mb-1 font-medium">Reviewers</legend>
+        <FieldLegend id="reviewers" className="mb-1" label="Reviewers" help="Teammates who should review it. Each gets an email with a link to the pull request." required />
         {chosen.map((id) => (
           <input key={id} type="hidden" name="reviewers" value={id} />
         ))}
@@ -61,6 +61,7 @@ export function RequestForm({ pulls, teammates, requests_left, emails_left }: Re
                 <li key={id}>
                   <label className={rowClass}>
                     <Checkbox
+                      aria-describedby="reviewers-help"
                       checked={checked}
                       disabled={blocked !== null || (!checked && chosen.length >= most)}
                       onClick={() => setPicked(checked ? chosen.filter((other) => other !== id) : [...chosen, id])}
@@ -83,7 +84,7 @@ export function RequestForm({ pulls, teammates, requests_left, emails_left }: Re
         {state.errors?.reviewers && <p className="text-xs text-destructive">{state.errors.reviewers[0]}</p>}
       </fieldset>
 
-      <Field
+      <Field help="Anything the reviewers should know first, such as what to look at."
         label="Note (optional)"
         name="note"
         multiline

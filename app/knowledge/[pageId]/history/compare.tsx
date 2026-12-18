@@ -10,10 +10,10 @@ export function CompareChoice({ id, versions, a, b }: { id: string; versions: nu
   return (
     <div className="flex flex-wrap items-end gap-3">
       <div className="w-40">
-        <SelectField id="compare-a" label="Compare" options={options} value={String(a)} onValueChange={(value) => show({ a: Number(value), b })} />
+        <SelectField help="The older version to compare." id="compare-a" label="Compare" options={options} value={String(a)} onValueChange={(value) => show({ a: Number(value), b })} />
       </div>
       <div className="w-40">
-        <SelectField id="compare-b" label="With" options={options} value={String(b)} onValueChange={(value) => show({ a, b: Number(value) })} />
+        <SelectField help="The newer version to compare it with." id="compare-b" label="With" options={options} value={String(b)} onValueChange={(value) => show({ a, b: Number(value) })} />
       </div>
     </div>
   );

@@ -41,7 +41,7 @@ function LeaveForm({ kind, id, earliest, today, onDone }: Props & { onDone: () =
   const { values, errors } = state;
   return (
     <form action={action} className="space-y-4" noValidate>
-      <Field
+      <Field help="The last day they work. From the next day they can't sign in."
         name="last_day"
         id="leave-last-day"
         label="Last working day"
@@ -51,7 +51,7 @@ function LeaveForm({ kind, id, earliest, today, onDone }: Props & { onDone: () =
         error={errors?.last_day?.[0]}
         hint="It can be today, a past day, or a day to come."
       />
-      <Field
+      <Field help="Only managers and the Owner see this note. The person never does."
         name="note"
         id="leave-note"
         label="Private note (optional)"

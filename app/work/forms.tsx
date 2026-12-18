@@ -16,7 +16,7 @@ function useProject(projects: Askable, chosen?: string) {
     projects.length === 1 ? (
       <input type="hidden" name="project_id" value={projects[0].id} />
     ) : (
-      <SelectField
+      <SelectField help="The project the request belongs to. Its managers see it if it's overdue."
         id="work-project"
         name="project_id"
         label="Project"
@@ -48,9 +48,9 @@ function ItemForm({ projects, onDone }: { projects: Askable; onDone: () => void 
   return (
     <form action={action} className="space-y-4" noValidate>
       {field}
-      <Field name="title" id="work-title" label="What are you asking for?" maxLength={200} defaultValue={values?.title} error={errors?.title?.[0]} />
-      <Field name="details" id="work-details" label="Details (optional)" multiline maxLength={4000} defaultValue={values?.details} error={errors?.details?.[0]} />
-      <SelectField
+      <Field help="A short title saying what you need, such as Review the login page." name="title" id="work-title" label="What are you asking for?" placeholder="Review the login page" maxLength={200} defaultValue={values?.title} error={errors?.title?.[0]} />
+      <Field help="Anything that helps them do it: links, context, what done looks like." name="details" id="work-details" label="Details (optional)" multiline maxLength={4000} defaultValue={values?.details} error={errors?.details?.[0]} />
+      <SelectField help="The person who should do it. They see it in My work."
         key={project?.id}
         id="work-assignee"
         name="assignee_id"
@@ -61,7 +61,7 @@ function ItemForm({ projects, onDone }: { projects: Askable; onDone: () => void 
         defaultValue={values?.assignee_id}
         error={errors?.assignee_id?.[0]}
       />
-      <Field
+      <Field help="Defaults to 2 working days. Overdue items go to managers."
         key={`due-${project?.id}`}
         name="due_on"
         id="work-due"
@@ -99,9 +99,9 @@ function BlockerForm({ projects, itemId, onDone }: { projects: Askable; itemId?:
     <form action={action} className="space-y-4" noValidate>
       {field}
       <input type="hidden" name="item_id" value={itemId ?? ""} />
-      <Field name="what" id="blocker-what" label="What is blocked?" maxLength={200} defaultValue={values?.what} error={errors?.what?.[0]} />
-      <Field name="why" id="blocker-why" label="Why?" multiline maxLength={2000} defaultValue={values?.why} error={errors?.why?.[0]} />
-      <SelectField
+      <Field help="What can't move forward, such as Release 2.1." name="what" id="blocker-what" label="What is blocked?" placeholder="Release 2.1" maxLength={200} defaultValue={values?.what} error={errors?.what?.[0]} />
+      <Field help="What is in the way, so someone can help." name="why" id="blocker-why" label="Why?" multiline maxLength={2000} defaultValue={values?.why} error={errors?.why?.[0]} />
+      <SelectField help="Optional. The person who can most likely clear it."
         key={project?.id}
         id="blocker-unblocker"
         name="unblocker_id"
@@ -127,7 +127,7 @@ export function ChangeItem({ id, change, label, title, note, done, primary }: {
   change: Change;
   label: string;
   title: string;
-  note: { label: string; hint?: string };
+  note: { label: string; hint?: string; help?: string };
   done: string;
   primary?: boolean;
 }) {
@@ -157,7 +157,7 @@ export function SettleBlocker({ id, kind }: { id: string; kind: "resolve" | "reo
 
 function NoteForm({ action: run, note, button, done, onDone }: {
   action: (previous: NoteState, formData: FormData) => Promise<NoteState>;
-  note: { label: string; hint?: string };
+  note: { label: string; hint?: string; help?: string };
   button: string;
   done: string;
   onDone: () => void;
@@ -165,7 +165,7 @@ function NoteForm({ action: run, note, button, done, onDone }: {
   const [state, action] = useActionState<NoteState, FormData>(thenDone(run, onDone, done), {});
   return (
     <form action={action} className="space-y-4" noValidate>
-      <Field name="note" id="work-note" label={note.label} hint={note.hint} multiline maxLength={2000} defaultValue={state.values?.note} error={state.errors?.note?.[0]} />
+      <Field name="note" id="work-note" label={note.label} help={note.help ?? "It goes in the item's history with your name, so everyone involved can see it."} hint={note.hint} multiline maxLength={2000} defaultValue={state.values?.note} error={state.errors?.note?.[0]} />
       <FormMessage state={state} />
       <div className="flex justify-end">
         <SubmitButton pendingLabel="Saving…">{button}</SubmitButton>

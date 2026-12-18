@@ -9,9 +9,9 @@ export function AddRepository({ projectId }: { projectId: string }) {
   const [state, action] = useActionState(addRepository.bind(null, projectId), {});
   return (
     <form action={action} className="space-y-3">
-      <Field
+      <Field help="The repository as owner/name, so its pull requests and reviews count for this project."
         name="repository"
-        label="Add a repository"
+        label="Add a repository" placeholder="example-org/website"
         hint="As owner/name, such as NaskenAI/attendance, or paste its address."
         defaultValue={state.values?.repository}
         error={state.errors?.repository?.[0]}

@@ -61,12 +61,13 @@ export function EmployeeList({ employees, caption, showProject, register, leads,
     <div className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div className="w-full max-w-sm">
-          <FieldFrame id="search" label="Search">
+          <FieldFrame help="Find someone by part of their name or their employee ID." id="search" label="Search">
             <Input
               id="search"
               type="search"
               autoComplete="off"
-              placeholder="Name or employee ID"
+              aria-describedby="search-help"
+              placeholder="Priya or 1024"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />

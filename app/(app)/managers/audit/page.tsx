@@ -109,7 +109,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/managers/a
       <AdminTabs current="audit" />
       <form className="flex flex-wrap items-end gap-3">
         <div className="w-full sm:w-60">
-          <SelectField
+          <SelectField help="Show only the changes one person made."
             id="actor"
             name="actor"
             label="Who"
@@ -124,7 +124,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/managers/a
           />
         </div>
         <div className="w-full sm:w-60">
-          <SelectField
+          <SelectField help="Show only one kind of change."
             id="action"
             name="action"
             label="Action"
@@ -137,7 +137,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/managers/a
         </div>
         {(["from", "to"] as const).map((name) => (
           <div key={name} className="min-w-36 flex-1 sm:flex-none">
-            <Field name={name} label={name === "from" ? "From" : "To"} type="date" defaultValue={filters[name]} />
+            <Field help={name === "from" ? "The first day to show." : "The last day to show."} name={name} label={name === "from" ? "From" : "To"} type="date" defaultValue={filters[name]} />
           </div>
         ))}
         <SubmitButton variant="outline">Filter</SubmitButton>

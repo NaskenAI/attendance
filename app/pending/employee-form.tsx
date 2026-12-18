@@ -13,18 +13,18 @@ export function EmployeeRequestForm({ projects, initial }: Props) {
   const { values, errors } = state;
   return (
     <form action={action} className="space-y-4" noValidate>
-      <Field
+      <Field help="Your full name, as your manager knows you."
         name="full_name"
-        label="Full name"
+        label="Full name" placeholder="Priya Sharma"
         required
         maxLength={120}
         autoComplete="name"
         defaultValue={values?.full_name}
         error={errors?.full_name?.[0]}
       />
-      <Field
+      <Field help="Optional. Your company's ID for you, if it uses one."
         name="employee_id"
-        label="Employee ID (optional)"
+        label="Employee ID (optional)" placeholder="1024"
         maxLength={40}
         autoComplete="off"
         defaultValue={values?.employee_id}

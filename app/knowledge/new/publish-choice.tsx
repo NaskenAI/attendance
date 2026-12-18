@@ -11,7 +11,7 @@ export function PublishChoice({ sections, scopes }: { sections: { id: string; ti
   return (
     <div className="space-y-4">
       <div className="max-w-xs">
-        <SelectField
+        <SelectField help="Publish it for everyone now, or keep it as a draft only you can see."
           id="knowledge-publish"
           label="When it's saved"
           options={[

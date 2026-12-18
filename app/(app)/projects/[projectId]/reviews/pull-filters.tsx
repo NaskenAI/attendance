@@ -26,7 +26,7 @@ export function PullFilters({ path, keep, person = "", state = "", people, state
   return (
     <div className="flex flex-wrap items-end gap-3">
       <div className="w-full sm:w-60">
-        <SelectField
+        <SelectField help="Show only one person's pull requests."
           id="person"
           label="Person"
           value={person}
@@ -36,7 +36,7 @@ export function PullFilters({ path, keep, person = "", state = "", people, state
         />
       </div>
       <div className="w-full sm:w-40">
-        <SelectField
+        <SelectField help="Show only open, merged or closed pull requests."
           id="state"
           label="State"
           value={state}

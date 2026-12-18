@@ -6,9 +6,9 @@ import { Field, FormMessage } from "@/components/field";
 import { submitAccessRequest, type RequestState } from "./actions";
 
 const fields = [
-  { name: "full_name", label: "Full name", autoComplete: "name", maxLength: 120 },
-  { name: "organisation", label: "Organisation", autoComplete: "organization", maxLength: 160 },
-  { name: "request_reason", label: "Why do you need access?", autoComplete: "off", maxLength: 500 },
+  { name: "full_name", label: "Full name", help: "Your full name, as the Owner knows you.", placeholder: "Priya Sharma", autoComplete: "name", maxLength: 120 },
+  { name: "organisation", label: "Organisation", help: "The company or team you work for.", placeholder: "Example Labs", autoComplete: "organization", maxLength: 160 },
+  { name: "request_reason", label: "Why do you need access?", help: "Which projects you run, so the Owner can approve you quickly.", autoComplete: "off", maxLength: 500 },
 ] as const;
 
 export function RequestForm({ initial }: { initial: RequestState["values"] }) {

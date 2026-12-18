@@ -15,7 +15,7 @@ export function EraseDetails({ id, name }: { id: string; name: string }) {
   }, {});
   return (
     <form action={action} className="space-y-4" noValidate>
-      <Field
+      <Field help="Type the name exactly as shown, so the details aren't erased by accident."
         name="confirmation"
         label={`Type “${name}” to confirm`}
         required

@@ -43,15 +43,15 @@ function ApproveForm({ id, projects, initial, onDone }: ApproveProps & { onDone:
   });
   return (
     <form action={action} className="space-y-4" noValidate>
-      <Field {...shared("full_name")} label="Full name" required maxLength={120} />
-      <Field {...shared("employee_id")} label="Employee ID (optional)" maxLength={40} />
+      <Field help="Enter the person's full name as you want it on reports and letters." {...shared("full_name")} label="Full name" placeholder="Priya Sharma" required maxLength={120} />
+      <Field help="Optional. Your company's ID for this person, if you use one." {...shared("employee_id")} label="Employee ID (optional)" placeholder="1024" maxLength={40} />
       <ProjectSelect
         id={`${id}-project`}
         projects={projects}
         defaultValue={values?.project_id}
         error={errors?.project_id?.[0]}
       />
-      <Field
+      <Field help="Meetings before this date never count as missed."
         {...shared("start_date")}
         label="Start date"
         hint="Blank means today. Meetings before this date never count as missed."
@@ -90,7 +90,7 @@ function RejectForm({ id, onDone }: RejectProps & { onDone: () => void }) {
   );
   return (
     <form action={action} className="space-y-4" noValidate>
-      <Field
+      <Field help="The person sees this reason, so they know what to do next."
         name="reason"
         label="Reason (optional)"
         hint="They will see this."

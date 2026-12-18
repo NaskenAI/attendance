@@ -11,7 +11,7 @@ export function Reassign({ id, people }: { id: string; people: { id: string; nam
   return (
     <div className="flex flex-wrap items-end gap-2">
       <div className="w-56">
-        <SelectField id="reassign-to" label="Reassign to" placeholder="Choose someone" options={people.map(({ id: value, name }) => ({ value, label: name }))} value={assignee} onValueChange={setAssignee} />
+        <SelectField help="The person who should do it now. They see it in My work." id="reassign-to" label="Reassign to" placeholder="Choose someone" options={people.map(({ id: value, name }) => ({ value, label: name }))} value={assignee} onValueChange={setAssignee} />
       </div>
       {assignee && (
         <ChangeItem

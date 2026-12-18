@@ -6,18 +6,20 @@ import { Field, FormMessage } from "@/components/field";
 import type { EmployeeFormState } from "./actions";
 
 const fields = [
-  { name: "full_name", label: "Full name", required: true, maxLength: 120 },
-  { name: "employee_id", label: "Employee ID (optional)", maxLength: 40 },
+  { name: "full_name", label: "Full name", help: "Enter the person's full name as you want it on reports and letters.", placeholder: "Priya Sharma", required: true, maxLength: 120 },
+  { name: "employee_id", label: "Employee ID (optional)", help: "Optional. Your company's ID for this person, if you use one.", placeholder: "1024", maxLength: 40 },
   {
     name: "email",
     label: "Email (optional)",
+    help: "The Google account they'll sign in with. They see only their own attendance.",
+    placeholder: "priya@example.com",
     hint: "They can sign in with the Google account that has this email, and see only their own attendance.",
     type: "email",
     maxLength: 254,
   },
-  { name: "start_date", label: "Start date", hint: "Meetings before this date never count as missed.", type: "date" },
-  { name: "phone", label: "Phone (optional)", type: "tel", maxLength: 32 },
-  { name: "notes", label: "Notes (optional)", multiline: true, maxLength: 1000 },
+  { name: "start_date", label: "Start date", help: "Their first day on this project. Earlier meetings never count against them.", hint: "Meetings before this date never count as missed.", type: "date" },
+  { name: "phone", label: "Phone (optional)", help: "Optional. A number to reach them on. Only managers see it.", placeholder: "+91 98765 43210", type: "tel", maxLength: 32 },
+  { name: "notes", label: "Notes (optional)", help: "Optional. Anything managers should know. The person never sees it.", multiline: true, maxLength: 1000 },
 ] as const;
 
 type Props = {

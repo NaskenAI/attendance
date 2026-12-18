@@ -2,6 +2,7 @@
 
 import { cn } from "cn";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ListHint } from "@/components/field";
 import { PersonAvatar } from "@/components/person";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -146,6 +147,7 @@ export function AttendanceChecklist({ meetingId, employees, finished, readOnly =
         </p>
       </div>
 
+      <ListHint id="attended" text="Ticked means they attended. It saves as soon as you tick." />
       <ul className="divide-y divide-row-line rounded-lg border bg-card">
         {employees.map(({ id, full_name, employee_id }) => {
           const entry = entries[id];
@@ -154,7 +156,7 @@ export function AttendanceChecklist({ meetingId, employees, finished, readOnly =
             <li key={id}>
               {/* The whole row is the label, so the tap target is large. */}
               <label className={cn("flex min-h-12 items-center gap-3 px-4 py-2", !locked && "cursor-pointer touch-manipulation hover:bg-muted")}>
-                <Checkbox checked={entry.attended} disabled={locked} onCheckedChange={(checked) => void save(id, checked === true)} />
+                <Checkbox aria-describedby="attended-help" checked={entry.attended} disabled={locked} onCheckedChange={(checked) => void save(id, checked === true)} />
                 <PersonAvatar name={full_name} />
                 <span className="min-w-0 flex-1 break-words">
                   {full_name}

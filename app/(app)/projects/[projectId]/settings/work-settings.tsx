@@ -11,7 +11,7 @@ export function WorkSettings({ projectId, days }: { projectId: string; days: num
     <section className="max-w-xl space-y-3 border-t pt-6">
       <h2 className="text-base font-medium">Work items</h2>
       <form action={action} className="space-y-4" noValidate>
-        <Field
+        <Field help="How many working days a new work item gets before it's due. Overdue items go to managers."
           name="days"
           id="work-due-days"
           label="Default due date, in working days"

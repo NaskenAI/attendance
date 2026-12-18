@@ -74,7 +74,7 @@ function RequiredFields({ id, choice, setChoice, project, projects, onDone }: {
   const [state, action] = useActionState<RequiredState, FormData>(thenDone(setRequired.bind(null, id), onDone, "Saved"), {});
   return (
     <form action={action} className="space-y-4" noValidate>
-      <SelectField
+      <SelectField help="Who must read this page and press I have read this."
         id="knowledge-required"
         name="required"
         label="Required for"
@@ -87,7 +87,7 @@ function RequiredFields({ id, choice, setChoice, project, projects, onDone }: {
         onValueChange={setChoice}
       />
       {choice === "project" && projects && (
-        <SelectField id="knowledge-required-project" name="project_id" label="Project" placeholder="Choose a project" options={projects} defaultValue={project ?? undefined} error={state.errors?.project_id?.[0]} />
+        <SelectField help="The project whose people must read it." id="knowledge-required-project" name="project_id" label="Project" placeholder="Choose a project" options={projects} defaultValue={project ?? undefined} error={state.errors?.project_id?.[0]} />
       )}
       <FormMessage state={state} />
       <div className="flex justify-end">
@@ -103,7 +103,7 @@ export function QuestionForm({ pageId, questionId }: { pageId: string; questionI
   const id = questionId ? `answer-${questionId}` : "question";
   return (
     <form action={action} className="max-w-xl space-y-2" noValidate>
-      <Field key={state.values ? "kept" : "clear"} name="body" id={id} label={questionId ? "Your answer" : "Ask a question"} multiline maxLength={questionId ? 4000 : 2000} defaultValue={state.values?.body} error={state.errors?.body?.[0]} />
+      <Field help={questionId ? "Anyone who can see the page can read your answer." : "Anyone who can see the page can read and answer it."} key={state.values ? "kept" : "clear"} name="body" id={id} label={questionId ? "Your answer" : "Ask a question"} multiline maxLength={questionId ? 4000 : 2000} defaultValue={state.values?.body} error={state.errors?.body?.[0]} />
       <FormMessage state={state} />
       <SubmitButton variant="outline" pendingLabel="Posting…">
         {questionId ? "Post answer" : "Ask"}

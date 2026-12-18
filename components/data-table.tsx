@@ -78,7 +78,7 @@ export function DataTable({ caption, columns, rows, sorted, footer = [], wide }:
       {sortable.length > 1 && rows.length > 1 && (
         // The headings, which sort on a wide screen, are not shown on a phone.
         <div className="max-w-60 md:hidden">
-          <SelectField
+          <SelectField help="Choose the column to sort the list by."
             id={id}
             label="Sort by"
             placeholder="As listed"

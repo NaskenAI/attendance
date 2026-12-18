@@ -13,7 +13,7 @@ export function SectionForm({ id, title, onDone }: { id?: string; title?: string
   return (
     <form action={action} className="flex flex-wrap items-end gap-2" noValidate>
       <div className="w-full sm:w-72">
-        <Field key={state.values ? "kept" : "clear"} name="title" id={id ? `section-${id}` : "new-section"} label={id ? "Name" : "New section"} maxLength={80} defaultValue={state.values?.title ?? title} error={state.errors?.title?.[0]} />
+        <Field help="A short name such as Rules, Best practices or How-tos." key={state.values ? "kept" : "clear"} name="title" id={id ? `section-${id}` : "new-section"} label={id ? "Name" : "New section"} maxLength={80} defaultValue={state.values?.title ?? title} error={state.errors?.title?.[0]} />
       </div>
       <SubmitButton variant="outline" pendingLabel="Saving…">
         {id ? "Rename" : "Add section"}

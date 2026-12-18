@@ -17,7 +17,7 @@ export function InboxFilters({ filter, senders }: { filter: InboxFilter; senders
   };
   const choice = (id: keyof InboxFilter, label: string, options: { value: string; label: string }[], all: string) => (
     <div className="w-full sm:w-44">
-      <SelectField id={`inbox-${id}`} label={label} value={filter[id] ?? ""} disabled={pending} options={[{ value: "", label: all }, ...options]} onValueChange={(value) => show({ [id]: value })} />
+      <SelectField id={`inbox-${id}`} label={label} help={`Show only requests with this ${label.toLowerCase()}.`} value={filter[id] ?? ""} disabled={pending} options={[{ value: "", label: all }, ...options]} onValueChange={(value) => show({ [id]: value })} />
     </div>
   );
   return (
@@ -27,13 +27,13 @@ export function InboxFilters({ filter, senders }: { filter: InboxFilter; senders
       {choice("impact", "Impact", Object.entries(impacts).map(([value, label]) => ({ value, label })), "Any")}
       {choice("sender", "Sender", senders.map(({ id, name }) => ({ value: id, label: name })), "Anyone")}
       <div className="w-40">
-        <Field name="from" id="inbox-from" label="From" type="date" value={typed.from} onChange={(event) => setTyped({ ...typed, from: event.target.value })} />
+        <Field help="The first day to show." name="from" id="inbox-from" label="From" type="date" value={typed.from} onChange={(event) => setTyped({ ...typed, from: event.target.value })} />
       </div>
       <div className="w-40">
-        <Field name="to" id="inbox-to" label="To" type="date" value={typed.to} onChange={(event) => setTyped({ ...typed, to: event.target.value })} />
+        <Field help="The last day to show." name="to" id="inbox-to" label="To" type="date" value={typed.to} onChange={(event) => setTyped({ ...typed, to: event.target.value })} />
       </div>
       <div className="w-full sm:w-56">
-        <Field name="q" id="inbox-search" label="Search titles and details" type="search" maxLength={100} value={typed.q} onChange={(event) => setTyped({ ...typed, q: event.target.value })} />
+        <Field help="Find requests by words in their title or details." name="q" id="inbox-search" label="Search titles and details" type="search" maxLength={100} value={typed.q} onChange={(event) => setTyped({ ...typed, q: event.target.value })} />
       </div>
       <Button variant="outline" disabled={pending} onClick={() => show(typed)}>
         Show

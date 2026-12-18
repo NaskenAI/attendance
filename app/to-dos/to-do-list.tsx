@@ -21,10 +21,10 @@ export function QuickAdd() {
   return (
     <form action={action} className="flex flex-wrap items-start gap-3">
       <div className="w-full min-w-0 sm:w-auto sm:flex-1">
-        <Field id="new-title" name="title" label="New to-do" maxLength={200} required defaultValue={state.values?.title} error={state.errors?.title?.[0]} />
+        <Field help="What you need to do, in a few words." id="new-title" name="title" label="New to-do" placeholder="Send the weekly update" maxLength={200} required defaultValue={state.values?.title} error={state.errors?.title?.[0]} />
       </div>
       <div className="min-w-36 flex-1 sm:flex-none">
-        <Field id="new-due" name="due_on" label="Due (optional)" type="date" defaultValue={state.values?.due_on} error={state.errors?.due_on?.[0]} />
+        <Field help="Optional. The day it should be done by." id="new-due" name="due_on" label="Due (optional)" type="date" defaultValue={state.values?.due_on} error={state.errors?.due_on?.[0]} />
       </div>
       {/* Level with the fields, below their labels. */}
       <div className="pt-6">
@@ -55,6 +55,7 @@ export function ToDoRow({ toDo, overdue, projects, sharing }: Props) {
     <li className="flex items-start gap-1 px-4 py-2">
       <label className="flex min-h-9 min-w-0 flex-1 cursor-pointer items-start gap-3 py-2 pointer-coarse:min-h-11">
         <Checkbox
+          aria-describedby="to-do-done-help"
           checked={done}
           className="mt-0.5"
           onClick={() =>
@@ -93,10 +94,10 @@ function ToDoForm({ toDo, projects, sharing, onDone }: Omit<Props, "overdue"> & 
   const { values, errors } = state;
   return (
     <form action={action} className="space-y-4">
-      <Field name="title" label="To-do" maxLength={200} required defaultValue={values?.title ?? toDo.title} error={errors?.title?.[0]} />
-      <Field name="notes" label="Notes (optional)" multiline maxLength={2000} defaultValue={values?.notes ?? toDo.notes ?? ""} error={errors?.notes?.[0]} />
-      <Field name="due_on" label="Due (optional)" type="date" defaultValue={values?.due_on ?? toDo.due_on ?? ""} error={errors?.due_on?.[0]} />
-      <SelectField
+      <Field help="What you need to do, in a few words." name="title" label="To-do" maxLength={200} required defaultValue={values?.title ?? toDo.title} error={errors?.title?.[0]} />
+      <Field help="Anything that helps you do it later." name="notes" label="Notes (optional)" multiline maxLength={2000} defaultValue={values?.notes ?? toDo.notes ?? ""} error={errors?.notes?.[0]} />
+      <Field help="Optional. The day it should be done by." name="due_on" label="Due (optional)" type="date" defaultValue={values?.due_on ?? toDo.due_on ?? ""} error={errors?.due_on?.[0]} />
+      <SelectField help="Optional. Ties the to-do to a project."
         id="to-do-project"
         name="project_id"
         label="Project (optional)"

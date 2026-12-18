@@ -61,7 +61,7 @@ function CancelForm({ projectId, date, onDone }: CancelProps & { onDone: () => v
   );
   return (
     <form action={action} className="space-y-4" noValidate>
-      <Field
+      <Field help="Why it's cancelled. It shows on the meeting, so people know."
         name="reason"
         label="Reason"
         hint="For example, holiday."

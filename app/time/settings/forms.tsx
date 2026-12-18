@@ -19,7 +19,7 @@ export function TimeSettingsForm({ timezone, timeZones, daily, weekly }: Setting
   const [state, action] = useActionState(saveTimeSettings, {});
   return (
     <form action={action} className="space-y-4">
-      <SelectField
+      <SelectField help="Your hours, Catch-up and every date in the app use this time zone."
         key={timezone}
         id="timezone"
         name="timezone"
@@ -30,8 +30,8 @@ export function TimeSettingsForm({ timezone, timeZones, daily, weekly }: Setting
         error={state.errors?.timezone?.[0]}
       />
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field name="daily" label="Hours per day (optional)" inputMode="decimal" hint="Such as 7.5" defaultValue={state.values?.daily ?? asHours(daily)} error={state.errors?.daily?.[0]} />
-        <Field name="weekly" label="Hours per week (optional)" inputMode="decimal" hint="Such as 40" defaultValue={state.values?.weekly ?? asHours(weekly)} error={state.errors?.weekly?.[0]} />
+        <Field help="Optional. Your daily target, so My time shows how far you are." name="daily" label="Hours per day (optional)" placeholder="8" inputMode="decimal" hint="Such as 7.5" defaultValue={state.values?.daily ?? asHours(daily)} error={state.errors?.daily?.[0]} />
+        <Field help="Optional. Your weekly target, so My time shows how far you are." name="weekly" label="Hours per week (optional)" placeholder="40" inputMode="decimal" hint="Such as 40" defaultValue={state.values?.weekly ?? asHours(weekly)} error={state.errors?.weekly?.[0]} />
       </div>
       <SubmitButton variant="outline" pendingLabel="Saving…">
         Save timezone and targets

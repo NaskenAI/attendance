@@ -133,7 +133,7 @@ function ForgottenForm({ clock, onDone }: { clock: Clock; onDone: () => void }) 
   const [state, action] = useActionState(thenDone(answerForgotten, onDone), {});
   return (
     <form action={action} className="space-y-4">
-      <Field
+      <Field help="The time you actually stopped working, in your own time zone."
         name="stopped"
         label="I stopped at"
         type="datetime-local"
@@ -167,7 +167,7 @@ function NoteForm({ note, onDone }: { note: string | null; onDone: () => void })
   const [state, action] = useActionState(thenDone(saveClockNote, onDone), {});
   return (
     <form action={action} className="space-y-4">
-      <Field name="note" label="Note (optional)" multiline maxLength={500} defaultValue={state.values?.note ?? note ?? ""} />
+      <Field help="What you're working on. It shows on your time entries." name="note" label="Note (optional)" multiline maxLength={500} defaultValue={state.values?.note ?? note ?? ""} />
       <FormMessage state={state} />
       <div className="flex justify-end">
         <SubmitButton pendingLabel="Saving…">Save note</SubmitButton>
@@ -216,7 +216,7 @@ export function ClockControl({ place }: { place: "side" | "top" }) {
       ) : (
         <>
           <div className="flex items-end gap-2 [&>:first-child]:min-w-0 [&>:first-child]:flex-1">
-            <SelectField
+            <SelectField help="The project or label your time counts toward."
               id={`working-on-${place}`}
               label={working ? "Working on" : running ? "Next, work on" : "Work on"}
               placeholder="Choose a project or label"

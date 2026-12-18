@@ -24,16 +24,16 @@ export function WorkFilters({ path, filter, people, states }: {
   return (
     <div className="flex flex-wrap items-end gap-3">
       <div className="w-full sm:w-56">
-        <SelectField id="work-person" label="Person" value={filter.person ?? ""} disabled={pending} options={[{ value: "", label: "Everyone" }, ...people]} onValueChange={(person) => show({ person })} />
+        <SelectField help="Show only items that involve one person." id="work-person" label="Person" value={filter.person ?? ""} disabled={pending} options={[{ value: "", label: "Everyone" }, ...people]} onValueChange={(person) => show({ person })} />
       </div>
       <div className="w-full sm:w-40">
-        <SelectField id="work-state" label="State" value={filter.state ?? ""} disabled={pending} options={[{ value: "", label: "Any" }, ...states]} onValueChange={(state) => show({ state })} />
+        <SelectField help="Show only items in one state, such as open or done." id="work-state" label="State" value={filter.state ?? ""} disabled={pending} options={[{ value: "", label: "Any" }, ...states]} onValueChange={(state) => show({ state })} />
       </div>
       <div className="w-40">
-        <Field name="from" id="work-from" label="From" type="date" value={period.from} onChange={(event) => setPeriod({ ...period, from: event.target.value })} />
+        <Field help="The first day to show." name="from" id="work-from" label="From" type="date" value={period.from} onChange={(event) => setPeriod({ ...period, from: event.target.value })} />
       </div>
       <div className="w-40">
-        <Field name="to" id="work-to" label="To" type="date" value={period.to} onChange={(event) => setPeriod({ ...period, to: event.target.value })} />
+        <Field help="The last day to show." name="to" id="work-to" label="To" type="date" value={period.to} onChange={(event) => setPeriod({ ...period, to: event.target.value })} />
       </div>
       <Button variant="outline" disabled={pending} onClick={() => show(period)}>
         Show

@@ -32,10 +32,10 @@ export function RangePicker({ from, to }: { from?: string; to?: string }) {
   return (
     <div className="flex flex-wrap items-end gap-2">
       <div className="w-44">
-        <Field name="from" id="catch-from" label="From" type="date" value={range.from} onChange={(event) => setRange({ ...range, from: event.target.value })} />
+        <Field help="The first day to show." name="from" id="catch-from" label="From" type="date" value={range.from} onChange={(event) => setRange({ ...range, from: event.target.value })} />
       </div>
       <div className="w-44">
-        <Field name="to" id="catch-to" label="To" type="date" value={range.to} onChange={(event) => setRange({ ...range, to: event.target.value })} />
+        <Field help="The last day to show." name="to" id="catch-to" label="To" type="date" value={range.to} onChange={(event) => setRange({ ...range, to: event.target.value })} />
       </div>
       <Button variant="outline" onClick={show}>
         Show

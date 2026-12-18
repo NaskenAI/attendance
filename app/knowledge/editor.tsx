@@ -58,10 +58,10 @@ export function Editor({ action, initial, sections, scopes, askChange, askNote, 
   return (
     <form action={dispatch} className="max-w-3xl space-y-4" noValidate>
       {scopes && (
-        <SelectField id="knowledge-scope" name="project_id" label="Who it's for" options={scopes} value={scope} onValueChange={setScope} error={errors.project_id?.[0]} />
+        <SelectField help="The whole company, or the people of one project." id="knowledge-scope" name="project_id" label="Who it's for" options={scopes} value={scope} onValueChange={setScope} error={errors.project_id?.[0]} />
       )}
       {sections && (
-        <SelectField
+        <SelectField help="Where the page is listed on Knowledge."
           id="knowledge-section"
           name="section_id"
           label="Section"
@@ -71,7 +71,7 @@ export function Editor({ action, initial, sections, scopes, askChange, askNote, 
           error={errors.section_id?.[0]}
         />
       )}
-      <Field name="title" id="knowledge-title" label="Title" maxLength={150} defaultValue={values.title} error={errors.title?.[0]} />
+      <Field help="A short title people will search for." name="title" id="knowledge-title" label="Title" maxLength={150} defaultValue={values.title} error={errors.title?.[0]} />
       <div className="flex flex-wrap gap-2" role="group" aria-label="Text view">
         <Button type="button" variant={preview ? "outline" : "default"} aria-pressed={!preview} onClick={() => setPreview(false)}>
           Write
@@ -87,10 +87,11 @@ export function Editor({ action, initial, sections, scopes, askChange, askNote, 
           <p className="mt-3 text-xs text-muted-foreground">Images show once the page is saved.</p>
         </div>
       ) : (
-        <FieldFrame id="knowledge-body" label="Text" hint="Markdown: # for headings, **bold**, - for lists, [words](https://…) for links, ``` for code." error={errors.body?.[0]}>
+        <FieldFrame help="What people read on the page. Press Preview to see how it looks." id="knowledge-body" label="Text" hint="Markdown: # for headings, **bold**, - for lists, [words](https://…) for links, ``` for code." error={errors.body?.[0]}>
           <textarea
             ref={box}
             id="knowledge-body"
+            aria-describedby="knowledge-body-help knowledge-body-hint"
             value={text}
             onChange={(event) => setText(event.target.value)}
             rows={18}
@@ -99,9 +100,10 @@ export function Editor({ action, initial, sections, scopes, askChange, askNote, 
           />
         </FieldFrame>
       )}
-      <FieldFrame id="knowledge-image" label="Add an image (optional)" hint="PNG or JPEG, up to 5 MB. Only people who can read this page see it." error={imageError}>
+      <FieldFrame help="The image goes into the text where your cursor is." id="knowledge-image" label="Add an image (optional)" hint="PNG or JPEG, up to 5 MB. Only people who can read this page see it." error={imageError}>
         <input
           id="knowledge-image"
+          aria-describedby="knowledge-image-help knowledge-image-hint"
           type="file"
           accept="image/png,image/jpeg"
           disabled={adding}
@@ -113,7 +115,7 @@ export function Editor({ action, initial, sections, scopes, askChange, askNote, 
         />
       </FieldFrame>
       {askChange && (
-        <SelectField
+        <SelectField help="Small fix keeps who has read it; Changed the rules asks everyone to read it again."
           id="knowledge-change"
           name="change"
           label="What kind of change is this?"
@@ -127,7 +129,7 @@ export function Editor({ action, initial, sections, scopes, askChange, askNote, 
         />
       )}
       {(askNote || askChange) && (
-        <Field name="note" id="knowledge-note" label={askChange ? "What changed (optional)" : "Note for the reviewer (optional)"} maxLength={500} defaultValue={values.note} error={errors.note?.[0]} />
+        <Field help={askChange ? "A line in the page's history on what changed." : "Tell the reviewer what you changed and why."} name="note" id="knowledge-note" label={askChange ? "What changed (optional)" : "Note for the reviewer (optional)"} maxLength={500} defaultValue={values.note} error={errors.note?.[0]} />
       )}
       <FormMessage state={state} />
       <SubmitButton pendingLabel="Saving…" disabled={adding}>

@@ -45,10 +45,10 @@ export function FileList({ projectId, files, timeZone, canAdd }: Props) {
       ) : (
         <>
           <div className="grid max-w-xl gap-3 sm:grid-cols-2">
-            <FieldFrame id="file-search" label="Search files">
-              <Input id="file-search" type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
+            <FieldFrame help="Find files by words in their title or description." id="file-search" label="Search files">
+              <Input id="file-search" aria-describedby="file-search-help" type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
             </FieldFrame>
-            <SelectField
+            <SelectField help="Show only one type of file."
               id="file-filter"
               label="Show"
               value={kind}
@@ -111,7 +111,7 @@ function FileForm({ projectId, file, onDone }: FileFormProps) {
   const { values, errors } = state;
   return (
     <form action={action} className="space-y-4" noValidate>
-      <Field
+      <Field help="A short name people will recognise, such as Design spec."
         name="title"
         label="Title"
         required
@@ -120,7 +120,7 @@ function FileForm({ projectId, file, onDone }: FileFormProps) {
         defaultValue={values?.title}
         error={errors?.title?.[0]}
       />
-      <Field
+      <Field help="One line on what the file is for."
         name="purpose"
         label="What it's for"
         required
@@ -129,8 +129,8 @@ function FileForm({ projectId, file, onDone }: FileFormProps) {
         defaultValue={values?.purpose}
         error={errors?.purpose?.[0]}
       />
-      <SelectField id="kind" name="kind" label="Type" options={kindOptions} defaultValue={values?.kind ?? "other"} />
-      <Field
+      <SelectField help="The kind of file, so people can filter by it." id="kind" name="kind" label="Type" options={kindOptions} defaultValue={values?.kind ?? "other"} />
+      <Field help="The full web address of the file, starting with https://."
         name="url"
         label="Link"
         hint="Starts with https://"

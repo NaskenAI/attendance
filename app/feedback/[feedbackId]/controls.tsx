@@ -13,7 +13,7 @@ export function ReplyForm({ id }: { id: string }) {
   const [state, action] = useActionState<ReplyState, FormData>(thenDone(replyFeedback.bind(null, id), () => {}, "Reply sent"), {});
   return (
     <form action={action} className="max-w-xl space-y-3" noValidate>
-      <Field key={state.values ? "kept" : "clear"} name="note" id="feedback-reply" label="Reply" multiline maxLength={5000} defaultValue={state.values?.note} error={state.errors?.note?.[0]} />
+      <Field help="Plain text. The other person sees it in the request's history." key={state.values ? "kept" : "clear"} name="note" id="feedback-reply" label="Reply" multiline maxLength={5000} defaultValue={state.values?.note} error={state.errors?.note?.[0]} />
       <FormMessage state={state} />
       <SubmitButton variant="outline" pendingLabel="Sending…">
         Send reply
@@ -35,14 +35,14 @@ function StatusForm({ id, current, onDone }: { id: string; current: FeedbackStat
   const [state, action] = useActionState<ReplyState, FormData>(thenDone(setFeedbackStatus.bind(null, id, status), onDone, "Status saved"), {});
   return (
     <form action={action} className="space-y-4" noValidate>
-      <SelectField
+      <SelectField help="Where the request stands. The sender sees the change."
         id="feedback-status"
         label="Status"
         options={Object.entries(statuses).map(([value, { label }]) => ({ value, label }))}
         value={status}
         onValueChange={(value) => setStatus(value as FeedbackStatus)}
       />
-      <Field
+      <Field help={status === "wont_do" ? "The sender sees this reason." : "The sender sees this note with the new status."}
         name="reason"
         id="feedback-reason"
         label={status === "wont_do" ? "Why not?" : "Note (optional)"}
@@ -52,7 +52,7 @@ function StatusForm({ id, current, onDone }: { id: string; current: FeedbackStat
         error={state.errors?.reason?.[0]}
       />
       {status === "done" && (
-        <Field
+        <Field help="The pull request that fixed it. The sender sees it as Fixed in."
           name="fixed_in"
           id="feedback-fixed-in"
           label="Pull request link (optional)"

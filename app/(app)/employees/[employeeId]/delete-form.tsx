@@ -9,7 +9,7 @@ export function DeleteForm({ id, name }: { id: string; name: string }) {
   const [state, action] = useActionState(deleteEmployee.bind(null, id), {});
   return (
     <form action={action} className="space-y-4" noValidate>
-      <Field
+      <Field help="Type the name exactly as shown, so the delete can't happen by accident."
         name="confirmation"
         label={`Type “${name}” to confirm`}
         required

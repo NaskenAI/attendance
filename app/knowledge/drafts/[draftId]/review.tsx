@@ -45,7 +45,7 @@ function ReviewForm({ id, decision, suggestion, onDone }: { id: string; decision
   return (
     <form action={action} className="space-y-4" noValidate>
       {decision === "publish" && suggestion && (
-        <SelectField
+        <SelectField help="Small fix keeps who has read it; Changed the rules asks everyone to read it again."
           id="review-change"
           name="change"
           label="What kind of change is this?"
@@ -57,7 +57,7 @@ function ReviewForm({ id, decision, suggestion, onDone }: { id: string; decision
           error={state.errors?.change?.[0]}
         />
       )}
-      <Field name="note" id="review-note" label={words.note} multiline maxLength={1000} defaultValue={state.values?.note} error={state.errors?.note?.[0]} />
+      <Field help="The writer sees this on My drafts." name="note" id="review-note" label={words.note} multiline maxLength={1000} defaultValue={state.values?.note} error={state.errors?.note?.[0]} />
       <FormMessage state={state} />
       <div className="flex justify-end">
         <SubmitButton pendingLabel="Saving…">{words.label}</SubmitButton>

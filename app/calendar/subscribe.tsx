@@ -43,7 +43,7 @@ export function Subscribe({ made, timezone }: { made: string | null; timezone: s
         <p>Anyone with the link can read all of that without signing in. Don&apos;t share it. If someone else gets it, make a new one.</p>
         {link ? (
           <div className="space-y-3">
-            <Field name="calendar-link" label="Your link" readOnly value={link} onFocus={({ target }) => target.select()} hint="Copy it now. It can't be shown again." />
+            <Field help="Paste this into another calendar app. Anyone with the link can see your events, so keep it private." name="calendar-link" label="Your link" readOnly value={link} onFocus={({ target }) => target.select()} hint="Copy it now. It can't be shown again." />
             <p className="text-muted-foreground">
               In Google Calendar, choose Other calendars, then From URL. In Outlook, choose Add calendar, then Subscribe from web. They can take some hours to show changes.
             </p>

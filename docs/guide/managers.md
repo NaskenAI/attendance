@@ -1,0 +1,119 @@
+# For managers
+
+Managers run one or more projects. A manager has **View** or **Edit** access to each project.
+
+## Where things are
+
+| Item | What it's for |
+| --- | --- |
+| **Projects** | Every project you can see, and each project's tabs. |
+| **Knowledge** | Rules, best practices and how-tos; also **To review** and **Sections**. |
+| **Reports** | Attendance, weekly reports, reviews and time across your projects. |
+| **People** | Everyone in your projects, active and archived. |
+| **Requests** | People waiting for approval to join your projects. |
+
+Each project has these tabs:
+
+| Tab | What it's for |
+| --- | --- |
+| **Overview** | Today, the register and the newest files. |
+| **Meetings** | Start meetings and take attendance. |
+| **People** | Add, move and mark people as left. |
+| **Reports** | The project's attendance reports. |
+| **Weekly reports** | Who submitted their weekly report. |
+| **Reviews** | Pull requests and reviews, by person. |
+| **Work** | Work items and blockers. |
+| **Files** | Links to the project's documents. |
+| **Email** | Email the team. Editors only. |
+| **Settings** | The project's settings. Editors only. |
+
+With **View** access you can see a project; with **Edit** access you can change it.
+
+## Add people
+
+1. Open [Projects](/), choose the project and open **People**.
+2. To add one person, press **Add employee**, fill in their name and Google account, and save.
+3. To add many, press **Add many**. Paste them under **Paste employees, one per line**, or **Or choose a CSV file**.
+4. They sign in with Google and the app opens. A person who signs in first waits under [Requests](/managers/requests) for **Approve employee**.
+
+## Access levels and tech leads
+
+1. **View** lets a person see a project. **Edit** also lets them change it.
+2. The Owner gives managers access, and chooses tech leads in the **Tech lead** column of **People**. See [For tech leads](/knowledge/guide/tech-leads).
+
+## Move someone to another project
+
+1. Open the person from **People**.
+2. Press **Move to another project**, choose the project and the **Move date**.
+3. Press **Move employee**. Their attendance before that date stays with the old project.
+
+## Mark someone as left
+
+1. Open the person and press **Leaving**.
+2. Enter the **Last working day** and an optional **Private note**, then press **Mark as left**.
+3. From the next day they can't sign in. Their attendance, reports and Knowledge pages stay, with their name.
+4. Their open work items go back to whoever asked for them. Items they asked for stay, for you to reassign.
+5. **Leaver summary** lists what they leave behind. Press **Save as PDF** to keep it.
+
+## Project settings
+
+1. Open the project and press **Settings**.
+2. Change the **Project name**, **Timezone**, **Regular meeting days**, **Usual start time** and **Low attendance below (%)**.
+3. Choose whether to **Ask employees for a report each week**, and by when.
+4. Under **Work items**, set the **Default due date, in working days**.
+5. Under **GitHub repositories**, press **Add a repository**.
+6. Press **Save project**.
+
+## Meetings and attendance
+
+1. Open the project and press **Meetings**.
+2. Press **Start meeting**, or **Record** for a past date.
+3. Mark each person **Attended** or **Missed**, then press **Mark meeting as done**.
+4. To skip a meeting, press **Mark as cancelled**.
+
+## Weekly reports
+
+1. Open the project's **Weekly reports** tab to see who submitted.
+2. Open a report to read it. Press **Reopen report** to let the person change it.
+
+## Reviews
+
+1. Open the project's **Reviews** tab and choose a **Period**.
+2. **Not connected to GitHub yet** lists people whose work doesn't count yet. Press **Copy instructions** to send them the steps.
+3. If email is set up, editors can press **Send reminder**, once a day per person.
+4. **Each person** shows each person's pull requests and reviews; **Who reviewed whom** shows who reviews whom.
+5. **Waiting more than 2 days for review** lists stuck pull requests.
+
+## Files
+
+1. Open the project's **Files** tab.
+2. Press **Add a link**, fill in **Title**, **Link** and **What it's for**, and save.
+
+## Email
+
+1. Open the project's **Email** tab.
+2. Press **Email team**, fill in **Subject** and **Message**, and send.
+3. **Conversations** shows replies; **Sent by the app** shows reminders the app sent.
+
+## The Work tab
+
+1. Open the project's **Work** tab.
+2. **Overdue** and **Open** list the work items; **Blockers** and **Resolved** list the blockers.
+3. **History** lists every change. Filter it by person, state and period.
+4. Press **Download CSV** to keep a copy.
+5. Overdue items in your projects also show under **Escalated** on [My work](/work).
+
+## Reports and exports
+
+1. Open [Reports](/reports) and choose a view and a **Period**.
+2. Under **Download**, choose **CSV** or **Excel**.
+
+## Publish and review Knowledge pages
+
+1. Open [Knowledge](/knowledge). Press **Sections** to add, rename, order and archive sections.
+2. Press **New page**. Choose **Who it's for**, a **Section**, a **Title** and the **Text**, then publish.
+3. On a page, press **Edit**. Choose **Small fix** to keep confirmations, or **Changed the rules** so everyone confirms again.
+4. Press **Required reading** to require it for everyone or one project's people. **Who has read it** shows who confirmed, with **Download CSV**.
+5. **History** compares versions. Press **Restore** to make an old version current again.
+6. Open [To review](/knowledge/review). Press **Publish**, **Ask for changes** or **Decline**.
+7. Under **Questions**, press **Accept answer**, and **Add to the page** to fold it into the text.

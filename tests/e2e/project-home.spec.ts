@@ -27,7 +27,7 @@ test("the projects table leads into every part of a project", async ({ page, con
   await apiClient(await createUserWithRole("pending")).rpc("submit_employee_request", { p_full_name: "Joiner", p_project_id: projectId });
 
   await page.goto("/");
-  await expect((await openMenu(page)).getByRole("link")).toHaveText(["Projects", "Reports", "People", /^Requests\d+ waiting for approval$/, "My time", "To-dos", "Timeline", "Calendar", "My work", "Catch-up"]);
+  await expect((await openMenu(page)).getByRole("link")).toHaveText(["Projects", "Knowledge", "Reports", "People", /^Requests\d+ waiting for approval$/, "My time", "To-dos", "Timeline", "Calendar", "My work", "Catch-up"]);
   await page.getByRole("button", { name: "Close" }).click();
   await expect(page.getByText(/(person is|people are) waiting for approval/)).toBeVisible();
   const row = page.getByRole("row").filter({ hasText: name });

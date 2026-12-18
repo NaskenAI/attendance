@@ -1,10 +1,30 @@
+import { execFileSync } from "node:child_process";
 import type { NextConfig } from "next";
 import { checkDeploymentTarget } from "./lib/deployment-target";
+import { guidePages } from "./lib/guide";
 
 checkDeploymentTarget(process.env);
 
+/** "Last updated" for each guide page: its file's last commit when git can tell, otherwise the build date. */
+function guideDates() {
+  const built = new Date().toISOString().slice(0, 10);
+  return Object.fromEntries(
+    guidePages.map(({ slug, file }) => {
+      try {
+        const date = execFileSync("git", ["log", "-1", "--format=%cs", "--", `docs/guide/${file}`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+        return [slug, /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : built];
+      } catch {
+        return [slug, built];
+      }
+    }),
+  );
+}
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  env: { GUIDE_DATES: JSON.stringify(guideDates()) },
+  // The guide is read from docs/guide/ when a page is shown, so the files go with the deployment.
+  outputFileTracingIncludes: { "/knowledge/guide/*": ["./docs/guide/**/*"] },
   turbopack: {
     rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } },
   },

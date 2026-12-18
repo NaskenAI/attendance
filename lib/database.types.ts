@@ -497,6 +497,236 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"knowledge_answers": {
+                  Row: {
+                    "accepted_at": string | null,"accepted_by": string | null,"author_id": string | null,"body": string,"created_at": string,"folded_version": number | null,"id": string,"question_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"author_id"?: string | null,"body": string,"created_at"?: string,"folded_version"?: number | null,"id"?: string,"question_id": string
+                  }
+                  Update: {
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"author_id"?: string | null,"body"?: string,"created_at"?: string,"folded_version"?: number | null,"id"?: string,"question_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "knowledge_answers_accepted_by_fkey"
+      columns: ["accepted_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "knowledge_answers_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "knowledge_answers_question_id_fkey"
+      columns: ["question_id"]
+isOneToOne: false
+      referencedRelation: "knowledge_questions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"knowledge_confirmations": {
+                  Row: {
+                    "confirmed_at": string,"page_id": string,"profile_id": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "confirmed_at"?: string,"page_id": string,"profile_id": string,"version": number
+                  }
+                  Update: {
+                    "confirmed_at"?: string,"page_id"?: string,"profile_id"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "knowledge_confirmations_page_id_fkey"
+      columns: ["page_id"]
+isOneToOne: false
+      referencedRelation: "knowledge_pages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "knowledge_confirmations_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"knowledge_drafts": {
+                  Row: {
+                    "base_version": number | null,"body": string,"created_at": string,"id": string,"note": string | null,"page_id": string | null,"project_id": string | null,"published_page_id": string | null,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"section_id": string,"status": string,"title": string,"updated_at": string,"writer_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "base_version"?: number | null,"body"?: string,"created_at"?: string,"id"?: string,"note"?: string | null,"page_id"?: string | null,"project_id"?: string | null,"published_page_id"?: string | null,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"section_id": string,"status"?: string,"title": string,"updated_at"?: string,"writer_id"?: string | null
+                  }
+                  Update: {
+                    "base_version"?: number | null,"body"?: string,"created_at"?: string,"id"?: string,"note"?: string | null,"page_id"?: string | null,"project_id"?: string | null,"published_page_id"?: string | null,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"section_id"?: string,"status"?: string,"title"?: string,"updated_at"?: string,"writer_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "knowledge_drafts_page_id_fkey"
+      columns: ["page_id"]
+isOneToOne: false
+      referencedRelation: "knowledge_pages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "knowledge_drafts_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "knowledge_drafts_published_page_id_fkey"
+      columns: ["published_page_id"]
+isOneToOne: false
+      referencedRelation: "knowledge_pages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "knowledge_drafts_reviewed_by_fkey"
+      columns: ["reviewed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "knowledge_drafts_section_id_fkey"
+      columns: ["section_id"]
+isOneToOne: false
+      referencedRelation: "knowledge_sections"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "knowledge_drafts_writer_id_fkey"
+      columns: ["writer_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"knowledge_pages": {
+                  Row: {
+                    "archived": boolean,"body": string,"created_at": string,"created_by": string | null,"emailed_rules_version": number,"id": string,"position": number,"project_id": string | null,"required": string | null,"required_project_id": string | null,"rules_version": number,"section_id": string,"title": string,"updated_at": string,"updated_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived"?: boolean,"body"?: string,"created_at"?: string,"created_by"?: string | null,"emailed_rules_version"?: number,"id"?: string,"position"?: number,"project_id"?: string | null,"required"?: string | null,"required_project_id"?: string | null,"rules_version"?: number,"section_id": string,"title": string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "archived"?: boolean,"body"?: string,"created_at"?: string,"created_by"?: string | null,"emailed_rules_version"?: number,"id"?: string,"position"?: number,"project_id"?: string | null,"required"?: string | null,"required_project_id"?: string | null,"rules_version"?: number,"section_id"?: string,"title"?: string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "knowledge_pages_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "knowledge_pages_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "knowledge_pages_required_project_id_fkey"
+      columns: ["required_project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "knowledge_pages_section_id_fkey"
+      columns: ["section_id"]
+isOneToOne: false
+      referencedRelation: "knowledge_sections"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "knowledge_pages_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"knowledge_questions": {
+                  Row: {
+                    "asker_id": string | null,"body": string,"created_at": string,"id": string,"page_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "asker_id"?: string | null,"body": string,"created_at"?: string,"id"?: string,"page_id": string
+                  }
+                  Update: {
+                    "asker_id"?: string | null,"body"?: string,"created_at"?: string,"id"?: string,"page_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "knowledge_questions_asker_id_fkey"
+      columns: ["asker_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "knowledge_questions_page_id_fkey"
+      columns: ["page_id"]
+isOneToOne: false
+      referencedRelation: "knowledge_pages"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"knowledge_sections": {
+                  Row: {
+                    "archived": boolean,"created_at": string,"created_by": string | null,"id": string,"position": number,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived"?: boolean,"created_at"?: string,"created_by"?: string | null,"id"?: string,"position"?: number,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "archived"?: boolean,"created_at"?: string,"created_by"?: string | null,"id"?: string,"position"?: number,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "knowledge_sections_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"knowledge_versions": {
+                  Row: {
+                    "author_id": string | null,"body": string,"change": string,"created_at": string,"id": string,"note": string | null,"number": number,"page_id": string,"published_by": string | null,"restored_from": number | null,"suggestion_id": string | null,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id"?: string | null,"body": string,"change": string,"created_at"?: string,"id"?: string,"note"?: string | null,"number": number,"page_id": string,"published_by"?: string | null,"restored_from"?: number | null,"suggestion_id"?: string | null,"title": string
+                  }
+                  Update: {
+                    "author_id"?: string | null,"body"?: string,"change"?: string,"created_at"?: string,"id"?: string,"note"?: string | null,"number"?: number,"page_id"?: string,"published_by"?: string | null,"restored_from"?: number | null,"suggestion_id"?: string | null,"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "knowledge_versions_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "knowledge_versions_page_id_fkey"
+      columns: ["page_id"]
+isOneToOne: false
+      referencedRelation: "knowledge_pages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "knowledge_versions_published_by_fkey"
+      columns: ["published_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"leaver_notes": {
                   Row: {
                     "created_at": string,"employee_id": string | null,"id": string,"note": string,"profile_id": string | null
@@ -1033,7 +1263,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "access_ended_on":
+            "accept_knowledge_answer":
+{ Args: { "p_answer_id": string }; Returns: undefined
+                           },
+"access_ended_on":
 { Args: { "p": Omit<Database["public"]['Tables']["profiles"]['Row'], Database["public"]['Tables']["profiles"]['ComputedFields']> }; Returns: string
                            },
 "add_work_update":
@@ -1042,11 +1275,17 @@ isOneToOne: false
 "answer_forgotten_clock":
 { Args: { "p_stopped": string }; Returns: undefined
                            },
+"answer_knowledge_question":
+{ Args: { "p_body": string,"p_question_id": string }; Returns: string
+                           },
 "app_emails":
 { Args: { "p_project_id": string }; Returns: Json
                            },
 "approve_employee_request":
 { Args: { "p_employee_id"?: string,"p_full_name": string,"p_profile_id": string,"p_project_id": string,"p_start_date"?: string }; Returns: string
+                           },
+"ask_knowledge_question":
+{ Args: { "p_body": string,"p_page_id": string }; Returns: string
                            },
 "assignable_people":
 { Args: { "p_project_id": string }; Returns: Json
@@ -1096,6 +1335,9 @@ isOneToOne: false
 "claim_github_reminders":
 { Args: { "p_project_id": string }; Returns: Json
                            },
+"claim_knowledge_emails":
+{ Args: { "p_page_id": string }; Returns: Json
+                           },
 "claim_request_notification":
 { Args: Record<PropertyKey, never>; Returns: {
               "recipient": string,"requester_email": string,"requester_name": string
@@ -1107,8 +1349,14 @@ isOneToOne: false
 "clock_out":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"confirm_knowledge_page":
+{ Args: { "p_page_id": string }; Returns: undefined
+                           },
 "connect_github":
 { Args: { "p_github_user_id": number,"p_login": string,"p_profile_id": string }; Returns: undefined
+                           },
+"create_knowledge_page":
+{ Args: { "p_body": string,"p_project_id": string,"p_section_id": string,"p_title": string }; Returns: string
                            },
 "create_work_item":
 { Args: { "p_assignee_id": string,"p_blocker_id"?: string,"p_details": string,"p_due_on"?: string,"p_project_id": string,"p_title": string }; Returns: string
@@ -1124,6 +1372,9 @@ isOneToOne: false
                            },
 "disconnect_github":
 { Args: { "p_employee_id": string }; Returns: undefined
+                           },
+"edit_knowledge_page":
+{ Args: { "p_answer"?: string,"p_base"?: number,"p_body": string,"p_change": string,"p_note"?: string,"p_page_id": string,"p_title": string }; Returns: number
                            },
 "email_list":
 { Args: { "p_conversation_id"?: string,"p_employee_id"?: string }; Returns: Json
@@ -1173,6 +1424,30 @@ isOneToOne: false
 "hold_email":
 { Args: { "p_recipient_id": string }; Returns: undefined
                            },
+"knowledge_draft":
+{ Args: { "p_draft_id": string }; Returns: Json
+                           },
+"knowledge_history":
+{ Args: { "p_page_id": string }; Returns: Json
+                           },
+"knowledge_home":
+{ Args: { "p_search"?: string }; Returns: Json
+                           },
+"knowledge_page":
+{ Args: { "p_page_id": string }; Returns: Json
+                           },
+"knowledge_readers":
+{ Args: { "p_page_id": string }; Returns: Json
+                           },
+"knowledge_scopes":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"knowledge_to_review":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"knowledge_version":
+{ Args: { "p_number": number,"p_page_id": string }; Returns: Json
+                           },
 "leaver_summary":
 { Args: { "p_employee_id": string }; Returns: Json
                            },
@@ -1209,6 +1484,12 @@ isOneToOne: false
 "move_employee":
 { Args: { "p_date"?: string,"p_employee_id": string,"p_project_id": string }; Returns: string
                            },
+"move_knowledge_page":
+{ Args: { "p_page_id": string,"p_step": number }; Returns: undefined
+                           },
+"move_knowledge_section":
+{ Args: { "p_section_id": string,"p_step": number }; Returns: undefined
+                           },
 "my_account":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -1222,6 +1503,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "my_github":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_knowledge_drafts":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "my_project":
@@ -1352,14 +1636,26 @@ isOneToOne: false
 "resolve_blocker":
 { Args: { "p_blocker_id": string,"p_note": string }; Returns: undefined
                            },
+"restore_knowledge_version":
+{ Args: { "p_change": string,"p_number": number,"p_page_id": string }; Returns: number
+                           },
 "restore_leaver":
 { Args: { "p_employee_id": string }; Returns: undefined
                            },
 "restore_manager":
 { Args: { "p_profile_id": string }; Returns: undefined
                            },
+"review_knowledge_draft":
+{ Args: { "p_change"?: string,"p_decision": string,"p_draft_id": string,"p_note"?: string }; Returns: string
+                           },
 "save_event":
 { Args: { "p_all_day": boolean,"p_as_busy"?: boolean,"p_end": string,"p_id"?: string,"p_location"?: string,"p_notes"?: string,"p_people"?: (string)[],"p_project_id"?: string,"p_sharing"?: Database["public"]['Enums']["sharing_level"],"p_start": string,"p_title": string }; Returns: string
+                           },
+"save_knowledge_draft":
+{ Args: { "p_body": string,"p_draft_id": string,"p_note": string,"p_page_id": string,"p_project_id": string,"p_section_id": string,"p_title": string }; Returns: string
+                           },
+"save_knowledge_section":
+{ Args: { "p_section_id": string,"p_title": string }; Returns: string
                            },
 "save_meeting_notes":
 { Args: { "p_meeting_id": string,"p_notes": string,"p_version": number }; Returns: number
@@ -1390,6 +1686,15 @@ isOneToOne: false
                            },
 "set_feedback_status":
 { Args: { "p_feedback_id": string,"p_fixed_in"?: string,"p_reason"?: string,"p_status": string }; Returns: undefined
+                           },
+"set_knowledge_page_archived":
+{ Args: { "p_archived": boolean,"p_page_id": string }; Returns: undefined
+                           },
+"set_knowledge_required":
+{ Args: { "p_page_id": string,"p_project_id"?: string,"p_required": string }; Returns: undefined
+                           },
+"set_knowledge_section_archived":
+{ Args: { "p_archived": boolean,"p_section_id": string }; Returns: undefined
                            },
 "set_my_name":
 { Args: { "p_full_name": string }; Returns: undefined
@@ -1429,6 +1734,9 @@ isOneToOne: false
                            },
 "submit_employee_request":
 { Args: { "p_employee_id"?: string,"p_full_name": string,"p_project_id": string }; Returns: undefined
+                           },
+"submit_knowledge_draft":
+{ Args: { "p_draft_id": string }; Returns: undefined
                            },
 "switch_work":
 { Args: { "p_label_id"?: string,"p_project_id"?: string }; Returns: undefined

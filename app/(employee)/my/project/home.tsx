@@ -5,6 +5,7 @@ import { ButtonLink } from "@/components/button-link";
 import { ConnectFirst, GitHubResultMessage } from "@/components/connect-first";
 import { EmptyState } from "@/components/empty-state";
 import { NewestFiles } from "@/components/newest-files";
+import { ProjectKnowledge } from "@/components/project-knowledge";
 import { PageHeader } from "@/components/page-header";
 import { Register } from "@/components/register";
 import { Status, type StatusTone } from "@/components/status";
@@ -80,6 +81,7 @@ export async function MyProjectHome({ github: result }: { github?: string | stri
         )}
       </section>
       <NewestFiles projectId={account.project_id} timeZone={account.timezone} path="/my/project/files" canAdd />
+      <ProjectKnowledge projectId={account.project_id} />
       {account.share_reports && <TeamReports />}
     </div>
   );

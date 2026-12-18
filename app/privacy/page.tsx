@@ -73,6 +73,12 @@ export default function PrivacyPage() {
           when. Nothing is deleted, and after you leave your requests stay with the owner.
         </li>
         <li>
+          <strong>Knowledge:</strong> every published version of each page with who wrote and published it and when, drafts and
+          suggested edits with their review, questions and answers, and when each person confirmed a required page. Images are
+          kept in private storage and shown through links that expire after five minutes. Nothing is deleted; when someone
+          leaves, their pages and answers stay with their name.
+        </li>
+        <li>
           <strong>Calendar:</strong> the title, start and end, project, location or link, notes and sharing of each event. If you make a
           subscribe link, a scrambled form of it (a hash) and when it was made, which can&apos;t be turned back into the link. The app does not
           connect to Google Calendar or any other calendar.

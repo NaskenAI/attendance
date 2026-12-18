@@ -236,6 +236,17 @@ Who can see it:
 
 Phones can add the app to the home screen, where it opens without the browser around it.
 
+## Work items, blockers and Catch-up
+
+- **Work items** are requests of any kind, separate from to-dos, which stay personal. Anyone in a project asks someone there (its active employees, anyone with access to it, or the owner) with a title, details and a due date. The default is 2 working days, Monday to Friday in the project's timezone, set per project under **Settings > Work items**.
+- The person asked marks it **Start**, **Mark done** or **Decline** (with a reason). Both people can **Add update**. The person who asked can reassign or cancel it. Every change is kept with who and when, and nothing is deleted.
+- **Who sees an item:** the two people, editors of the project, and its managers and the owner. **My work** lists only what is assigned or escalated to you, and what you wait on.
+- **Overdue** is worked out when a page is read. An overdue item shows under **Escalated** for the project's managers and the owner. The daily job records the escalation once and, if email is set up, sends each of them one digest.
+- **Blockers:** anyone in a project raises one, and everyone there sees it. **I'm on it** gives that person a work item linked to it, and marking that done resolves the blocker. The person who raised it or a manager can also resolve or reopen it, with a note.
+- **Catch-up** shows what happened since you last pressed **Mark as caught up**, or in days you choose, grouped by day in your own time zone, with what is waiting on you and what you're waiting on.
+- Each project has a **Work** tab: overdue and open items, open and resolved blockers, and the history with filters, as a CSV download.
+- When someone leaves, the open items they were asked for go back to whoever asked, with a note saying why. Items they asked for stay for a manager to reassign, and their blockers stay open. The leaver summary lists both.
+
 ## When someone leaves
 
 - **Mark as left:** on the person's page, the owner or a manager with Edit on their project enters the last working day, which can be in the past or to come, and an optional private note. Only the owner and managers read the note. The owner marks managers as left on **Managers**.

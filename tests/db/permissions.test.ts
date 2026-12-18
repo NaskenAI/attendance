@@ -133,6 +133,12 @@ const tables: Record<string, Partial<Record<"select" | "insert" | "update" | "de
   time_entries: { select: [onProject, "select 1 from time_entries where id = :entry"] },
   // Why someone left: the owner and managers, never tech leads or the person.
   leaver_notes: { select: [[...admins, "viewerA"], "select 1 from leaver_notes where employee_id = :leaver"] },
+  // Changed only through functions, and never deleted.
+  work_items: { select: [onProject, "select 1 from work_items where id = :workItem"] },
+  work_item_events: { select: [onProject, "select 1 from work_item_events where item_id = :workItem"] },
+  blockers: { select: [onProject, "select 1 from blockers where id = :blocker"] },
+  blocker_events: { select: [onProject, "select 1 from blocker_events where blocker_id = :blocker"] },
+  catch_up_marks: { select: [["employeeA"], "select 1 from catch_up_marks where profile_id = :employeeA"] },
   retention_settings: { select: [superOnly, "select 1 from retention_settings"] },
   profiles: { select: [["superAdmin", "pending"], "select 1 from profiles where id = :pending"] },
   audit_log: { select: [superOnly, "select 1 from audit_log where related_id = :project"] },
@@ -185,6 +191,31 @@ const functions: Record<string, Check | Check[]> = {
   former_employees: [viewers, "select former_employees(:project) @> jsonb_build_array(jsonb_build_object('id', :leaver)) as ok"],
   erase_former_employee: [superOnly, "select erase_former_employee(:leaver, 'Leaver A')"],
   set_retention: [superOnly, "select set_retention(5)"],
+  my_work_projects: [members, "select jsonb_array_length(my_work_projects()) > 0 as ok"],
+  assignable_people: [onProject, "select jsonb_array_length(assignable_people(:project)) > 0 as ok"],
+  set_work_due_days: [managers, "select set_work_due_days(:project, 3)"],
+  create_work_item: [onProject, "select create_work_item(:project, 'New', null, :employeeA) is not null as ok"],
+  add_work_update: [["viewLeadA", "employeeA"], "select add_work_update(:workItem, 'Halfway')"],
+  set_work_state: [["viewLeadA"], "select set_work_state(:workItem, 'in_progress')"],
+  reassign_work_item: [[...managers, "employeeA"], "select reassign_work_item(:workItem, :employeeA)"],
+  cancel_work_item: [[...managers, "employeeA"], "select cancel_work_item(:workItem)"],
+  work_item: [onProject, "select work_item(:workItem) is not null as ok"],
+  my_work: [["viewLeadA"], "select jsonb_array_length(my_work() -> 'assigned') > 0 as ok"],
+  project_work: [onProject, "select jsonb_typeof(project_work(:project)) = 'object' as ok"],
+  work_history: [onProject, "select jsonb_array_length(work_history(:project)) > 0 as ok"],
+  work_people: [onProject, "select jsonb_array_length(work_people(:project)) > 0 as ok"],
+  raise_blocker: [onProject, "select raise_blocker(:project, 'Wifi', 'Down') is not null as ok"],
+  take_blocker: [onProject, "select take_blocker(:blocker) is not null as ok"],
+  resolve_blocker: [[...managers, "viewerA", "employeeA"], "select resolve_blocker(:blocker, 'Fixed')"],
+  reopen_blocker: [
+    [...managers, "viewerA", "employeeA"],
+    "select reopen_blocker(:blocker, 'Back again')",
+    "update public.blockers set resolved_at = now(), resolved_by = :employeeA, resolution_note = 'Fixed' where id = :blocker",
+  ],
+  blocker: [onProject, "select blocker(:blocker) is not null as ok"],
+  catch_up: [members, "select catch_up() is not null as ok"],
+  mark_caught_up: [members, "select mark_caught_up() is not null as ok"],
+  leaver_work: [[...admins, "viewerA"], "select leaver_work(:leaver) is not null as ok"],
   save_event: [members, "select save_event('New', false, '2026-12-20 10:00', '2026-12-20 11:00') is not null as ok"],
   calendar_link: [
     members,
@@ -331,6 +362,14 @@ beforeAll(async () => {
   await sql("update public.employees set status = 'archived' where id = $1", [ids.leaver]);
   await sql("insert into public.leaver_notes (employee_id, note) values ($1, 'Moved away')", [ids.leaver]);
   ids.toDo = await one("insert into public.to_dos (profile_id, title) values ($1, 'Print maps')", [ids.employeeA]);
+  ids.workItem = await one(
+    "insert into public.work_items (project_id, title, created_by, assignee_id, due_on) values ($1, 'Book the bus', $2, $3, current_date + 2)",
+    [ids.project, ids.employeeA, ids.viewLeadA],
+  );
+  await sql("insert into public.work_item_events (item_id, actor_id, kind, state, assignee_id) values ($1, $2, 'created', 'open', $3)", [ids.workItem, ids.employeeA, ids.viewLeadA]);
+  ids.blocker = await one("insert into public.blockers (project_id, raised_by, what, why) values ($1, $2, 'Projector', 'Broken')", [ids.project, ids.employeeA]);
+  await sql("insert into public.blocker_events (blocker_id, actor_id, kind) values ($1, $2, 'raised')", [ids.blocker, ids.employeeA]);
+  await sql("insert into public.catch_up_marks (profile_id) values ($1)", [ids.employeeA]);
   ids.event = await one(
     "insert into public.events (profile_id, title, start_at, end_at) values ($1, 'Site visit', now() + interval '1 day', now() + interval '25 hours')",
     [ids.employeeA],
@@ -414,8 +453,8 @@ describe("the lists above are complete", () => {
        select proname from pg_proc where pronamespace in ('public'::regnamespace, 'private'::regnamespace) and prosrc like '%is_admin()%'`,
     );
     expect(uses.map(({ name }) => name).toSorted()).toEqual([
-      "can_decide_requests", "is_member", "leaver_summary", "managers read notes about people who left", "mark_as_left",
-      "people manage their own email settings", "restore_leaver", "sees_projects", "unlock_time",
+      "blocker", "can_decide_requests", "can_see_work_item", "is_member", "leaver_summary", "leaver_work", "managers read notes about people who left", "mark_as_left",
+      "people manage their own email settings", "reopen_blocker", "resolve_blocker", "restore_leaver", "sees_projects", "unlock_time",
     ]);
   });
 });

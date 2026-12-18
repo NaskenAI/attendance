@@ -51,6 +51,88 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"blocker_events": {
+                  Row: {
+                    "actor_id": string | null,"blocker_id": string,"created_at": string,"id": string,"item_id": string | null,"kind": string,"note": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id"?: string | null,"blocker_id": string,"created_at"?: string,"id"?: string,"item_id"?: string | null,"kind": string,"note"?: string | null
+                  }
+                  Update: {
+                    "actor_id"?: string | null,"blocker_id"?: string,"created_at"?: string,"id"?: string,"item_id"?: string | null,"kind"?: string,"note"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "blocker_events_actor_id_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "blocker_events_blocker_id_fkey"
+      columns: ["blocker_id"]
+isOneToOne: false
+      referencedRelation: "blockers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "blocker_events_item_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
+      referencedRelation: "work_items"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"blockers": {
+                  Row: {
+                    "blocked_item_id": string | null,"created_at": string,"id": string,"project_id": string,"raised_by": string,"resolution_note": string | null,"resolved_at": string | null,"resolved_by": string | null,"taken_at": string | null,"taken_by": string | null,"unblocker_id": string | null,"what": string,"why": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "blocked_item_id"?: string | null,"created_at"?: string,"id"?: string,"project_id": string,"raised_by": string,"resolution_note"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"taken_at"?: string | null,"taken_by"?: string | null,"unblocker_id"?: string | null,"what": string,"why": string
+                  }
+                  Update: {
+                    "blocked_item_id"?: string | null,"created_at"?: string,"id"?: string,"project_id"?: string,"raised_by"?: string,"resolution_note"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"taken_at"?: string | null,"taken_by"?: string | null,"unblocker_id"?: string | null,"what"?: string,"why"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "blockers_blocked_item_fkey"
+      columns: ["blocked_item_id"]
+isOneToOne: false
+      referencedRelation: "work_items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "blockers_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "blockers_raised_by_fkey"
+      columns: ["raised_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "blockers_resolved_by_fkey"
+      columns: ["resolved_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "blockers_taken_by_fkey"
+      columns: ["taken_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "blockers_unblocker_id_fkey"
+      columns: ["unblocker_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"calendar_links": {
                   Row: {
                     "created_at": string,"profile_id": string,"token_hash": string
@@ -65,6 +147,26 @@ isOneToOne: false
                   Relationships: [
                     {
       foreignKeyName: "calendar_links_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"catch_up_marks": {
+                  Row: {
+                    "caught_up_at": string,"profile_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "caught_up_at"?: string,"profile_id"?: string
+                  }
+                  Update: {
+                    "caught_up_at"?: string,"profile_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "catch_up_marks_profile_id_fkey"
       columns: ["profile_id"]
 isOneToOne: true
       referencedRelation: "profiles"
@@ -547,14 +649,14 @@ isOneToOne: false
                   ]
                 },"projects": {
                   Row: {
-                    "archived": boolean,"created_at": string,"created_by": string | null,"description": string | null,"id": string,"last_digest_week": string | null,"low_attendance_threshold": number,"name": string,"remind_day_before": boolean,"report_due_weekday": number,"reports_from": string,"share_reports": boolean,"start_date": string | null,"timezone": string,"weekly_reports": boolean
+                    "archived": boolean,"created_at": string,"created_by": string | null,"description": string | null,"id": string,"last_digest_week": string | null,"low_attendance_threshold": number,"name": string,"remind_day_before": boolean,"report_due_weekday": number,"reports_from": string,"share_reports": boolean,"start_date": string | null,"timezone": string,"weekly_reports": boolean,"work_due_days": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived"?: boolean,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"last_digest_week"?: string | null,"low_attendance_threshold"?: number,"name": string,"remind_day_before"?: boolean,"report_due_weekday"?: number,"reports_from"?: string,"share_reports"?: boolean,"start_date"?: string | null,"timezone": string,"weekly_reports"?: boolean
+                    "archived"?: boolean,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"last_digest_week"?: string | null,"low_attendance_threshold"?: number,"name": string,"remind_day_before"?: boolean,"report_due_weekday"?: number,"reports_from"?: string,"share_reports"?: boolean,"start_date"?: string | null,"timezone": string,"weekly_reports"?: boolean,"work_due_days"?: number
                   }
                   Update: {
-                    "archived"?: boolean,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"last_digest_week"?: string | null,"low_attendance_threshold"?: number,"name"?: string,"remind_day_before"?: boolean,"report_due_weekday"?: number,"reports_from"?: string,"share_reports"?: boolean,"start_date"?: string | null,"timezone"?: string,"weekly_reports"?: boolean
+                    "archived"?: boolean,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"last_digest_week"?: string | null,"low_attendance_threshold"?: number,"name"?: string,"remind_day_before"?: boolean,"report_due_weekday"?: number,"reports_from"?: string,"share_reports"?: boolean,"start_date"?: string | null,"timezone"?: string,"weekly_reports"?: boolean,"work_due_days"?: number
                   }
                   Relationships: [
                     {
@@ -809,6 +911,76 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"work_item_events": {
+                  Row: {
+                    "actor_id": string | null,"assignee_id": string | null,"created_at": string,"id": string,"item_id": string,"kind": string,"note": string | null,"state": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id"?: string | null,"assignee_id"?: string | null,"created_at"?: string,"id"?: string,"item_id": string,"kind": string,"note"?: string | null,"state"?: string | null
+                  }
+                  Update: {
+                    "actor_id"?: string | null,"assignee_id"?: string | null,"created_at"?: string,"id"?: string,"item_id"?: string,"kind"?: string,"note"?: string | null,"state"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "work_item_events_actor_id_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_item_events_assignee_id_fkey"
+      columns: ["assignee_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_item_events_item_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
+      referencedRelation: "work_items"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"work_items": {
+                  Row: {
+                    "assignee_id": string,"blocker_id": string | null,"closed_at": string | null,"created_at": string,"created_by": string,"decline_reason": string | null,"details": string | null,"due_on": string,"id": string,"project_id": string,"state": string,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assignee_id": string,"blocker_id"?: string | null,"closed_at"?: string | null,"created_at"?: string,"created_by": string,"decline_reason"?: string | null,"details"?: string | null,"due_on": string,"id"?: string,"project_id": string,"state"?: string,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "assignee_id"?: string,"blocker_id"?: string | null,"closed_at"?: string | null,"created_at"?: string,"created_by"?: string,"decline_reason"?: string | null,"details"?: string | null,"due_on"?: string,"id"?: string,"project_id"?: string,"state"?: string,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "work_items_assignee_id_fkey"
+      columns: ["assignee_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_items_blocker_id_fkey"
+      columns: ["blocker_id"]
+isOneToOne: false
+      referencedRelation: "blockers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_items_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_items_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -818,6 +990,9 @@ isOneToOne: false
             "access_ended_on":
 { Args: { "p": Omit<Database["public"]['Tables']["profiles"]['Row'], Database["public"]['Tables']["profiles"]['ComputedFields']> }; Returns: string
                            },
+"add_work_update":
+{ Args: { "p_item_id": string,"p_note": string }; Returns: undefined
+                           },
 "answer_forgotten_clock":
 { Args: { "p_stopped": string }; Returns: undefined
                            },
@@ -826,6 +1001,9 @@ isOneToOne: false
                            },
 "approve_employee_request":
 { Args: { "p_employee_id"?: string,"p_full_name": string,"p_profile_id": string,"p_project_id": string,"p_start_date"?: string }; Returns: string
+                           },
+"assignable_people":
+{ Args: { "p_project_id": string }; Returns: Json
                            },
 "attendance_report":
 { Args: { "p_employee_id"?: string,"p_from"?: string,"p_include_notes"?: boolean,"p_period"?: string,"p_project_id"?: string,"p_to"?: string }; Returns: Json
@@ -845,6 +1023,9 @@ isOneToOne: false
 "begin_team_email":
 { Args: { "p_employee_ids": (string)[],"p_project_id": string,"p_sender_id": string,"p_subject": string }; Returns: Json
                            },
+"blocker":
+{ Args: { "p_blocker_id": string }; Returns: Json
+                           },
 "calendar_feed":
 { Args: { "p_token": string }; Returns: Json
                            },
@@ -853,6 +1034,12 @@ isOneToOne: false
                            },
 "can_delete_employee":
 { Args: { "p_employee_id": string }; Returns: boolean
+                           },
+"cancel_work_item":
+{ Args: { "p_item_id": string,"p_note"?: string }; Returns: undefined
+                           },
+"catch_up":
+{ Args: { "p_from"?: string,"p_to"?: string }; Returns: Json
                            },
 "claim_email":
 { Args: { "p_now"?: string,"p_report_id"?: string }; Returns: Json
@@ -870,6 +1057,9 @@ isOneToOne: false
                            },
 "connect_github":
 { Args: { "p_github_user_id": number,"p_login": string,"p_profile_id": string }; Returns: undefined
+                           },
+"create_work_item":
+{ Args: { "p_assignee_id": string,"p_blocker_id"?: string,"p_details": string,"p_due_on"?: string,"p_project_id": string,"p_title": string }; Returns: string
                            },
 "decide_access":
 { Args: { "p_decision": Database["public"]['Enums']["access_decision"],"p_profile_id": string }; Returns: Database["public"]['Enums']["user_role"]
@@ -901,6 +1091,9 @@ isOneToOne: false
 "erase_former_employee":
 { Args: { "p_confirm": string,"p_employee_id": string }; Returns: undefined
                            },
+"escalate_work_items":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "finish_leavers":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -911,6 +1104,9 @@ isOneToOne: false
 { Args: { "p_recipient_id": string }; Returns: undefined
                            },
 "leaver_summary":
+{ Args: { "p_employee_id": string }; Returns: Json
+                           },
+"leaver_work":
 { Args: { "p_employee_id": string }; Returns: Json
                            },
 "log_sent_email":
@@ -927,6 +1123,9 @@ isOneToOne: false
                            },
 "mark_as_left":
 { Args: { "p_employee_id": string,"p_last_day": string,"p_note"?: string }; Returns: undefined
+                           },
+"mark_caught_up":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "mark_everyone_attended":
 { Args: { "p_meeting_id": string }; Returns: number
@@ -978,6 +1177,12 @@ isOneToOne: false
 "my_to_dos":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"my_work":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_work_projects":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "new_calendar_link":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -1012,6 +1217,9 @@ isOneToOne: false
 "project_time_entries":
 { Args: { "p_from": string,"p_person_id"?: string,"p_project_id"?: string,"p_to": string }; Returns: Json
                            },
+"project_work":
+{ Args: { "p_from"?: string,"p_project_id": string,"p_to"?: string }; Returns: Json
+                           },
 "projects_overview":
 { Args: { "p_archived"?: boolean,"p_project_id"?: string }; Returns: Json
                            },
@@ -1025,6 +1233,12 @@ isOneToOne: false
                            },
 "queue_submission_emails":
 { Args: { "p_report_id": string }; Returns: number
+                           },
+"raise_blocker":
+{ Args: { "p_item_id"?: string,"p_project_id": string,"p_unblocker_id"?: string,"p_what": string,"p_why": string }; Returns: string
+                           },
+"reassign_work_item":
+{ Args: { "p_assignee_id": string,"p_item_id": string,"p_note"?: string }; Returns: undefined
                            },
 "receive_answer":
 { Args: { "p_answers": (string)[],"p_attachment_names": (string)[],"p_from": string,"p_message_id": string,"p_problem"?: string,"p_received_id": string,"p_subject": string,"p_token": string }; Returns: Json
@@ -1041,6 +1255,9 @@ isOneToOne: false
 "release_held_email":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"reopen_blocker":
+{ Args: { "p_blocker_id": string,"p_note": string }; Returns: undefined
+                           },
 "reopen_report":
 { Args: { "p_report_id": string }; Returns: undefined
                            },
@@ -1052,6 +1269,9 @@ isOneToOne: false
                            },
 "repositories_to_sync":
 { Args: Record<PropertyKey, never>; Returns: string[]
+                           },
+"resolve_blocker":
+{ Args: { "p_blocker_id": string,"p_note": string }; Returns: undefined
                            },
 "restore_leaver":
 { Args: { "p_employee_id": string }; Returns: undefined
@@ -1095,6 +1315,12 @@ isOneToOne: false
 "set_retention":
 { Args: { "p_years": number }; Returns: undefined
                            },
+"set_work_due_days":
+{ Args: { "p_days": number,"p_project_id": string }; Returns: undefined
+                           },
+"set_work_state":
+{ Args: { "p_item_id": string,"p_note"?: string,"p_state": string }; Returns: undefined
+                           },
 "share_time":
 { Args: { "p_entry_id": string,"p_people"?: (string)[],"p_sharing"?: Database["public"]['Enums']["sharing_level"] }; Returns: undefined
                            },
@@ -1122,6 +1348,9 @@ isOneToOne: false
 "switch_work":
 { Args: { "p_label_id"?: string,"p_project_id"?: string }; Returns: undefined
                            },
+"take_blocker":
+{ Args: { "p_blocker_id": string }; Returns: string
+                           },
 "team_report_author":
 { Args: { "p_report_id": string }; Returns: string
                            },
@@ -1141,6 +1370,15 @@ isOneToOne: false
                            },
 "weekly_report_grid":
 { Args: { "p_from"?: string,"p_period"?: string,"p_project_id"?: string,"p_to"?: string }; Returns: Json
+                           },
+"work_history":
+{ Args: { "p_from"?: string,"p_person"?: string,"p_project_id": string,"p_state"?: string,"p_to"?: string }; Returns: Json
+                           },
+"work_item":
+{ Args: { "p_item_id": string }; Returns: Json
+                           },
+"work_people":
+{ Args: { "p_project_id": string }; Returns: Json
                            }
           }
           Enums: {

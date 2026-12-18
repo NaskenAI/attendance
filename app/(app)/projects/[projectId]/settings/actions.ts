@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { parseRepository } from "@/lib/activity";
+import { requireManager } from "@/lib/access";
 import { requireProjectViewer } from "@/lib/auth";
 import { readFields, type FormState } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
@@ -40,4 +41,18 @@ export async function removeRepository(projectId: string, repositoryId: string) 
     .eq("project_id", ids.projectId);
   if (error) throw new Error("Could not remove the repository", { cause: error });
   revalidatePath("/", "layout");
+}
+
+export type WorkSettingsState = FormState<"days">;
+
+/** How many working days a new work item has by default. */
+export async function saveWorkDueDays(projectId: string, _previous: WorkSettingsState, formData: FormData): Promise<WorkSettingsState> {
+  await requireManager(z.uuid().parse(projectId));
+  const values = readFields(formData, ["days"]);
+  const parsed = z.coerce.number().int("Enter whole days").min(1, "At least 1 day").max(30, "At most 30 days").safeParse(values.days);
+  if (!parsed.success) return { values, errors: { days: z.flattenError(parsed.error).formErrors } };
+  const { error } = await (await createClient()).rpc("set_work_due_days", { p_project_id: projectId, p_days: parsed.data });
+  if (error) return { values, message: "Not saved. Reload the page and try again." };
+  revalidatePath(`/projects/${projectId}`, "layout");
+  return { values, saved: "Setting saved" };
 }

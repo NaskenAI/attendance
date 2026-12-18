@@ -18,15 +18,17 @@ export const getViewer = cache(async () => {
 
   const { data: profile, error } = await supabase
     .from("profiles")
-    .select("id, email, full_name, organisation, request_reason, role, access:project_access!project_access_profile_id_fkey(project_id, level)")
+    .select("id, email, full_name, organisation, request_reason, role, access_ended_on, access:project_access!project_access_profile_id_fkey(project_id, level)")
     .eq("id", userId)
     .maybeSingle();
   if (error) throw new Error("Could not load your profile", { cause: error });
-  if (!profile) return { userId, profile: null };
-  const { access, ...person } = profile;
+  if (!profile) return { userId, profile: null, ended: null };
+  const { access, access_ended_on: ended, ...person } = profile;
+  // Someone who left keeps their account, so that their history stays theirs, but can't use it.
+  if (ended) return { userId, profile: null, ended };
   // An employee has a level only as the tech lead of their one project.
   const lead = profile.role === "employee" ? (access[0] ?? null) : null;
-  return { userId, profile: { ...person, lead } };
+  return { userId, profile: { ...person, lead }, ended: null };
 });
 
 type Viewer = Awaited<ReturnType<typeof getViewer>>;
@@ -43,6 +45,7 @@ export const seesProjects = (viewer: Viewer) => isAdmin(viewer) || Boolean(viewe
 /** The page a viewer starts from. */
 export function homeFor(viewer: Viewer) {
   if (!viewer) return "/sign-in";
+  if (viewer.ended) return "/access-ended";
   switch (viewer.profile?.role) {
     case "super_admin":
     case "admin":

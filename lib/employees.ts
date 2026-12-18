@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import type { Database } from "@/lib/database.types";
 import { emailPattern, tidy } from "@/lib/employee-import";
+import { todayIn } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 
 const PAGE_SIZE = 1000; // The most rows the API returns at once.
@@ -13,7 +14,7 @@ export async function listEmployees(projectId?: string) {
   for (;;) {
     let query = supabase
       .from("employees")
-      .select("id, full_name, employee_id, email, status, profile_id, moved_to, project:projects!inner(id, name)")
+      .select("id, full_name, employee_id, email, status, profile_id, moved_to, left_on, project:projects!inner(id, name, timezone)")
       .order("id")
       .range(employees.length, employees.length + PAGE_SIZE - 1);
     if (projectId) query = query.eq("project_id", projectId);
@@ -23,6 +24,10 @@ export async function listEmployees(projectId?: string) {
     if (data.length < PAGE_SIZE) return employees;
   }
 }
+
+/** On the Archived list: archived, or past their last working day even before the daily job archives them. */
+export const isFormer = (employee: { status: string; left_on: string | null; project: { timezone: string } }) =>
+  employee.status === "archived" || (employee.left_on !== null && employee.left_on < todayIn(employee.project.timezone));
 
 export const employeeName = z
   .string()

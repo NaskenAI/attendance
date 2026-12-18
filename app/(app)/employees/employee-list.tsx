@@ -7,13 +7,22 @@ import { FieldFrame } from "@/components/field";
 import { Person } from "@/components/person";
 import { Rate, RegisterKey, RegisterStrip } from "@/components/register-mark";
 import { Input } from "@/components/ui/input";
+import { formatDay } from "@/lib/dates";
 import { matchKey } from "@/lib/employee-import";
 import type { AccessChoice } from "@/lib/access-levels";
 import { byName } from "@/lib/employee-sort";
 import { shownName } from "@/lib/person-name";
 import type { Register } from "@/lib/register";
 
-type Employee = { id: string; profile_id: string | null; full_name: string; employee_id: string | null; moved_to: string | null; project: { name: string } };
+type Employee = {
+  id: string;
+  profile_id: string | null;
+  full_name: string;
+  employee_id: string | null;
+  moved_to: string | null;
+  left_on: string | null;
+  project: { name: string };
+};
 type Props = {
   employees: Employee[];
   caption: string;
@@ -22,10 +31,12 @@ type Props = {
   register?: Register;
   /** For the super admin, who sets each person's level as a tech lead of the project: by sign-in account. */
   leads?: { projectId: string; levels: Record<string, AccessChoice> };
+  /** On Archived: when each one left. */
+  showLeft?: boolean;
 };
 
 /** Searches in the browser, so names never appear in addresses or server logs. */
-export function EmployeeList({ employees, caption, showProject, register, leads }: Props) {
+export function EmployeeList({ employees, caption, showProject, register, leads, showLeft }: Props) {
   const [search, setSearch] = useState("");
   const showRegister = register !== undefined && register.meetings.length > 0;
   const key = matchKey(search);
@@ -36,6 +47,7 @@ export function EmployeeList({ employees, caption, showProject, register, leads 
     { label: "Name", sort: "asc" },
     { label: "Employee ID", sort: "asc" },
     ...(showProject ? [{ label: "Project", sort: "asc" as const }] : []),
+    ...(showLeft ? [{ label: "Last working day", sort: "desc" as const }] : []),
     ...(showRegister
       ? [
           { label: `Last ${register.meetings.length} meetings`, wide: true },
@@ -81,6 +93,7 @@ export function EmployeeList({ employees, caption, showProject, register, leads 
                 employee.full_name,
                 employee.employee_id,
                 ...(showProject ? [employee.project.name] : []),
+                ...(showLeft ? [employee.left_on] : []),
                 ...(showRegister ? [null, person?.percent ?? null] : []),
                 ...(leads ? [null] : []),
               ],
@@ -90,6 +103,7 @@ export function EmployeeList({ employees, caption, showProject, register, leads 
                 </Person>,
                 employee.employee_id ?? <span className="text-muted-foreground">None</span>,
                 ...(showProject ? [employee.project.name] : []),
+                ...(showLeft ? [employee.left_on ? formatDay(employee.left_on) : <span key="left" className="text-muted-foreground">Archived</span>] : []),
                 ...(showRegister
                   ? [
                       person ? (

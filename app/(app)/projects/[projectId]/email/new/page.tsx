@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { EmptyState } from "@/components/empty-state";
 import { requireManager } from "@/lib/access";
 import { getEmailsLeft } from "@/lib/email-data";
-import { listEmployees } from "@/lib/employees";
+import { isFormer, listEmployees } from "@/lib/employees";
 import { getProject } from "@/lib/projects";
 import { isTeamEmailReady } from "@/lib/team-email";
 import { emailTeam } from "../actions";
@@ -17,7 +17,8 @@ export default async function EmailTeamPage({ params }: PageProps<"/projects/[pr
   const profile = await requireManager(project.id);
   if (project.archived || !isTeamEmailReady()) notFound();
   const [employees, left] = await Promise.all([listEmployees(project.id), getEmailsLeft()]);
-  const active = employees.filter(({ status }) => status === "active");
+  // Someone past their last working day is not on the team, even before the daily job archives them.
+  const active = employees.filter((employee) => !isFormer(employee));
   const people = active.flatMap(({ id, full_name, email }) => (email ? [{ id, name: full_name, email }] : [])).toSorted((a, b) => a.name.localeCompare(b.name));
   return (
     <>

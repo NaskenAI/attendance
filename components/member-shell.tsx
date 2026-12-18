@@ -22,9 +22,12 @@ export async function MemberShell({ profile: { role, full_name, email, lead }, c
         >
           Skip to content
         </a>
-        <Sidebar {...viewer} />
-        <MobileBar {...viewer} />
-        <ClockControl place="top" />
+        {/* Printed pages, such as a leaver summary saved as PDF, show only what is in them. */}
+        <div className="contents print:hidden">
+          <Sidebar {...viewer} />
+          <MobileBar {...viewer} />
+          <ClockControl place="top" />
+        </div>
         <main id="content" className="min-w-0 flex-1 px-4 py-6 md:px-8">
           <div className="max-w-[1100px] space-y-6">{children}</div>
         </main>

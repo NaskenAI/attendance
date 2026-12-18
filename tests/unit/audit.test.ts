@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { describeChanges, parseAuditFilters, startOfDayInIndia } from "@/lib/audit";
+import { formatDay } from "@/lib/dates";
 
 describe("parseAuditFilters", () => {
   it("keeps valid filters and ignores the rest", () => {
@@ -42,5 +43,13 @@ describe("describeChanges", () => {
   it("says nothing about details that were removed", () => {
     expect(describeChanges("employee.edited", null, null)).toEqual([]);
     expect(describeChanges("meeting.notes_edited", null, null)).toEqual([]);
+  });
+});
+
+describe("leaving and retention in the log", () => {
+  it("says the last day, the new label and the number of years", () => {
+    expect(describeChanges("employee.left", null, { last_day: "2026-11-30" })).toEqual(["Last working day: " + formatDay("2026-11-30")]);
+    expect(describeChanges("employee.erased", null, { name: "Former employee #3" })).toEqual(["Now shown as Former employee #3"]);
+    expect(describeChanges("retention.changed", { years: null }, { years: 7 })).toEqual(["Kept for ever changed to 7 years"]);
   });
 });

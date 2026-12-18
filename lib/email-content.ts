@@ -178,3 +178,12 @@ export function reviewRequestEmail(request: ReviewRequest, note: string) {
     { text: `Sent through Attendance. A reply goes to ${requester}.` },
   );
 }
+
+/** To each person who must read a required page, when it is published or its rules change. */
+export function knowledgeRequiredEmail(title: string, { appUrl, id }: Options & { id: string }) {
+  return compose(
+    `Required reading: ${oneLine(title)}`,
+    [{ text: `Please read "${oneLine(title)}" and confirm at the bottom of the page.` }, { link: "Open the page", url: `${appUrl}/knowledge/${id}` }],
+    { text: "You get this because the page is required reading for you." },
+  );
+}

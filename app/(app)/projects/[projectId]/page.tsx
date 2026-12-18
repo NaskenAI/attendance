@@ -4,6 +4,7 @@ import Link from "next/link";
 import { describeToday } from "@/app/(app)/meetings/today";
 import { EmptyState } from "@/components/empty-state";
 import { NewestFiles } from "@/components/newest-files";
+import { ProjectKnowledge } from "@/components/project-knowledge";
 import { Register } from "@/components/register";
 import { Status } from "@/components/status";
 import { needsAttention, type AttentionItem } from "@/lib/attention";
@@ -40,6 +41,7 @@ export default async function ProjectOverviewPage({ params }: PageProps<"/projec
         )}
       </section>
       <NewestFiles projectId={project.id} timeZone={project.timezone} path={`${path}/files`} canAdd={overview.can_manage} />
+      <ProjectKnowledge projectId={project.id} />
     </div>
   );
 }

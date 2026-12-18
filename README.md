@@ -236,6 +236,15 @@ Who can see it:
 
 Phones can add the app to the home screen, where it opens without the browser around it.
 
+## Knowledge
+
+- **Knowledge** (`/knowledge`) holds the company's rules, best practices and how-tos. It has a search, **Required reading** the viewer hasn't confirmed, sections in the order managers set (none to start with), each project's pages under its name, and **Recently updated**.
+- A page is for the **Company** or for one project. A project's pages are read by its people, its managers and the owner, and linked from its home. People who have left lose access after their last working day.
+- The owner and managers create, edit, publish, archive and order sections and pages; a project's tech leads do this for its pages. Anyone else writes a draft or presses **Suggest an edit**, and a reviewer publishes it, asks for changes or declines it from **To review**. The writer follows it under **My drafts**.
+- Pages are Markdown, shown without any raw HTML; links open in a new tab with `rel="noreferrer"`, and only http(s), mailto and site links work. Images are PNG or JPEG up to 5 MB in the private `knowledge` bucket.
+- **History** keeps every version and compares any two; restoring makes a new version. A page can be required reading for everyone or one project's people. Each edit is a **Small fix** (confirmations stay) or **Changed the rules** (everyone confirms again). **Who has read it** lists confirmations, with a CSV download. If email is set up, people get one email when a required page is published or its rules change.
+- Each page has **Questions**; publishers accept an answer and can add it to the page.
+
 ## When someone leaves
 
 - **Mark as left:** on the person's page, the owner or a manager with Edit on their project enters the last working day, which can be in the past or to come, and an optional private note. Only the owner and managers read the note. The owner marks managers as left on **Managers**.

@@ -21,6 +21,8 @@ const members: Who[] = [...viewers, "managerB", "employeeA"];
 
 /** On project A themselves, or able to see it. */
 const onProject: Who[] = [...viewers, "employeeA"];
+// Every manager, with or without access to project A.
+const allAdmins: Who[] = ["superAdmin", "managerA", "viewerA", "managerB"];
 
 const signedIn = everyone.filter((who) => who !== "signedOut" && who !== "pending").map((who) => `:${who}`).join(", ");
 /** A clock that everyone started this minute, or earlier. Other tests may have left one running. */
@@ -136,6 +138,14 @@ const tables: Record<string, Partial<Record<"select" | "insert" | "update" | "de
   retention_settings: { select: [superOnly, "select 1 from retention_settings"] },
   profiles: { select: [["superAdmin", "pending"], "select 1 from profiles where id = :pending"] },
   audit_log: { select: [superOnly, "select 1 from audit_log where related_id = :project"] },
+  // Knowledge: sections for everyone here, project A's pages for its people; changes go through the functions.
+  knowledge_sections: { select: [members, "select 1 from knowledge_sections where id = :kSection"] },
+  knowledge_pages: { select: [onProject, "select 1 from knowledge_pages where id = :kPage"] },
+  knowledge_versions: { select: [onProject, "select 1 from knowledge_versions where page_id = :kPage"] },
+  knowledge_drafts: { select: [onProject, "select 1 from knowledge_drafts where id = :kDraft"] },
+  knowledge_confirmations: { select: [onProject, "select 1 from knowledge_confirmations where page_id = :kPage and profile_id = :employeeA"] },
+  knowledge_questions: { select: [onProject, "select 1 from knowledge_questions where id = :kQuestion"] },
+  knowledge_answers: { select: [onProject, "select 1 from knowledge_answers where id = :kAnswer"] },
 };
 
 const functions: Record<string, Check | Check[]> = {
@@ -246,6 +256,32 @@ const functions: Record<string, Check | Check[]> = {
   team_report_author: [employee, "select team_report_author(:otherReport) is not null as ok"],
   team_reports: [employee, "select 1 from team_reports()"],
   today_meetings: [viewers, "select today_meetings() @> jsonb_build_array(jsonb_build_object('project_id', :project)) as ok"],
+  knowledge_home: [members, "select knowledge_home() is not null as ok"],
+  knowledge_scopes: [members, "select jsonb_array_length(knowledge_scopes() -> 'sections') > 0 as ok"],
+  knowledge_page: [onProject, "select knowledge_page(:kPage) is not null as ok"],
+  knowledge_history: [onProject, "select knowledge_history(:kPage) is not null as ok"],
+  knowledge_version: [onProject, "select knowledge_version(:kPage, 1) is not null as ok"],
+  save_knowledge_section: [allAdmins, "select save_knowledge_section(null, 'Rules')"],
+  set_knowledge_section_archived: [allAdmins, "select set_knowledge_section_archived(:kSection, false)"],
+  move_knowledge_section: [allAdmins, "select move_knowledge_section(:kSection, 1)"],
+  move_knowledge_page: [viewers, "select move_knowledge_page(:kPage, 1)"],
+  create_knowledge_page: [viewers, "select create_knowledge_page(:kSection, :project, 'How-to', 'Text')"],
+  edit_knowledge_page: [viewers, "select edit_knowledge_page(:kPage, 'Rules', 'New text', 'small_fix')"],
+  restore_knowledge_version: [viewers, "select restore_knowledge_version(:kPage, 1, 'small_fix')"],
+  set_knowledge_page_archived: [viewers, "select set_knowledge_page_archived(:kPage, false)"],
+  set_knowledge_required: [viewers, "select set_knowledge_required(:kPage, 'project')"],
+  confirm_knowledge_page: [onProject, "select confirm_knowledge_page(:kPage)"],
+  knowledge_readers: [viewers, "select knowledge_readers(:kPage) is not null as ok"],
+  save_knowledge_draft: [onProject, "select save_knowledge_draft(null, :kPage, null, null, 'Rules', 'Better text', null)"],
+  submit_knowledge_draft: [["employeeA"], "select submit_knowledge_draft(:kOwnDraft)"],
+  review_knowledge_draft: [viewers, "select review_knowledge_draft(:kDraft, 'changes', 'Shorter')"],
+  knowledge_draft: [onProject, "select knowledge_draft(:kDraft) is not null as ok"],
+  my_knowledge_drafts: [["employeeA"], "select jsonb_array_length(my_knowledge_drafts()) > 0 as ok"],
+  knowledge_to_review: [viewers, "select jsonb_array_length(knowledge_to_review()) > 0 as ok"],
+  ask_knowledge_question: [onProject, "select ask_knowledge_question(:kPage, 'Why?')"],
+  answer_knowledge_question: [onProject, "select answer_knowledge_question(:kQuestion, 'Because')"],
+  accept_knowledge_answer: [viewers, "select accept_knowledge_answer(:kAnswer)"],
+  claim_knowledge_emails: [viewers, "select claim_knowledge_emails(:kPage) is not null as ok"],
   weekly_report_grid: [viewers, "select jsonb_array_length(weekly_report_grid(:project) -> 'projects') > 0 as ok"],
 };
 
@@ -330,6 +366,14 @@ beforeAll(async () => {
   await sql("update public.employees set left_on = current_date - 1 where id = $1", [ids.leaver]);
   await sql("update public.employees set status = 'archived' where id = $1", [ids.leaver]);
   await sql("insert into public.leaver_notes (employee_id, note) values ($1, 'Moved away')", [ids.leaver]);
+  ids.kSection = await one("insert into public.knowledge_sections (title) values ('Rules')", []);
+  ids.kPage = await one("insert into public.knowledge_pages (section_id, project_id, title, body, created_by) values ($1, $2, 'Standups', 'At ten', $3)", [ids.kSection, ids.project, ids.managerA]);
+  await sql("insert into public.knowledge_versions (page_id, number, title, body, change, author_id) values ($1, 1, 'Standups', 'At ten', 'created', $2)", [ids.kPage, ids.managerA]);
+  await sql("insert into public.knowledge_confirmations (page_id, profile_id, version) values ($1, $2, 1)", [ids.kPage, ids.employeeA]);
+  ids.kDraft = await one("insert into public.knowledge_drafts (page_id, base_version, section_id, project_id, title, body, writer_id, status) values ($1, 1, $2, $3, 'Standups', 'At half ten', $4, 'submitted')", [ids.kPage, ids.kSection, ids.project, ids.employeeA]);
+  ids.kOwnDraft = await one("insert into public.knowledge_drafts (section_id, project_id, title, body, writer_id) values ($1, $2, 'Retros', 'Fortnightly', $3)", [ids.kSection, ids.project, ids.employeeA]);
+  ids.kQuestion = await one("insert into public.knowledge_questions (page_id, asker_id, body) values ($1, $2, 'Online too?')", [ids.kPage, ids.employeeA]);
+  ids.kAnswer = await one("insert into public.knowledge_answers (question_id, author_id, body) values ($1, $2, 'Yes')", [ids.kQuestion, ids.managerA]);
   ids.toDo = await one("insert into public.to_dos (profile_id, title) values ($1, 'Print maps')", [ids.employeeA]);
   ids.event = await one(
     "insert into public.events (profile_id, title, start_at, end_at) values ($1, 'Site visit', now() + interval '1 day', now() + interval '25 hours')",
@@ -415,7 +459,7 @@ describe("the lists above are complete", () => {
     );
     expect(uses.map(({ name }) => name).toSorted()).toEqual([
       "can_decide_requests", "is_member", "leaver_summary", "managers read notes about people who left", "mark_as_left",
-      "people manage their own email settings", "restore_leaver", "sees_projects", "unlock_time",
+      "people manage their own email settings", "publishes_knowledge", "restore_leaver", "sees_projects", "unlock_time",
     ]);
   });
 });

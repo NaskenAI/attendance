@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, CalendarCheck, CalendarDays, CalendarRange, ChevronsUpDown, Clock, FileText, FolderKanban, GitPullRequest, LayoutGrid, ListTodo, Lock, LogOut, Mail, Menu, ShieldCheck, UserCheck, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, BookOpen, CalendarCheck, CalendarDays, CalendarRange, ChevronsUpDown, Clock, FileText, FolderKanban, GitPullRequest, LayoutGrid, ListTodo, Lock, LogOut, Mail, Menu, ShieldCheck, UserCheck, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -49,6 +49,7 @@ function menuFor({ role, waiting, manages, leads }: Pick<Props, "role" | "waitin
     const own: Section = {
       items: [
         { href: "/", label: "My project", icon: LayoutGrid, also: ["/my/project"] },
+        { href: "/knowledge", label: "Knowledge", icon: BookOpen },
         { href: "/my/attendance", label: "My attendance", icon: CalendarCheck },
         { href: "/my/reports", label: "My reports", icon: FileText },
         ...personal,
@@ -72,6 +73,7 @@ function menuFor({ role, waiting, manages, leads }: Pick<Props, "role" | "waitin
     {
       items: [
         { href: "/", label: "Projects", icon: LayoutGrid, also: ["/projects", "/meetings"] },
+        { href: "/knowledge", label: "Knowledge", icon: BookOpen },
         { href: "/reports", label: "Reports", icon: BarChart3 },
         { href: "/employees", label: "People", icon: Users },
         ...(role === "super_admin"

@@ -247,6 +247,15 @@ Phones can add the app to the home screen, where it opens without the browser ar
 - Each project has a **Work** tab: overdue and open items, open and resolved blockers, and the history with filters, as a CSV download.
 - When someone leaves, the open items they were asked for go back to whoever asked, with a note saying why. Items they asked for stay for a manager to reassign, and their blockers stay open. The leaver summary lists both.
 
+## Feedback
+
+- **Send feedback**, at the bottom of everyone's menu, opens `/feedback/new`. Choose **Something is broken** or **Idea or new feature**, a title, details, and how much it affects your work, with an optional PNG or JPEG screenshot up to 5 MB.
+- The form shows what is sent with it before sending: the page you came from (a path on this site, never a full address), the app version (`VERCEL_GIT_COMMIT_SHA`, short), your time zone and your browser. Nothing else is collected.
+- Screenshots go straight from the browser to the private `feedback` storage bucket, through a one-time upload link made for the sender, so a large file never passes through the app's server. Only the sender and the owner can read them, through links that work for five minutes.
+- **My feedback** (`/feedback`) lists your requests with their status and last reply. A dot on **Send feedback** means the owner replied or changed a status since you last opened it. If email is set up, you also get an email.
+- The owner's **Feedback** inbox (`/feedback/inbox`) has every request, with filters, search and a CSV download. **Copy for Claude Code** copies a ready-to-paste prompt without the sender's name or email. A request set to done can carry the pull request link, which the sender sees as "Fixed in".
+- Locally, storage is switched on in `supabase/config.jsonc`. On the hosted project, the migration creates the bucket and its policies.
+
 ## When someone leaves
 
 - **Mark as left:** on the person's page, the owner or a manager with Edit on their project enters the last working day, which can be in the past or to come, and an optional private note. Only the owner and managers read the note. The owner marks managers as left on **Managers**.

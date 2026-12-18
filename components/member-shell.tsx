@@ -5,14 +5,21 @@ import { managesAnything } from "@/lib/access";
 import type { requireMember } from "@/lib/auth";
 import { getTheme } from "@/lib/theme-cookie";
 import { getClock } from "@/lib/time-data";
+import { getFeedbackBadges } from "@/lib/feedback-data";
 import { countWaiting } from "@/lib/waiting";
 
 type Props = { profile: Awaited<ReturnType<typeof requireMember>>; children: ReactNode };
 
 /** Every signed-in page, with the menu for the viewer's role. */
 export async function MemberShell({ profile: { role, full_name, email, lead }, children }: Props) {
-  const [waiting, manages, theme, clock] = await Promise.all([countWaiting(role), managesAnything(), getTheme(), getClock()]);
-  const viewer = { role, name: full_name ?? email, email, waiting, manages, theme, leads: lead?.project_id };
+  const [waiting, manages, theme, clock, feedback] = await Promise.all([
+    countWaiting(role),
+    managesAnything(),
+    getTheme(),
+    getClock(),
+    getFeedbackBadges().catch(() => ({ unseen: 0, new: 0 })),
+  ]);
+  const viewer = { role, name: full_name ?? email, email, waiting, manages, theme, leads: lead?.project_id, feedback };
   return (
     <ClockProvider clock={clock}>
       <div className="md:flex">

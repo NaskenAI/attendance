@@ -142,6 +142,9 @@ const tables: Record<string, Partial<Record<"select" | "insert" | "update" | "de
   retention_settings: { select: [superOnly, "select 1 from retention_settings"] },
   profiles: { select: [["superAdmin", "pending"], "select 1 from profiles where id = :pending"] },
   audit_log: { select: [superOnly, "select 1 from audit_log where related_id = :project"] },
+  // Feedback: its sender and the owner. Changes go through the functions.
+  feedback: { select: [["superAdmin", "employeeA"], "select 1 from feedback where id = :feedback"] },
+  feedback_events: { select: [["superAdmin", "employeeA"], "select 1 from feedback_events where id = :feedbackEvent"] },
 };
 
 const functions: Record<string, Check | Check[]> = {
@@ -280,6 +283,16 @@ const functions: Record<string, Check | Check[]> = {
   team_report_author: [employee, "select team_report_author(:otherReport) is not null as ok"],
   team_reports: [employee, "select 1 from team_reports()"],
   today_meetings: [viewers, "select today_meetings() @> jsonb_build_array(jsonb_build_object('project_id', :project)) as ok"],
+  feedback_owner_name: [members, "select feedback_owner_name() is not null as ok"],
+  send_feedback: [members, "select send_feedback('bug', 'Broken', null, 'nice', '/', null, null, null)"],
+  reply_feedback: [["superAdmin", "employeeA"], "select reply_feedback(:feedback, 'More')"],
+  set_feedback_status: [superOnly, "select set_feedback_status(:feedback, 'planned')"],
+  open_feedback: [["superAdmin", "employeeA"], "select open_feedback(:feedback) is not null as ok"],
+  my_feedback: [["employeeA"], "select jsonb_array_length(my_feedback()) > 0 as ok"],
+  feedback_badges: [superOnly, "select (feedback_badges() ->> 'new')::int > 0 as ok"],
+  feedback_inbox: [superOnly, "select jsonb_array_length(feedback_inbox()) > 0 as ok"],
+  feedback_senders: [superOnly, "select jsonb_array_length(feedback_senders()) > 0 as ok"],
+  claim_feedback_email: [superOnly, "select claim_feedback_email(:feedback) is not null as ok"],
   weekly_report_grid: [viewers, "select jsonb_array_length(weekly_report_grid(:project) -> 'projects') > 0 as ok"],
 };
 
@@ -364,6 +377,11 @@ beforeAll(async () => {
   await sql("update public.employees set left_on = current_date - 1 where id = $1", [ids.leaver]);
   await sql("update public.employees set status = 'archived' where id = $1", [ids.leaver]);
   await sql("insert into public.leaver_notes (employee_id, note) values ($1, 'Moved away')", [ids.leaver]);
+  ids.feedback = await one(
+    "insert into public.feedback (sender_id, sender_role, kind, title, impact) values ($1, 'employee', 'bug', 'Map is blank', 'slows')",
+    [ids.employeeA],
+  );
+  ids.feedbackEvent = await one("insert into public.feedback_events (feedback_id, actor_id, kind, note) values ($1, $2, 'reply', 'Looking')", [ids.feedback, ids.superAdmin]);
   ids.toDo = await one("insert into public.to_dos (profile_id, title) values ($1, 'Print maps')", [ids.employeeA]);
   ids.workItem = await one(
     "insert into public.work_items (project_id, title, created_by, assignee_id, due_on) values ($1, 'Book the bus', $2, $3, current_date + 2)",
@@ -456,8 +474,9 @@ describe("the lists above are complete", () => {
        select proname from pg_proc where pronamespace in ('public'::regnamespace, 'private'::regnamespace) and prosrc like '%is_admin()%'`,
     );
     expect(uses.map(({ name }) => name).toSorted()).toEqual([
-      "blocker", "can_decide_requests", "can_see_work_item", "is_member", "leaver_summary", "leaver_work", "managers read notes about people who left", "mark_as_left",
-      "people manage their own email settings", "reopen_blocker", "resolve_blocker", "restore_leaver", "sees_projects", "unlock_time",
+      "blocker", "can_decide_requests", "can_see_work_item", "is_member", "leaver_summary", "leaver_work", "managers read notes about people who left",
+      "mark_as_left", "people manage their own email settings", "reopen_blocker", "resolve_blocker", "restore_leaver", "sees_projects", "send_feedback",
+      "unlock_time",
     ]);
   });
 });

@@ -35,6 +35,7 @@ export const auditActions = {
   "file.deleted": "Deleted file link",
   "github.connected": "Connected GitHub account",
   "github.disconnected": "Disconnected GitHub account",
+  "github.reminded": "Reminded to connect GitHub",
   "repository.added": "Added GitHub repository",
   "repository.removed": "Removed GitHub repository",
   "report.submitted": "Submitted weekly report",

@@ -16,10 +16,14 @@ import { requireProjectViewer } from "@/lib/auth";
 import { zoneName } from "@/lib/dates";
 import { isGitHubReady } from "@/lib/github";
 import { getProject } from "@/lib/projects";
-import { getProjectPulls, getProjectReviews, getSyncState, listRepositories } from "@/lib/review-data";
+import { getLinkedAccounts, getNotConnected, getProjectPulls, getProjectReviews, getSyncState, listRepositories } from "@/lib/review-data";
+import { isReportEmailReady } from "@/lib/report-emails";
+import { requestOrigin } from "@/lib/request-origin";
 import {
   formatLength,
   formatWait,
+  githubIdsIn,
+  outsideLabel,
   parsePullFilter,
   parseReviewPeriod,
   pullReport,
@@ -32,6 +36,7 @@ import {
   type ReviewReport,
 } from "@/lib/reviews";
 import { startSync } from "@/lib/sync-reviews";
+import { NotConnected } from "./not-connected";
 import { PullFilters } from "./pull-filters";
 import { PullTable } from "./pull-table";
 
@@ -60,13 +65,21 @@ export default async function ProjectReviewsPage({ params, searchParams }: PageP
   }
   // Starts before the state is read, so the page can say that it is updating.
   await startSync(repositories);
-  const [state, pullData, data] = await Promise.all([
+  const ready = isGitHubReady();
+  const [state, pullData, data, notConnected, origin] = await Promise.all([
     getSyncState(repositories),
     getProjectPulls(project.id, choice),
     getProjectReviews(project.id, choice),
+    ready ? getNotConnected(project.id) : [],
+    requestOrigin(),
   ]);
-  const { pulls, people, merges } = pullReport(pullData, filter);
-  const report = reviewReport(data);
+  const linked = await getLinkedAccounts(project.id, githubIdsIn(data, pullData));
+  const { pulls, people, merges } = pullReport(pullData, filter, linked);
+  const report = reviewReport(data, linked);
+  // Accounts nobody in the app has connected, by username, from anything in the period.
+  const unlinked = [...new Set([...people, ...report.rows].filter(({ unlinked }) => unlinked).map(({ name }) => name))].sort((a, b) =>
+    a.localeCompare(b, "en"),
+  );
   const path = `/projects/${project.id}/reviews`;
   const exported = { project: project.id, ...choice };
   const defined = (values: Record<string, string | undefined>) =>
@@ -77,12 +90,21 @@ export default async function ProjectReviewsPage({ params, searchParams }: PageP
     <>
       <div className="space-y-3">
         <PeriodPicker key={choice.period} choice={choice} options={reviewPeriods} path={path} keep={defined(filter)} />
-        {isGitHubReady() ? (
+        {ready ? (
           <SyncLine state={state} projectId={project.id} readOnly={!manager} />
         ) : (
           <p className="text-muted-foreground">GitHub isn&apos;t connected, so nothing new is read.</p>
         )}
       </div>
+      {ready && (
+        <NotConnected
+          projectId={project.id}
+          people={notConnected}
+          unlinked={state.updatedAt ? unlinked : []}
+          appUrl={origin}
+          canRemind={manager && isReportEmailReady()}
+        />
+      )}
       {state.updatedAt && (
         <>
           <p className="max-w-[75ch] text-base">{reviewSentence(choice, data)}</p>
@@ -104,7 +126,10 @@ export default async function ProjectReviewsPage({ params, searchParams }: PageP
               path={path}
               keep={defined(choice)}
               {...filter}
-              people={people.map(({ key, name, outside }) => ({ value: key, label: outside ? `${name} (not on this project)` : name }))}
+              people={people.map((who) => {
+                const label = outsideLabel(who);
+                return { value: who.key, label: label ? `${who.name} (${label.toLowerCase()})` : who.name };
+              })}
               states={Object.entries(pullStates).map(([value, label]) => ({ value, label }))}
             />
             {shown.length > 0 ? (
@@ -188,11 +213,12 @@ function Section({ title, actions, children }: { title: string; actions?: ReactN
 
 const Nothing = ({ children }: { children: ReactNode }) => <p className="text-muted-foreground">{children}</p>;
 
-function Name({ who: { name, outside } }: { who: Reviewer }) {
+function Name({ who }: { who: Reviewer }) {
+  const label = outsideLabel(who);
   return (
-    <Person name={name}>
-      <span className="font-medium">{name}</span>
-      {outside && <span className="block text-xs text-muted-foreground">Not on this project</span>}
+    <Person name={who.name}>
+      <span className="font-medium">{who.name}</span>
+      {label && <span className="block text-xs text-muted-foreground">{label}</span>}
     </Person>
   );
 }

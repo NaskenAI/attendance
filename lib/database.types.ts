@@ -857,6 +857,9 @@ isOneToOne: false
 "claim_email":
 { Args: { "p_now"?: string,"p_report_id"?: string }; Returns: Json
                            },
+"claim_github_reminders":
+{ Args: { "p_project_id": string }; Returns: Json
+                           },
 "claim_request_notification":
 { Args: Record<PropertyKey, never>; Returns: {
               "recipient": string,"requester_email": string,"requester_name": string
@@ -906,6 +909,12 @@ isOneToOne: false
                            },
 "former_employees":
 { Args: { "p_project_id"?: string }; Returns: Json
+                           },
+"github_accounts_linked":
+{ Args: { "p_ids": (number)[],"p_project_id": string }; Returns: (number)[]
+                           },
+"github_not_connected":
+{ Args: { "p_project_id": string }; Returns: Json
                            },
 "hold_email":
 { Args: { "p_recipient_id": string }; Returns: undefined

@@ -1,7 +1,7 @@
 import { GitPullRequest } from "lucide-react";
 import type { Metadata } from "next";
 import { ButtonLink } from "@/components/button-link";
-import { ConnectFirst } from "@/components/connect-first";
+import { ConnectFirst, GitHubResultMessage } from "@/components/connect-first";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
@@ -13,6 +13,7 @@ import { getMyGitHub } from "@/lib/activity-data";
 import { requireEmployee } from "@/lib/auth";
 import { formatDateTime } from "@/lib/dates";
 import { isGitHubReady } from "@/lib/github";
+import { githubMessage } from "@/lib/github-return";
 import { getMyReviews, getSyncState } from "@/lib/review-data";
 import { formatWait, type MyReviews, type ReviewState } from "@/lib/reviews";
 import { startSync } from "@/lib/sync-reviews";
@@ -24,7 +25,7 @@ export default async function MyReviewsPage({ searchParams }: PageProps<"/my/rev
   const repositories = (await getMyGitHub())?.repositories ?? [];
   const ready = isGitHubReady();
   await startSync(repositories);
-  const [state, reviews, { sent }] = await Promise.all([getSyncState(repositories), getMyReviews(), searchParams]);
+  const [state, reviews, { sent, github }] = await Promise.all([getSyncState(repositories), getMyReviews(), searchParams]);
   const { connected, waiting, requests, given, received, merged } = reviews;
   const usable = ready && repositories.length > 0;
 
@@ -42,12 +43,13 @@ export default async function MyReviewsPage({ searchParams }: PageProps<"/my/rev
           )
         }
       />
+      <GitHubResultMessage message={githubMessage(github)} />
       {!usable && (
         <p className="text-muted-foreground">
           {ready ? "Your project has no GitHub repositories yet. A manager can add them." : "GitHub isn't connected. A manager has to set it up for this app first."}
         </p>
       )}
-      {usable && !connected && <ConnectFirst why="Until then, your reviews can't be matched to you." />}
+      {usable && !connected && <ConnectFirst back="/my/reviews" why="Until then, your reviews can't be matched to you." />}
       {usable && <SyncLine state={state} />}
       <section className="space-y-3">
         <h2 className="text-base font-medium">Waiting for me</h2>

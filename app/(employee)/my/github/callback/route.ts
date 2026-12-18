@@ -4,9 +4,11 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { requireEmployee } from "@/lib/auth";
 import { identify, isGitHubReady } from "@/lib/github";
+import { githubResultAddress, githubReturnPage, type GitHubResult } from "@/lib/github-return";
 import { connectGitHub } from "@/lib/privileged";
 
-const pendingSchema = z.object({ state: z.string().min(20), verifier: z.string().min(20), profile: z.uuid() });
+// `back` is checked again here: a cookie from before it existed has none, and nothing unlisted is ever followed.
+const pendingSchema = z.object({ state: z.string().min(20), verifier: z.string().min(20), profile: z.uuid(), back: z.unknown().optional() });
 
 function parse(value: string | undefined) {
   try {
@@ -25,7 +27,7 @@ export async function GET(request: NextRequest) {
 
   const params = request.nextUrl.searchParams;
   const code = params.get("code");
-  let result: "connected" | "taken" | "cancelled" | "failed" = "failed";
+  let result: GitHubResult = "failed";
   // The state proves that this browser, and this person, asked for it.
   if (isGitHubReady() && pending && pending.state === params.get("state") && pending.profile === profile.id) {
     if (code) {
@@ -39,5 +41,5 @@ export async function GET(request: NextRequest) {
       result = "cancelled";
     }
   }
-  redirect(`/my/attendance?github=${result}#github`);
+  redirect(githubResultAddress(githubReturnPage(pending?.back), result));
 }

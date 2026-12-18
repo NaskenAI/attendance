@@ -2,20 +2,15 @@ import { SubmitButton } from "@/components/button";
 import { DisconnectGitHub } from "@/components/disconnect-github";
 import { getMyGitHub } from "@/lib/activity-data";
 import { isGitHubReady } from "@/lib/github";
+import { githubMessage } from "@/lib/github-return";
 import { connectMyGitHub } from "../github/actions";
 
-const results: Record<string, string> = {
-  connected: "GitHub connected.",
-  cancelled: "GitHub was not connected, because the request was not approved.",
-  taken: "That GitHub account is already connected to another employee. Ask a manager to disconnect it there first.",
-  failed: "GitHub was not connected. Try again.",
-};
 
 export async function GitHubSection({ result }: { result: string | string[] | undefined }) {
   const github = await getMyGitHub();
   const ready = isGitHubReady();
   if (!github || (!github.login && github.repositories.length === 0)) return null;
-  const message = typeof result === "string" && Object.hasOwn(results, result) ? results[result] : null;
+  const message = githubMessage(result);
 
   return (
     <section id="github" className="max-w-xl space-y-3 border-t pt-6">
@@ -49,6 +44,7 @@ export async function GitHubSection({ result }: { result: string | string[] | un
         </>
       ) : ready ? (
         <form action={connectMyGitHub} className="space-y-2">
+          <input type="hidden" name="return" value="/my/attendance" />
           <p className="text-muted-foreground">
             Connect your account to add your commits, pull requests and reviews to your weekly reports. GitHub tells this
             app your username and account number, and nothing is posted for you.

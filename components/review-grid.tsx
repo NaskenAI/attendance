@@ -5,7 +5,7 @@ import { useState } from "react";
 import { PersonAvatar } from "@/components/person";
 import { Table, TableBody, TableHead, TableHeader, tablePanelClass, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { pairKey, type Reviewer, type ReviewGrid as Grid } from "@/lib/reviews";
+import { outsideLabel, pairKey, type Reviewer, type ReviewGrid as Grid } from "@/lib/reviews";
 
 /** The same steps in every period, so that two periods can be compared. */
 const strengths = [
@@ -63,7 +63,7 @@ export function ReviewGrid({ grid: { authors, reviewers, counts }, kind = "revie
                     <PersonAvatar name={author.name} className="max-sm:hidden" />
                     <span className="min-w-0">
                       {author.name}
-                      {author.outside && <span className="block text-xs text-muted-foreground">Not on this project</span>}
+                      {author.outside && <span className="block text-xs text-muted-foreground">{outsideLabel(author)}</span>}
                     </span>
                   </span>
                 </th>

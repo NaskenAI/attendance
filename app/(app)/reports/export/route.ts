@@ -9,11 +9,11 @@ import { getEmployeeReport, getReport } from "@/lib/report-data";
 import { getReportGrid } from "@/lib/weekly-report-data";
 import { weeklyReportsTable } from "@/lib/weekly-reports";
 import { describePeriod, reportTables, type ReportKind, type Table } from "@/lib/report-tables";
-import { getProjectReviews } from "@/lib/review-data";
+import { getLinkedAccounts, getProjectReviews } from "@/lib/review-data";
 import { describeRange, parseRange, teamRanges } from "@/lib/time";
 import { getMyToday, getProjectEntries, getProjectTime } from "@/lib/time-data";
 import { parseUnit, teamEntriesTable, teamTable } from "@/lib/time-tables";
-import { parseReviewPeriod, reviewReport, reviewTables, type ReviewTable } from "@/lib/reviews";
+import { githubIdsIn, parseReviewPeriod, reviewReport, reviewTables, type ReviewTable } from "@/lib/reviews";
 
 const isReviews = (kind: string): kind is ReviewTable => Object.hasOwn(reviewTables, kind);
 const isReport = (kind: string): kind is ReportKind => Object.hasOwn(reportTables, kind);
@@ -47,7 +47,7 @@ async function loadTable(params: Record<string, string>): Promise<{ table: Table
     // The database answers only someone who can view the project.
     const data = await getProjectReviews(project.id, choice);
     return {
-      table: reviewTables[kind](reviewReport(data)),
+      table: reviewTables[kind](reviewReport(data, await getLinkedAccounts(project.id, githubIdsIn(data)))),
       name: `${project.name} ${kind === "reviews" ? "reviews" : "who reviewed whom"} ${describePeriod(choice.period, { ...data, project })}`,
     };
   }

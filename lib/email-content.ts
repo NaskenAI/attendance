@@ -1,4 +1,5 @@
 import type { Summary } from "@/lib/activity";
+import { githubInstructions } from "@/lib/github-return";
 import { formatDay, formatWeek } from "@/lib/dates";
 import { pullSize, type ReviewRequest } from "@/lib/reviews";
 import { reportBoxes, type ReportText, type WeekStatus } from "@/lib/weekly-reports";
@@ -146,6 +147,20 @@ export function reminderEmail(email: WaitingEmail, { appUrl }: Options) {
       { text: `A manager turned on reminders for everyone in ${project}. Only a manager can turn them off.` },
     ],
     settingsLink(appUrl),
+  );
+}
+
+/** Asks someone to connect GitHub. Sent only when a manager presses Send reminder, at most once a day. */
+export function githubReminderEmail(projectName: string, { appUrl }: Options) {
+  const project = oneLine(projectName);
+  return compose(
+    "Connect your GitHub account to the attendance app",
+    [
+      { text: `Your pull requests and reviews in ${project} don't count under your name yet, because your GitHub account isn't connected.` },
+      { text: githubInstructions(appUrl) },
+      { link: "Open Reviews", url: `${appUrl}/my/reviews` },
+    ],
+    { text: `A manager of ${project} sent this reminder.` },
   );
 }
 

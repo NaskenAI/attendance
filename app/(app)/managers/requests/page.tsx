@@ -12,6 +12,7 @@ import { formatDate } from "@/lib/dates";
 import { matchKey } from "@/lib/employee-import";
 import { listEmployees } from "@/lib/employees";
 import { createClient } from "@/lib/supabase/server";
+import { PeopleTabs } from "@/app/(app)/employees/people-tabs";
 import { AdminTabs } from "../admin-tabs";
 import { ApproveRequest, RejectRequest } from "./request-forms";
 
@@ -44,10 +45,10 @@ export default async function EmployeeRequestsPage() {
   return (
     <>
       <PageHeader
-        title={profile.role === "super_admin" ? "Managers" : "Employee requests"}
+        title="People"
         description="People who signed in and said they are employees. Once approved, they see only their own attendance and reports."
       />
-      {profile.role === "super_admin" && <AdminTabs current="requests" />}
+      {profile.role === "super_admin" ? <AdminTabs role={profile.role} current="requests" /> : <PeopleTabs role={profile.role} current="requests" />}
       {requests.data.length === 0 ? (
         <EmptyState icon={UserCheck} text="No requests are waiting" />
       ) : (

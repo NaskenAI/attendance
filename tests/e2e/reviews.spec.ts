@@ -72,7 +72,8 @@ test("ask for a review, and see it as the requester, the reviewer and a manager"
 
   await signInAs(context, await createManager());
   await page.goto(`/projects/${projectId}`);
-  await page.getByRole("navigation", { name: "Project pages" }).getByRole("link", { name: "Reviews" }).click();
+  await page.getByRole("navigation", { name: "Project pages" }).getByRole("link", { name: "Reports" }).click();
+  await page.getByRole("navigation", { name: "Reports" }).getByRole("link", { name: "Code reviews" }).click();
   await expect(page.getByText("In the last 30 days: 3 pull requests opened, 1 merged, a median of 1 day to first review and 2 days to merge.")).toBeVisible();
   await expect(page.getByText(/^Updated .* ago$/)).toBeVisible();
   const people = page.getByRole("table", { name: "Reviews for each person" });
@@ -130,7 +131,8 @@ test("ask for a review, and see it as the requester, the reviewer and a manager"
   await giveAccess(viewer, projectId, "view");
   await signInAs(context, viewer);
   await page.goto(`/projects/${projectId}`);
-  await page.getByRole("navigation", { name: "Project pages" }).getByRole("link", { name: "Reviews" }).click();
+  await page.getByRole("navigation", { name: "Project pages" }).getByRole("link", { name: "Reports" }).click();
+  await page.getByRole("navigation", { name: "Reports" }).getByRole("link", { name: "Code reviews" }).click();
   await expect(pulls.getByRole("row")).toHaveCount(4);
   await expect(page.getByRole("heading", { name: "Who merged whose PRs" })).toBeVisible();
   await expect(people.getByRole("row").filter({ hasText: "outside-example" })).toContainText("1 approved");

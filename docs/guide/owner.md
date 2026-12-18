@@ -6,23 +6,23 @@ The Owner sees every project and is the only one who manages managers. Everythin
 
 | Item | What it's for |
 | --- | --- |
-| **People** | Its **Managers** tab approves, removes and organises managers and their project access. |
+| **People** | Its **Managers** tab removes and organises managers and their project access; **Requests** approves people waiting. |
 | **Feedback** | Every bug report and idea people sent, with a count of new ones. |
 | **Settings** | In the account menu. **Organisation** shows whether email is set up, how long records of former employees are kept, and the audit log. |
 
 ## Managers
 
-1. Open [People](/employees) and choose **Managers**, or open [Managers](/managers).
-2. Under **Pending requests**, press **Approve** or **Reject**.
-3. Under **Current managers**, press **Revoke** to remove access, or **Mark as left**.
-4. Under **Project access**, give each manager **None**, **View** or **Edit** for each project.
+1. Open [People](/employees). While someone waits, **Requests** shows a count: choose **Managers** or **Employees** there, and press **Approve** or **Reject**. **Rejected and revoked** lists earlier decisions.
+2. Under **Managers**, choose **Current** and press **Revoke** to remove access, or **Mark as left**.
+3. Under **Managers**, choose **Project access** to give each manager **None**, **View** or **Edit** for each project. A project's **People** tab has its own **Access** list too.
 5. The [Audit log](/settings/audit), which lists who changed what, is under **Organisation** in Settings.
 
 ## Projects and tech leads
 
 1. Press **New project** on [Projects](/projects) to add one.
 2. On a project's **People** tab, choose a tech lead's access in the **Tech lead** column.
-3. Under **Settings**, press **Archive project** to close a project. Its records stay.
+3. On a project's **People** tab, **Access** shows who else can see or change it.
+4. Under **Settings**, press **Archive project** to close a project. Its records stay.
 
 ## The feedback inbox
 

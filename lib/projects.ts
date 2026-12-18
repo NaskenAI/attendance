@@ -41,3 +41,11 @@ export async function listProjects() {
   if (error) throw new Error("Could not load projects", { cause: error });
   return data.map(({ id, name, archived }) => ({ id, name: archived ? `${name} (archived)` : name }));
 }
+
+/** Active projects the viewer may change, for choosing where to add someone. */
+export async function listOpenProjects() {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("projects").select("id, name").eq("archived", false).order("name");
+  if (error) throw new Error("Could not load projects", { cause: error });
+  return data;
+}

@@ -13,8 +13,8 @@ It sits in the left panel after your own items from [For employees](/knowledge/g
 ## What you can see
 
 1. Open **Manage project** in the left panel.
-2. With **View** access you can see the **Overview**, **Meetings**, **People**, **Reports**, **Weekly reports**, **Reviews**, **Files** and **Work** tabs.
-3. The **Reports** tab has your project's attendance and weekly reports, to read and download.
+2. With **View** access you can see the **Overview**, **Meetings**, **People**, **Work**, **Reports** and **Files** tabs.
+3. The **Reports** tab has your project's attendance, weekly reports and code reviews, to read and download.
 4. The **People** tab shows who is on your project.
 
 ## What you can change

@@ -17,7 +17,7 @@ import { describeRange, formatMinutes, parseRange, teamGrid, teamRanges, toSerie
 import { getMyToday, getProjectTime } from "@/lib/time-data";
 import { averageLabel, parseUnit } from "@/lib/time-tables";
 import { PeriodPicker } from "../period-picker";
-import { TIME, ViewTabs } from "../views";
+import { AreaTabs, TIME } from "../views";
 
 export const metadata: Metadata = { title: "Time" };
 
@@ -48,7 +48,7 @@ export default async function TimeReportPage({ searchParams }: PageProps<"/repor
       <ProjectPicker projects={projects} selected={project?.id ?? "all"} path="/reports/time" withAll keep={{ ...dates, unit }}>
         <PeriodPicker key={choice.period} choice={choice} options={teamRanges} path="/reports/time" keep={{ unit, ...(project && { project: project.id }) }} />
       </ProjectPicker>
-      <ViewTabs path="/reports" current={TIME} choice={parsePeriod(params)} />
+      <AreaTabs path="/reports" current={TIME} choice={parsePeriod(params)} />
       <h2 className="text-base font-medium">
         {project?.name ?? "All projects"}, {describeRange(choice)}
       </h2>

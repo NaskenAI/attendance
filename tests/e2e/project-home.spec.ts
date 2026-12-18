@@ -45,19 +45,21 @@ test("the projects table leads into every part of a project", async ({ page, con
   await expect(page.getByRole("button", { name: /^Start meeting/ })).toBeVisible();
   const attention = page.getByRole("listitem").filter({ hasText: "Ben Example" });
   await expect(attention).toContainText("0% attendance: 0 of the last 1 meeting");
-  // The register says what each mark means, and whose it is.
-  const mark = (name: string) => page.getByRole("table", { name: /^Register for/ }).getByRole("row", { name: new RegExp(name) });
-  await expect(mark("Asha Example").locator("[data-mark]")).toHaveAttribute("data-mark", "attended");
-  await expect(mark("Asha Example")).toContainText(/: attended100%/);
-  await expect(mark("Ben Example").locator("[data-mark]")).toHaveAttribute("data-mark", "missed");
-  await expect(mark("Ben Example")).toContainText(/: missed0%/);
-  await expect(mark("New Example").locator("[data-mark]")).toHaveAttribute("data-mark", "not_expected");
-  await expect(mark("New Example")).toContainText(/: not expectedNone/);
   await expect(page.getByRole("table", { name: "Newest files" }).getByRole("rowheader")).toHaveCount(5);
+  // The register is on People: each row says what each mark means, and whose it is.
+  await expect(page.getByRole("table", { name: /^Register for/ })).toHaveCount(0);
   await expectNoSidewaysScroll(page);
 
   const tabs = page.getByRole("navigation", { name: "Project pages" });
-  for (const [tab, path] of [["Meetings", "meetings"], ["People", "people"], ["Reports", "reports"], ["Weekly reports", "weekly-reports"], ["Files", "files"], ["Settings", "settings"]]) {
+  await expect(tabs.getByRole("link")).toHaveText(["Overview", "Meetings", "People", "Work", "Reports", "Files", "Email", "Settings"]);
+  await tabs.getByRole("link", { name: "People", exact: true }).click();
+  const mark = (name: string) => page.getByRole("row").filter({ hasText: name });
+  await expect(mark("Asha Example").locator("[data-mark]")).toHaveAttribute("data-mark", "attended");
+  await expect(mark("Asha Example")).toContainText(/: attended.*100%/);
+  await expect(mark("Ben Example").locator("[data-mark]")).toHaveAttribute("data-mark", "missed");
+  await expect(mark("Ben Example")).toContainText(/: missed.*0%/);
+  await expect(mark("New Example").locator("[data-mark]")).toHaveAttribute("data-mark", "not_expected");
+  for (const [tab, path] of [["Meetings", "meetings"], ["People", "people"], ["Work", "work"], ["Reports", "reports"], ["Files", "files"], ["Settings", "settings"]]) {
     await tabs.getByRole("link", { name: tab, exact: true }).click();
     await expect(page).toHaveURL(`/projects/${projectId}/${path}`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
@@ -81,7 +83,10 @@ test("old addresses lead to the new pages", async ({ page, context }) => {
     [`/employees?project=${id}`, `/projects/${id}/people`],
     [`/employees?project=${id}&show=archived`, `/projects/${id}/people?show=archived`],
     [`/reports?project=${id}&period=all&view=employees`, `/projects/${id}/reports?period=all&view=employees`],
-    [`/reports?project=${id}&view=weekly-reports&period=all`, `/projects/${id}/weekly-reports?period=all`],
+    [`/reports?project=${id}&view=weekly-reports&period=all`, `/projects/${id}/reports?view=weekly-reports&period=all`],
+    // Project tabs that moved into Reports.
+    [`/projects/${id}/weekly-reports?period=all`, `/projects/${id}/reports?view=weekly-reports&period=all`],
+    [`/projects/${id}/reviews?period=7`, `/projects/${id}/reports?view=reviews&period=7`],
     // Pages that moved in the redesign. A signed-in member is never sent to /privacy's public page.
     ["/catch-up?from=2026-12-01", "/?from=2026-12-01#since"],
     ["/to-dos", "/work?tab=to-dos"],
@@ -143,7 +148,7 @@ test("an employee starts from their project", async ({ page, context }) => {
   await expect(page.getByRole("link", { name: /^Continue/ })).toBeVisible();
 });
 
-test("a full register scrolls inside its own box on a phone", async ({ page, context }) => {
+test("a full register fits a phone", async ({ page, context }) => {
   const projectId = await addProjectRow(`Full ${Date.now()}`);
   const email = uniqueEmail("full");
   const employeeId = await addEmployeeRow(projectId, "Full Example", { email });
@@ -151,17 +156,6 @@ test("a full register scrolls inside its own box on a phone", async ({ page, con
   for (let back = 1; back <= 12; back += 1) await tick(await addMeetingRow(projectId, addDays(today(), -back)), employeeId);
 
   await signInAs(context, await createManager());
-  await page.goto(`/projects/${projectId}`);
-  const names = page.getByRole("table", { name: /^Register for/ }).getByRole("rowheader");
-  await expect(names).toHaveText([/Another Example$/, /Full Example$/]);
-  await expectNoSidewaysScroll(page);
-  // Names and rates stay in view while the meetings scroll.
-  await page.getByRole("region", { name: /^Register for/ }).evaluate((box) => {
-    box.scrollIntoView({ block: "center" });
-    box.scrollTo({ left: 1000 });
-  });
-  await expect(names.first()).toBeInViewport({ ratio: 1 });
-  await expect(page.getByRole("cell", { name: "100%" })).toBeInViewport({ ratio: 0.99 });
   await page.goto(`/projects/${projectId}/people`);
   await expect(page.getByRole("row").filter({ hasText: "Full Example" }).getByRole("listitem")).toHaveCount(12);
   await expectNoSidewaysScroll(page);

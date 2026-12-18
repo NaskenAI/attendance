@@ -35,7 +35,7 @@ export default async function WeeklyReportPage({ params }: PageProps<"/reports/w
         crumbs={[
           await homeCrumb(),
           { href: `/projects/${project.id}`, label: project.name },
-          { href: `/projects/${project.id}/weekly-reports`, label: "Weekly reports" },
+          { href: `/projects/${project.id}/reports?view=weekly-reports`, label: "Weekly reports" },
         ]}
         description={`Report for ${formatWeek(report.week_start)}.`}
       />

@@ -8,11 +8,20 @@ import { getProjectFiles } from "@/lib/project-files";
 
 const SHOWN = 5;
 
-type Props = { projectId: string; timeZone: string; /** The page with every file. */ path: string; canAdd: boolean };
+type Props = {
+  projectId: string;
+  timeZone: string;
+  /** The page with every file. */
+  path: string;
+  canAdd: boolean;
+  /** Nothing at all when there are no files, instead of saying so. */
+  hideEmpty?: boolean;
+};
 
 /** A project's latest file links. Adding, editing and searching are on the page with all of them. */
-export async function NewestFiles({ projectId, timeZone, path, canAdd }: Props) {
+export async function NewestFiles({ projectId, timeZone, path, canAdd, hideEmpty }: Props) {
   const files = await getProjectFiles(projectId);
+  if (hideEmpty && files.length === 0) return null;
   const add = canAdd && <ButtonLink href={`${path}?add=link`}>Add a link</ButtonLink>;
   return (
     <section className="space-y-3">

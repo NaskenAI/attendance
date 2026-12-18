@@ -41,12 +41,14 @@ export function EmployeeList({ employees, caption, showProject, register, leads,
   const [search, setSearch] = useState("");
   const showRegister = register !== undefined && register.meetings.length > 0;
   const key = matchKey(search);
+  // A column nobody has a value in only takes room.
+  const ids = employees.some(({ employee_id }) => employee_id);
   const shown = employees
     .filter((employee) => matchKey(employee.full_name).includes(key) || matchKey(employee.employee_id ?? "").includes(key))
     .sort(byName);
   const columns: Column[] = [
     { label: "Name", sort: "asc" },
-    { label: "Employee ID", sort: "asc" },
+    ...(ids ? [{ label: "Employee ID", sort: "asc" as const }] : []),
     ...(showProject ? [{ label: "Project", sort: "asc" as const }] : []),
     ...(showLeft ? [{ label: "Last working day", sort: "desc" as const }] : []),
     ...(showRegister
@@ -93,7 +95,7 @@ export function EmployeeList({ employees, caption, showProject, register, leads,
               opens: true,
               values: [
                 employee.full_name,
-                employee.employee_id,
+                ...(ids ? [employee.employee_id] : []),
                 ...(showProject ? [employee.project.name] : []),
                 ...(showLeft ? [employee.left_on] : []),
                 ...(showRegister ? [null, person?.percent ?? null] : []),
@@ -103,7 +105,7 @@ export function EmployeeList({ employees, caption, showProject, register, leads,
                 <Person key="name" name={employee.full_name}>
                   <RowLink href={`/employees/${employee.id}`}>{shownName({ ...employee, archived: false, moved: employee.moved_to !== null })}</RowLink>
                 </Person>,
-                employee.employee_id ?? <span className="text-muted-foreground">None</span>,
+                ...(ids ? [employee.employee_id ?? <span key="id" className="text-muted-foreground">None</span>] : []),
                 ...(showProject ? [employee.project.name] : []),
                 ...(showLeft ? [employee.left_on ? formatDay(employee.left_on) : <span key="left" className="text-muted-foreground">Archived</span>] : []),
                 ...(showRegister

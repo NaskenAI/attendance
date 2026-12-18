@@ -44,10 +44,11 @@ test("rejected and revoked users see only the not-approved page", async ({ page,
 
 test("old addresses of the managers pages still work", async ({ page, context }) => {
   await signInAs(context, await ensureSuperAdmin());
+  // Without a list named, /managers opens the one where someone waits.
   for (const path of ["", "/access", "/requests", "?tab=current"]) {
     await page.goto(`/admins${path}`);
-    await expect(page).toHaveURL(`/managers${path}`);
-    await expect(page.getByRole("navigation", { name: "Manager lists" })).toBeVisible();
+    await expect(page).toHaveURL(path ? `/managers${path}` : /\/managers(\?tab=|\/requests)/);
+    await expect(page.getByRole("navigation", { name: "People lists" })).toBeVisible();
   }
   // The audit log moved on to Settings, with its filter.
   // Two redirects, the second inside a streamed page, so the first navigation is cut short on purpose.
@@ -110,7 +111,7 @@ test("request, approve, revoke and restore", async ({ page, context }) => {
   await expect(card).toHaveCount(0);
   expect(await roleOf(userId)).toBe("admin");
 
-  await page.getByRole("link", { name: "Current managers" }).click();
+  await page.getByRole("navigation", { name: "People lists" }).getByRole("link", { name: "Managers" }).click();
   const own = page.getByRole("row").filter({ hasText: "permanent" });
   await expect(own).toHaveCount(1);
   await expect(own.getByRole("button")).toHaveCount(0);

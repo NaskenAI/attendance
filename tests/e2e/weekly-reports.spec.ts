@@ -99,8 +99,8 @@ test("write, submit, reopen and submit a weekly report again", async ({ page, co
   await choose(page, "Project", name);
   await choose(page, "Period", periods.all);
   await expect(page.getByRole("heading", { name: "All meetings" })).toBeVisible();
-  await page.getByRole("navigation", { name: "Project pages" }).getByRole("link", { name: "Weekly reports" }).click();
-  await expect(page).toHaveURL(/\/weekly-reports$/);
+  await page.getByRole("navigation", { name: "Reports" }).getByRole("link", { name: "Weekly reports" }).click();
+  await expect(page).toHaveURL(/\/reports\?.*view=weekly-reports/);
   await choose(page, "Period", periods.all);
   await expect(page.getByRole("heading", { name: "All weeks" })).toBeVisible();
   await expect(row.getByText("Missing")).toBeVisible();

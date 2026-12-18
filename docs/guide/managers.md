@@ -11,23 +11,21 @@ Managers run one or more projects. A manager has **View** or **Edit** access to 
 | **Calendar** | Your events, your projects' meetings, and **Team day**. |
 | **My time** | Your own hours. |
 | **Projects** | Every project you can see, and each project's tabs. |
-| **People** | Everyone in your projects, current and former. **Requests** shows a count while people wait for approval. |
-| **Reports** | Attendance, weekly reports, reviews and time across your projects. |
+| **People** | Everyone in your projects, current and former, and **Add person**. **Requests** shows a count while people wait for approval. |
+| **Reports** | **Attendance**, **Weekly reports**, **Time** and **Code reviews** across your projects. |
 | **Knowledge** | Rules, best practices and how-tos; also **To review** and **Sections**. |
 
 Each project has these tabs:
 
 | Tab | What it's for |
 | --- | --- |
-| **Overview** | Today, the register and the newest files. |
+| **Overview** | Today, what needs attention, the last 7 days of work and the newest files. |
 | **Meetings** | Start meetings and take attendance. |
-| **People** | Add, move and mark people as left. |
-| **Reports** | The project's attendance reports. |
-| **Weekly reports** | Who submitted their weekly report. |
-| **Reviews** | Pull requests and reviews, by person. |
+| **People** | Add, move and mark people as left; who hasn't connected GitHub; and, for the Owner, access and tech leads. |
 | **Work** | Work items and blockers. |
+| **Reports** | **Attendance**, **Weekly reports** and **Code reviews** for the project. |
 | **Files** | Links to the project's documents. |
-| **Email** | Email the team. Editors only. |
+| **Email** | Email the team. Editors only, once email is set up. |
 | **Settings** | The project's settings. Editors only. |
 
 With **View** access you can see a project; with **Edit** access you can change it.
@@ -76,13 +74,13 @@ With **View** access you can see a project; with **Edit** access you can change 
 
 ## Weekly reports
 
-1. Open the project's **Weekly reports** tab to see who submitted.
+1. Open the project's **Reports** tab and choose **Weekly reports** to see who submitted.
 2. Open a report to read it. Press **Reopen report** to let the person change it.
 
 ## Reviews
 
-1. Open the project's **Reviews** tab and choose a **Period**.
-2. **Not connected to GitHub yet** lists people whose work doesn't count yet. Press **Copy instructions** to send them the steps.
+1. Open the project's **Reports** tab, choose **Code reviews** and choose a **Period**.
+2. **Not connected to GitHub yet**, on this view and on **People**, lists people whose work doesn't count yet. Press **Copy instructions** to send them the steps.
 3. If email is set up, editors can press **Send reminder**, once a day per person.
 4. **Each person** shows each person's pull requests and reviews; **Who reviewed whom** shows who reviews whom.
 5. **Waiting more than 2 days for review** lists stuck pull requests.
@@ -108,8 +106,9 @@ With **View** access you can see a project; with **Edit** access you can change 
 
 ## Reports and exports
 
-1. Open [Reports](/reports) and choose a view and a **Period**.
-2. Under **Download**, choose **CSV** or **Excel**.
+1. Open [Reports](/reports), or a project's **Reports** tab, and choose a **Period**.
+2. **Attendance** opens on a summary with totals by **Week** or **Month**. Under **Group by**, choose **Person**, **Meeting**, **Project** or **Day** for a table.
+3. Under **Download**, choose **CSV** or **Excel**.
 
 ## Publish and review Knowledge pages
 

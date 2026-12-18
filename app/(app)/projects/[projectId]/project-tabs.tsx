@@ -7,10 +7,8 @@ const tabs = {
   "": "Overview",
   "/meetings": "Meetings",
   "/people": "People",
-  "/reports": "Reports",
-  "/weekly-reports": "Weekly reports",
-  "/reviews": "Reviews",
   "/work": "Work",
+  "/reports": "Reports",
   "/files": "Files",
   "/email": "Email",
   "/settings": "Settings",
@@ -18,18 +16,27 @@ const tabs = {
 /** Pages that only people who can change the project may open. */
 const forManagers = ["/email", "/settings"];
 
+type Props = {
+  projectId: string;
+  canManage: boolean;
+  /** The Email tab shows only once some email is set up. */
+  email: boolean;
+};
+
 /** A layout is not rendered again when its page changes, so the current tab is worked out here. */
-export function ProjectTabs({ projectId, canManage }: { projectId: string; canManage: boolean }) {
+export function ProjectTabs({ projectId, canManage, email }: Props) {
   const pathname = usePathname();
   const home = `/projects/${projectId}`;
   return (
     <Tabs
       label="Project pages"
-      tabs={Object.entries(tabs).filter(([path]) => canManage || !forManagers.includes(path)).map(([path, label]) => ({
-        href: home + path,
-        label,
-        current: pathname === home + path || (path !== "" && pathname.startsWith(`${home}${path}/`)),
-      }))}
+      tabs={Object.entries(tabs)
+        .filter(([path]) => (canManage || !forManagers.includes(path)) && (email || path !== "/email"))
+        .map(([path, label]) => ({
+          href: home + path,
+          label,
+          current: pathname === home + path || (path !== "" && pathname.startsWith(`${home}${path}/`)),
+        }))}
     />
   );
 }

@@ -87,7 +87,7 @@ function projectRow(project: ProjectOverview, archived: boolean): Row {
       </span>,
       archived ? <span className="text-muted-foreground">Archived</span> : <Today project={project} />,
       percent === null ? (
-        <span className="text-muted-foreground">None yet</span>
+        <Nothing />
       ) : (
         <div className="max-w-36 space-y-1">
           {percent}%
@@ -102,7 +102,9 @@ function projectRow(project: ProjectOverview, archived: boolean): Row {
 
 /** Today's meeting for one project, with Open, Start or Record. Also on Home. */
 export function Today({ project }: { project: ProjectOverview }) {
-  const { id, name, can_manage, day, today, unrecorded } = project;
+  const { id, name, can_manage, day, today, unrecorded, people } = project;
+  // Nobody to take attendance for, so nothing to start.
+  const startable = can_manage && people > 0;
   if (today) {
     return (
       <div className="flex flex-wrap md:flex-nowrap items-center gap-x-4 gap-y-2">
@@ -113,17 +115,17 @@ export function Today({ project }: { project: ProjectOverview }) {
               Open<span className="sr-only"> today&apos;s meeting for {name}</span>
             </ButtonLink>
           ) : (
-            can_manage && <StartScheduled projectId={id} date={day} label="Start" about={name} />
+            startable && <StartScheduled projectId={id} date={day} label="Start" about={name} />
           )}
         </div>
       </div>
     );
   }
-  if (!unrecorded) return <Status tone="neutral">No meeting today</Status>;
+  if (!unrecorded) return <span className="text-muted-foreground">No meeting today</span>;
   return (
     <div className="flex flex-wrap md:flex-nowrap items-center gap-x-4 gap-y-2">
       <Status tone="danger">{formatDay(unrecorded)} not recorded</Status>
-      {can_manage && (
+      {startable && (
         <div className="relative z-1">
           <StartScheduled projectId={id} date={unrecorded} label="Record" about={`${name}, ${formatDay(unrecorded)}`} />
         </div>
@@ -134,11 +136,21 @@ export function Today({ project }: { project: ProjectOverview }) {
 
 function Reports({ reports }: { reports: ProjectOverview["reports"] }) {
   if (!reports) return <span className="text-muted-foreground">Off</span>;
-  if (reports.expected === 0) return <span className="text-muted-foreground">None due</span>;
+  if (reports.expected === 0) return <Nothing />;
   return (
     <>
       {reports.submitted} of {reports.expected} in
       {reports.missing > 0 && <span className="block text-destructive">{reports.missing} missing</span>}
     </>
+  );
+}
+
+/** A column with no data yet: a quiet dash, read out as "None". */
+function Nothing() {
+  return (
+    <span className="text-muted-foreground">
+      <span aria-hidden="true">–</span>
+      <span className="sr-only">None</span>
+    </span>
   );
 }

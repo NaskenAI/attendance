@@ -141,6 +141,11 @@ const tables: Record<string, Partial<Record<"select" | "insert" | "update" | "de
   blockers: { select: [onProject, "select 1 from blockers where id = :blocker"] },
   blocker_events: { select: [onProject, "select 1 from blocker_events where blocker_id = :blocker"] },
   catch_up_marks: { select: [["employeeA"], "select 1 from catch_up_marks where profile_id = :employeeA"] },
+  // Attention: each person reads only their own rows. Changes go through the functions.
+  attention_settings: { select: [["employeeA"], "select 1 from attention_settings where profile_id = :employeeA"] },
+  read_markers: { select: [["employeeA"], "select 1 from read_markers where profile_id = :employeeA"] },
+  dismissed_tips: { select: [["employeeA"], "select 1 from dismissed_tips where profile_id = :employeeA"] },
+  hidden_todos: { select: [["employeeA"], "select 1 from hidden_todos where profile_id = :employeeA"] },
   retention_settings: { select: [superOnly, "select 1 from retention_settings"] },
   profiles: { select: [["superAdmin", "pending"], "select 1 from profiles where id = :pending"] },
   audit_log: { select: [superOnly, "select 1 from audit_log where related_id = :project"] },
@@ -231,6 +236,13 @@ const functions: Record<string, Check | Check[]> = {
   blocker: [onProject, "select blocker(:blocker) is not null as ok"],
   catch_up: [members, "select catch_up() is not null as ok"],
   mark_caught_up: [members, "select mark_caught_up() is not null as ok"],
+  my_attention: [members, "select my_attention() is not null as ok"],
+  unread_items: [members, "select unread_items('work_item', array[gen_random_uuid()]) is not null as ok"],
+  mark_read: [members, "select mark_read('work_item', array[gen_random_uuid()])"],
+  attention_panel_opened: [members, "select attention_panel_opened()"],
+  hide_todo: [["viewLeadA"], "select hide_todo('work_item:' || :workItem)"],
+  dismiss_tip: [members, "select dismiss_tip('work')"],
+  save_attention_settings: [members, "select save_attention_settings(true, false)"],
   leaver_work: [[...admins, "viewerA"], "select leaver_work(:leaver) is not null as ok"],
   save_event: [members, "select save_event('New', false, '2026-12-20 10:00', '2026-12-20 11:00') is not null as ok"],
   calendar_link: [
@@ -435,6 +447,10 @@ beforeAll(async () => {
   ids.blocker = await one("insert into public.blockers (project_id, raised_by, what, why) values ($1, $2, 'Projector', 'Broken')", [ids.project, ids.employeeA]);
   await sql("insert into public.blocker_events (blocker_id, actor_id, kind) values ($1, $2, 'raised')", [ids.blocker, ids.employeeA]);
   await sql("insert into public.catch_up_marks (profile_id) values ($1)", [ids.employeeA]);
+  await sql("insert into public.attention_settings (profile_id) values ($1)", [ids.employeeA]);
+  await sql("insert into public.read_markers (profile_id, kind, item_id) values ($1, 'work_item', $2)", [ids.employeeA, ids.workItem]);
+  await sql("insert into public.dismissed_tips (profile_id, tip) values ($1, 'work')", [ids.employeeA]);
+  await sql("insert into public.hidden_todos (profile_id, key, until) values ($1, 'blocker:' || $2, current_date + 1)", [ids.employeeA, ids.blocker]);
   ids.event = await one(
     "insert into public.events (profile_id, title, start_at, end_at) values ($1, 'Site visit', now() + interval '1 day', now() + interval '25 hours')",
     [ids.employeeA],
@@ -518,9 +534,9 @@ describe("the lists above are complete", () => {
        select proname from pg_proc where pronamespace in ('public'::regnamespace, 'private'::regnamespace) and prosrc like '%is_admin()%'`,
     );
     expect(uses.map(({ name }) => name).toSorted()).toEqual([
-      "blocker", "can_decide_requests", "can_see_work_item", "is_member", "leaver_summary", "leaver_work", "managers read notes about people who left",
-      "mark_as_left", "people manage their own email settings", "publishes_knowledge", "reopen_blocker", "resolve_blocker", "restore_leaver", "sees_projects",
-      "send_feedback", "unlock_time",
+      "attention_counts", "attention_todo", "blocker", "can_decide_requests", "can_see_work_item", "is_member", "leaver_summary", "leaver_work",
+      "managers read notes about people who left", "mark_as_left", "people manage their own email settings", "publishes_knowledge", "reopen_blocker",
+      "resolve_blocker", "restore_leaver", "sees_projects", "send_feedback", "unlock_time",
     ]);
   });
 });

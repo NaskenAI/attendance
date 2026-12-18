@@ -37,6 +37,26 @@ isOneToOne: false
       referencedColumns: ["id","project_id"]
     }
                   ]
+                },"attention_settings": {
+                  Row: {
+                    "morning_email": boolean,"morning_sent_on": string | null,"panel_session": string | null,"profile_id": string,"show_tips": boolean,"unread_since": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "morning_email"?: boolean,"morning_sent_on"?: string | null,"panel_session"?: string | null,"profile_id"?: string,"show_tips"?: boolean,"unread_since"?: string
+                  }
+                  Update: {
+                    "morning_email"?: boolean,"morning_sent_on"?: string | null,"panel_session"?: string | null,"profile_id"?: string,"show_tips"?: boolean,"unread_since"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "attention_settings_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"audit_log": {
                   Row: {
                     "action": string,"actor_id": string | null,"after": Json | null,"before": Json | null,"created_at": string,"entity": string,"entity_id": string,"id": number,"related_id": string | null
@@ -169,6 +189,26 @@ isOneToOne: true
       foreignKeyName: "catch_up_marks_profile_id_fkey"
       columns: ["profile_id"]
 isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"dismissed_tips": {
+                  Row: {
+                    "dismissed_at": string,"profile_id": string,"tip": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "dismissed_at"?: string,"profile_id"?: string,"tip": string
+                  }
+                  Update: {
+                    "dismissed_at"?: string,"profile_id"?: string,"tip"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "dismissed_tips_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
@@ -494,6 +534,26 @@ isOneToOne: false
       columns: ["employee_id"]
 isOneToOne: true
       referencedRelation: "employees"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"hidden_todos": {
+                  Row: {
+                    "key": string,"profile_id": string,"until": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "key": string,"profile_id"?: string,"until": string
+                  }
+                  Update: {
+                    "key"?: string,"profile_id"?: string,"until"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "hidden_todos_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -957,6 +1017,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"read_markers": {
+                  Row: {
+                    "item_id": string,"kind": string,"profile_id": string,"read_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "item_id": string,"kind": string,"profile_id"?: string,"read_at"?: string
+                  }
+                  Update: {
+                    "item_id"?: string,"kind"?: string,"profile_id"?: string,"read_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "read_markers_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"report_activity": {
                   Row: {
                     "activity": Json | null,"collected_at": string | null,"report_id": string,"retries": number,"run": string,"started_at": string,"status": Database["public"]['Enums']["activity_status"],"summary": Json | null
@@ -1293,6 +1373,9 @@ isOneToOne: false
 "attendance_report":
 { Args: { "p_employee_id"?: string,"p_from"?: string,"p_include_notes"?: boolean,"p_period"?: string,"p_project_id"?: string,"p_to"?: string }; Returns: Json
                            },
+"attention_panel_opened":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "begin_activity":
 { Args: { "p_report_id": string,"p_retry": boolean }; Returns: Json
                            },
@@ -1373,6 +1456,9 @@ isOneToOne: false
 "disconnect_github":
 { Args: { "p_employee_id": string }; Returns: undefined
                            },
+"dismiss_tip":
+{ Args: { "p_tip": string }; Returns: undefined
+                           },
 "edit_knowledge_page":
 { Args: { "p_answer"?: string,"p_base"?: number,"p_body": string,"p_change": string,"p_note"?: string,"p_page_id": string,"p_title": string }; Returns: number
                            },
@@ -1420,6 +1506,9 @@ isOneToOne: false
                            },
 "github_not_connected":
 { Args: { "p_project_id": string }; Returns: Json
+                           },
+"hide_todo":
+{ Args: { "p_key": string }; Returns: undefined
                            },
 "hold_email":
 { Args: { "p_recipient_id": string }; Returns: undefined
@@ -1478,8 +1567,16 @@ isOneToOne: false
 "mark_manager_as_left":
 { Args: { "p_last_day": string,"p_note"?: string,"p_profile_id": string }; Returns: undefined
                            },
+"mark_read":
+{ Args: { "p_ids": (string)[],"p_kind": string }; Returns: undefined
+                           },
 "meeting_checklist":
 { Args: { "p_meeting_id": string }; Returns: Json
+                           },
+"morning_summaries":
+{ Args: { "p_github"?: boolean,"p_now"?: string }; Returns: {
+              "email": string,"name": string,"profile_id": string,"todo": Json
+            }[]
                            },
 "move_employee":
 { Args: { "p_date"?: string,"p_employee_id": string,"p_project_id": string }; Returns: string
@@ -1495,6 +1592,9 @@ isOneToOne: false
                            },
 "my_attendance":
 { Args: { "p_from"?: string,"p_period"?: string,"p_to"?: string }; Returns: Json
+                           },
+"my_attention":
+{ Args: { "p_github"?: boolean }; Returns: Json
                            },
 "my_clock":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -1648,6 +1748,9 @@ isOneToOne: false
 "review_knowledge_draft":
 { Args: { "p_change"?: string,"p_decision": string,"p_draft_id": string,"p_note"?: string }; Returns: string
                            },
+"save_attention_settings":
+{ Args: { "p_morning_email": boolean,"p_show_tips": boolean }; Returns: undefined
+                           },
 "save_event":
 { Args: { "p_all_day": boolean,"p_as_busy"?: boolean,"p_end": string,"p_id"?: string,"p_location"?: string,"p_notes"?: string,"p_people"?: (string)[],"p_project_id"?: string,"p_sharing"?: Database["public"]['Enums']["sharing_level"],"p_start": string,"p_title": string }; Returns: string
                            },
@@ -1760,6 +1863,9 @@ isOneToOne: false
                            },
 "unlock_time":
 { Args: { "p_entry_id": string }; Returns: undefined
+                           },
+"unread_items":
+{ Args: { "p_ids": (string)[],"p_kind": string }; Returns: (string)[]
                            },
 "weekly_report_grid":
 { Args: { "p_from"?: string,"p_period"?: string,"p_project_id"?: string,"p_to"?: string }; Returns: Json

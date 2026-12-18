@@ -660,10 +660,8 @@ $$;
 
 revoke all on function private.zone_of(uuid), private.my_attention_settings(), private.can_see_item(text, uuid),
   private.last_change(text, uuid, uuid), private.is_unread(text, uuid, timestamptz), private.attention_todo(boolean),
-  private.attention_news(timestamptz), private.attention_counts(timestamptz) from public, anon;
-grant execute on function private.zone_of(uuid), private.my_attention_settings(), private.can_see_item(text, uuid),
-  private.last_change(text, uuid, uuid), private.is_unread(text, uuid, timestamptz), private.attention_todo(boolean),
-  private.attention_news(timestamptz), private.attention_counts(timestamptz) to authenticated;
+  private.attention_news(timestamptz), private.attention_counts(timestamptz) from public, anon, authenticated;
+-- Nothing is granted on these: no row policy calls them, and the public functions above run them as their owner.
 revoke all on function public.my_waiting_review_requests(), public.unread_items(text, uuid[]), public.mark_read(text, uuid[]), public.my_attention(boolean),
   public.attention_panel_opened(), public.hide_todo(text), public.dismiss_tip(text), public.save_attention_settings(boolean, boolean),
   public.morning_summaries(boolean, timestamptz) from public, anon;

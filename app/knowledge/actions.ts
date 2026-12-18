@@ -140,10 +140,11 @@ export async function submitDraft(draftId: string) {
   return { message: error ? tryAgain : undefined };
 }
 
-export type ReviewState = FormState<"note" | "change">;
+export type ReviewState = FormState<"note" | "change" | "anyway">;
+const changedSince = "The page changed since this suggestion was written. Compare the versions, then tick Publish anyway to publish it.";
 export async function reviewDraft(draftId: string, decision: "publish" | "changes" | "decline", _previous: ReviewState, formData: FormData): Promise<ReviewState> {
   await requireMember();
-  const values = readFields(formData, ["note", "change"]);
+  const values = readFields(formData, ["note", "change", "anyway"]);
   const parsed = z
     .object({ note: z.string().trim().max(1000, "Use 1,000 characters or fewer"), change: change.or(z.literal("")) })
     .refine(({ note: text }) => decision === "publish" || text, { path: ["note"], message: decision === "decline" ? "Say why it's declined" : "Say what to change" })
@@ -151,7 +152,9 @@ export async function reviewDraft(draftId: string, decision: "publish" | "change
   if (!parsed.success) return { values, errors: z.flattenError(parsed.error).fieldErrors };
   const { data, error } = await (await createClient()).rpc("review_knowledge_draft", {
     p_draft_id: uuid.parse(draftId), p_decision: decision, p_note: parsed.data.note, p_change: parsed.data.change || "small_fix",
+    p_anyway: values.anyway === "on",
   });
+  if (error?.code === "PT409") return { values, message: changedSince };
   if (error) return { values, message: tryAgain };
   if (decision === "publish" && data && parsed.data.change === "rules_changed") await tellReaders(data);
   refresh();

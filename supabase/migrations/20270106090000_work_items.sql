@@ -267,8 +267,10 @@ begin
 end
 $$;
 
-create function public.create_work_item(
-  p_project_id uuid, p_title text, p_details text, p_assignee_id uuid, p_due_on date default null, p_blocker_id uuid default null
+-- Makes an item, linked to a blocker only when take_blocker makes it: callers never choose the blocker, so finishing an
+-- item resolves only a blocker its assignee took through "I'm on it".
+create function private.new_work_item(
+  p_project_id uuid, p_title text, p_details text, p_assignee_id uuid, p_due_on date, p_blocker_id uuid
 ) returns uuid
 language plpgsql security definer set search_path = ''
 as $$
@@ -296,6 +298,14 @@ begin
   perform private.work_event(item_id, 'created', 'open', p_assignee_id, null);
   return item_id;
 end
+$$;
+
+create function public.create_work_item(
+  p_project_id uuid, p_title text, p_details text, p_assignee_id uuid, p_due_on date default null
+) returns uuid
+language sql security definer set search_path = ''
+as $$
+  select private.new_work_item(p_project_id, p_title, p_details, p_assignee_id, p_due_on, null);
 $$;
 
 -- Locks the item the caller may see, or says it isn't there.
@@ -406,9 +416,16 @@ begin
   if p_assignee_id = item.assignee_id then
     return;
   end if;
-  perform private.after_work_state(item, 'cancelled');
   update public.work_items set assignee_id = p_assignee_id, state = 'open', updated_at = now() where id = item.id;
   perform private.work_event(item.id, 'reassigned', 'open', p_assignee_id, p_note);
+  -- An "I'm on it" item takes its blocker with it: the new assignee is now the one on it.
+  if item.blocker_id is not null then
+    update public.blockers set taken_by = p_assignee_id, taken_at = now()
+    where id = item.blocker_id and resolved_at is null and taken_by = item.assignee_id;
+    if found then
+      perform private.blocker_event(item.blocker_id, 'taken', null, item.id);
+    end if;
+  end if;
 end
 $$;
 
@@ -486,7 +503,7 @@ begin
   if not private.is_assignable(auth.uid(), blocker.project_id) then
     raise exception 'Not allowed' using errcode = '42501';
   end if;
-  item_id := public.create_work_item(blocker.project_id, left('Unblock: ' || blocker.what, 200), blocker.why, auth.uid(), null, blocker.id);
+  item_id := private.new_work_item(blocker.project_id, left('Unblock: ' || blocker.what, 200), blocker.why, auth.uid(), null, blocker.id);
   update public.blockers set taken_by = auth.uid(), taken_at = now() where id = blocker.id;
   perform private.blocker_event(blocker.id, 'taken', null, item_id);
   return item_id;
@@ -907,9 +924,10 @@ revoke execute on function private.works_on(uuid), private.is_escalation_target(
   private.is_assignable(uuid, uuid), private.can_see_work_item(public.work_items), private.work_item_json(public.work_items),
   private.blocker_json(public.blockers), private.work_event(uuid, text, text, uuid, text), private.blocker_event(uuid, text, text, uuid),
   private.lock_work_item(uuid), private.after_work_state(public.work_items, text), private.lock_blocker(uuid),
+  private.new_work_item(uuid, text, text, uuid, date, uuid),
   private.escalated_to_me(), private.return_work_items(uuid, date),
   public.my_work_projects(), public.assignable_people(uuid), public.set_work_due_days(uuid, integer),
-  public.create_work_item(uuid, text, text, uuid, date, uuid), public.add_work_update(uuid, text), public.set_work_state(uuid, text, text),
+  public.create_work_item(uuid, text, text, uuid, date), public.add_work_update(uuid, text), public.set_work_state(uuid, text, text),
   public.reassign_work_item(uuid, uuid, text), public.cancel_work_item(uuid, text),
   public.raise_blocker(uuid, text, text, uuid, uuid), public.take_blocker(uuid), public.resolve_blocker(uuid, text), public.reopen_blocker(uuid, text),
   public.work_item(uuid), public.blocker(uuid), public.my_work(), public.project_work(uuid, date, date),
@@ -919,7 +937,7 @@ revoke execute on function private.works_on(uuid), private.is_escalation_target(
 -- The row policies call these as the reader.
 grant execute on function private.works_on(uuid), private.can_see_work_item(public.work_items) to authenticated;
 grant execute on function public.my_work_projects(), public.assignable_people(uuid), public.set_work_due_days(uuid, integer),
-  public.create_work_item(uuid, text, text, uuid, date, uuid), public.add_work_update(uuid, text), public.set_work_state(uuid, text, text),
+  public.create_work_item(uuid, text, text, uuid, date), public.add_work_update(uuid, text), public.set_work_state(uuid, text, text),
   public.reassign_work_item(uuid, uuid, text), public.cancel_work_item(uuid, text),
   public.raise_blocker(uuid, text, text, uuid, uuid), public.take_blocker(uuid), public.resolve_blocker(uuid, text), public.reopen_blocker(uuid, text),
   public.work_item(uuid), public.blocker(uuid), public.my_work(), public.project_work(uuid, date, date),

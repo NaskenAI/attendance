@@ -171,6 +171,58 @@ describe("blockers", () => {
   });
 });
 
+describe("only the person who raised a blocker, a manager, or whoever is on it ends it", () => {
+  const raise = async (what: string) => (await apiClient(who.asker).rpc("raise_blocker", { p_project_id: project, p_what: what, p_why: "Waiting on it" })).data as string;
+  const resolved = async (blocker: string) => (await sql<{ resolved_at: string | null }>("select resolved_at from public.blockers where id = $1", [blocker]))[0].resolved_at;
+
+  it("create_work_item takes no blocker id, and the function that links one isn't callable", async () => {
+    const blocker = await raise("Projector");
+    const { error } = await apiClient(who.bystander).rpc("create_work_item", {
+      p_project_id: project, p_title: "Sneaky", p_details: "", p_assignee_id: who.bystander, p_blocker_id: blocker,
+    } as never);
+    expect(error).not.toBeNull();
+    expect(await sql("select count(*)::int as n from public.work_items where blocker_id = $1", [blocker])).toEqual([{ n: 0 }]);
+    expect(await sql(`select has_function_privilege('authenticated', 'private.new_work_item(uuid, text, text, uuid, date, uuid)', 'execute') as a,
+      has_function_privilege('anon', 'private.new_work_item(uuid, text, text, uuid, date, uuid)', 'execute') as b`)).toEqual([{ a: false, b: false }]);
+    // An ordinary item, done by its assignee, leaves the blocker alone.
+    const own = await create(who.bystander, who.bystander, "My own item");
+    expect((await apiClient(who.bystander).rpc("set_work_state", { p_item_id: own, p_state: "done" })).error).toBeNull();
+    expect(await resolved(blocker)).toBeNull();
+  });
+
+  it("refuses a teammate on every route while someone else is on it", async () => {
+    const blocker = await raise("Wi-Fi");
+    const { data: taken } = await apiClient(who.doer).rpc("take_blocker", { p_blocker_id: blocker });
+    const bystander = apiClient(who.bystander);
+    expect((await bystander.rpc("resolve_blocker", { p_blocker_id: blocker, p_note: "Fixed" })).error?.code).toBe("42501");
+    expect((await bystander.rpc("take_blocker", { p_blocker_id: blocker })).error?.code).toBe("PT409");
+    // They can't see the item, so it isn't there for them to finish, take over or cancel.
+    expect((await bystander.rpc("set_work_state", { p_item_id: taken!, p_state: "done" })).error?.code).toBe("P0002");
+    expect((await bystander.rpc("reassign_work_item", { p_item_id: taken!, p_assignee_id: who.bystander })).error?.code).toBe("P0002");
+    expect((await bystander.rpc("cancel_work_item", { p_item_id: taken! })).error?.code).toBe("P0002");
+    await bystander.from("blockers").update({ resolved_at: new Date().toISOString() }).eq("id", blocker);
+    await bystander.from("work_items").update({ state: "done" }).eq("id", taken!);
+    expect(await resolved(blocker)).toBeNull();
+    // The raiser can.
+    expect((await apiClient(who.asker).rpc("resolve_blocker", { p_blocker_id: blocker, p_note: "Fixed" })).error).toBeNull();
+    expect(await resolved(blocker)).not.toBeNull();
+  });
+
+  it("moves 'on it' to the new assignee when the item is reassigned", async () => {
+    const blocker = await raise("Keys");
+    const { data: taken } = await apiClient(who.doer).rpc("take_blocker", { p_blocker_id: blocker });
+    expect((await apiClient(who.doer).rpc("reassign_work_item", { p_item_id: taken!, p_assignee_id: who.bystander, p_note: "You're closer" })).error).toBeNull();
+    expect(await sql("select taken_by from public.blockers where id = $1", [blocker])).toEqual([{ taken_by: who.bystander }]);
+    const events = await sql<{ kind: string; item_id: string | null }>("select kind, item_id from public.blocker_events where blocker_id = $1 order by created_at, id", [blocker]);
+    expect(events.map(({ kind }) => kind)).toEqual(["raised", "taken", "taken"]);
+    expect(events.at(-1)?.item_id).toBe(taken);
+    // The old assignee no longer finishes it; the new one does, and that resolves it.
+    expect((await apiClient(who.doer).rpc("set_work_state", { p_item_id: taken!, p_state: "done" })).error?.code).toBe("42501");
+    expect((await apiClient(who.bystander).rpc("set_work_state", { p_item_id: taken!, p_state: "done" })).error).toBeNull();
+    expect(await sql("select resolved_by from public.blockers where id = $1", [blocker])).toEqual([{ resolved_by: who.bystander }]);
+  });
+});
+
 describe("when someone leaves", () => {
   it("their open assigned items go back to whoever asked; what they created and raised stays", async () => {
     const email = uniqueEmail("work");

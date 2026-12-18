@@ -116,4 +116,5 @@ With **View** access you can see a project; with **Edit** access you can change 
 4. Press **Required reading** to require it for everyone or one project's people. **Who has read it** shows who confirmed, with **Download CSV**.
 5. **History** compares versions. Press **Restore** to make an old version current again.
 6. Open [To review](/knowledge/review). Press **Publish**, **Ask for changes** or **Decline**.
+   If the page changed after a suggestion was written, a note says so with **Compare the versions**. Publishing it then needs **Publish anyway**, because it replaces the newer changes.
 7. Under **Questions**, press **Accept answer**, and **Add to the page** to fold it into the text.

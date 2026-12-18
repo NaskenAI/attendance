@@ -30,6 +30,8 @@ export default async function DraftPage({ params, searchParams }: PageProps<"/kn
   const status = draftStatuses[draft.status];
   const editable = draft.mine && (draft.status === "draft" || draft.status === "changes_requested");
   const suggestion = Boolean(draft.page_id);
+  // Written on an older version: someone published a change since.
+  const stale = Boolean(draft.current && draft.base_version !== null && draft.base_version < draft.current.version);
   return (
     <div className="max-w-4xl space-y-6">
       {(await searchParams).saved === "1" && <ToastFromAddress message="Draft saved" />}
@@ -57,12 +59,20 @@ export default async function DraftPage({ params, searchParams }: PageProps<"/kn
         {editable && <SendForReview id={draft.id} />}
         {draft.can_review && (
           <>
-            <Review id={draft.id} decision="publish" suggestion={suggestion} />
+            <Review id={draft.id} decision="publish" suggestion={suggestion} stale={stale} />
             <Review id={draft.id} decision="changes" suggestion={suggestion} />
             <Review id={draft.id} decision="decline" suggestion={suggestion} />
           </>
         )}
       </div>
+      {stale && draft.current && draft.status === "submitted" && (
+        <Status tone="warn">
+          The page changed since this suggestion was written, from version {draft.base_version} to version {draft.current.version}.{" "}
+          <Link className="link" href={`/knowledge/${draft.page_id}/history?a=${draft.base_version}&b=${draft.current.version}`}>
+            Compare the versions
+          </Link>
+        </Status>
+      )}
       {draft.current ? (
         <>
           <h2 className="text-base font-medium">What it changes on the page as it is now</h2>

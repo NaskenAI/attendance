@@ -113,6 +113,32 @@ describe("suggestions", () => {
   });
 });
 
+describe("a suggestion written on an older version", () => {
+  it("is published only when the reviewer says Publish anyway", async () => {
+    const id = await page("manager", null, "Expenses", "Keep receipts.");
+    const draft = await rpc<string>("priya", "save_knowledge_draft", { p_draft_id: null, p_page_id: id, p_section_id: null, p_project_id: null, p_title: "Expenses", p_body: "Keep receipts for a year.", p_note: null });
+    await rpc("priya", "submit_knowledge_draft", { p_draft_id: draft });
+    // Someone publishes a change after the suggestion was written.
+    await rpc("manager", "edit_knowledge_page", { p_page_id: id, p_title: "Expenses", p_body: "Keep receipts. Claim within 30 days.", p_change: "small_fix", p_base: 1 });
+    const shown = await rpc<{ base_version: number; current: { version: number } }>("manager", "knowledge_draft", { p_draft_id: draft });
+    expect([shown.base_version, shown.current.version]).toEqual([1, 2]);
+
+    expect(await code("manager", "review_knowledge_draft", { p_draft_id: draft, p_decision: "publish", p_change: "small_fix" })).toBe("PT409");
+    expect(await sql("select version, body from public.knowledge_pages where id = $1", [id])).toEqual([{ version: 2, body: "Keep receipts. Claim within 30 days." }]);
+    expect(await sql("select status from public.knowledge_drafts where id = $1", [draft])).toEqual([{ status: "submitted" }]);
+    await rpc("manager", "review_knowledge_draft", { p_draft_id: draft, p_decision: "publish", p_change: "small_fix", p_anyway: true });
+    expect(await sql("select version, body from public.knowledge_pages where id = $1", [id])).toEqual([{ version: 3, body: "Keep receipts for a year." }]);
+  });
+
+  it("is published as usual when the page hasn't changed", async () => {
+    const id = await page("manager", null, "Parking", "Park at the back.");
+    const draft = await rpc<string>("priya", "save_knowledge_draft", { p_draft_id: null, p_page_id: id, p_section_id: null, p_project_id: null, p_title: "Parking", p_body: "Park at the back or the side.", p_note: null });
+    await rpc("priya", "submit_knowledge_draft", { p_draft_id: draft });
+    await rpc("manager", "review_knowledge_draft", { p_draft_id: draft, p_decision: "publish", p_change: "small_fix" });
+    expect(await sql("select version from public.knowledge_pages where id = $1", [id])).toEqual([{ version: 2 }]);
+  });
+});
+
 describe("required reading", () => {
   afterEach(() => sql("delete from public.audit_log where action = 'knowledge.emailed'"));
 

@@ -1442,7 +1442,7 @@ isOneToOne: false
 { Args: { "p_body": string,"p_project_id": string,"p_section_id": string,"p_title": string }; Returns: string
                            },
 "create_work_item":
-{ Args: { "p_assignee_id": string,"p_blocker_id"?: string,"p_details": string,"p_due_on"?: string,"p_project_id": string,"p_title": string }; Returns: string
+{ Args: { "p_assignee_id": string,"p_details": string,"p_due_on"?: string,"p_project_id": string,"p_title": string }; Returns: string
                            },
 "decide_access":
 { Args: { "p_decision": Database["public"]['Enums']["access_decision"],"p_profile_id": string }; Returns: Database["public"]['Enums']["user_role"]
@@ -1749,7 +1749,7 @@ isOneToOne: false
 { Args: { "p_profile_id": string }; Returns: undefined
                            },
 "review_knowledge_draft":
-{ Args: { "p_change"?: string,"p_decision": string,"p_draft_id": string,"p_note"?: string }; Returns: string
+{ Args: { "p_anyway"?: boolean,"p_change"?: string,"p_decision": string,"p_draft_id": string,"p_note"?: string }; Returns: string
                            },
 "save_attention_settings":
 { Args: { "p_morning_email": boolean,"p_show_tips": boolean }; Returns: undefined

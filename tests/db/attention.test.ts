@@ -151,3 +151,17 @@ describe("the morning summary", () => {
     expect(await code("ravi", "morning_summaries", { p_github: false })).toBe("42501");
   });
 });
+
+describe("the private helpers behind the counts", () => {
+  it("can't be run by a signed-in person or anyone signed out; only through the public functions", async () => {
+    const helpers = [
+      "private.zone_of(uuid)", "private.my_attention_settings()", "private.can_see_item(text, uuid)", "private.last_change(text, uuid, uuid)",
+      "private.is_unread(text, uuid, timestamptz)", "private.attention_todo(boolean)", "private.attention_news(timestamptz)", "private.attention_counts(timestamptz)",
+    ];
+    const rows = await sql<{ helper: string; signed_in: boolean; signed_out: boolean }>(
+      "select h as helper, has_function_privilege('authenticated', h, 'execute') as signed_in, has_function_privilege('anon', h, 'execute') as signed_out from unnest($1::text[]) h",
+      [helpers],
+    );
+    expect(rows.filter(({ signed_in, signed_out }) => signed_in || signed_out)).toEqual([]);
+  });
+});

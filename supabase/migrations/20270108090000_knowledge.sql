@@ -657,8 +657,11 @@ end
 $$;
 
 -- Publish, ask for changes, or decline with a reason. Publishing a suggestion makes a new version credited to its
--- writer; publishing a new page creates it.
-create function public.review_knowledge_draft(p_draft_id uuid, p_decision text, p_note text default null, p_change text default 'small_fix')
+-- writer; publishing a new page creates it. A suggestion written on an older version than the page's current one is
+-- published only when the reviewer says "Publish anyway", so a newer edit is never overwritten unnoticed.
+create function public.review_knowledge_draft(
+  p_draft_id uuid, p_decision text, p_note text default null, p_change text default 'small_fix', p_anyway boolean default false
+)
 returns uuid
 language plpgsql security definer set search_path = ''
 as $$
@@ -684,6 +687,9 @@ begin
       values (page, 1, d.title, d.body, 'created', d.id, d.writer_id, auth.uid());
     else
       select * into p from public.knowledge_pages where id = d.page_id for update;
+      if d.base_version < p.version and not coalesce(p_anyway, false) then
+        raise exception 'The page changed since this suggestion was written' using errcode = 'PT409';
+      end if;
       perform private.add_knowledge_version(p, d.title, d.body, p_change, d.note, d.writer_id, null, d.id);
       page := p.id;
     end if;
@@ -846,7 +852,7 @@ revoke execute on function private.reads_knowledge(uuid), private.publishes_know
   public.restore_knowledge_version(uuid, integer, text), public.set_knowledge_page_archived(uuid, boolean),
   public.set_knowledge_required(uuid, text, uuid), public.confirm_knowledge_page(uuid), public.knowledge_readers(uuid),
   public.save_knowledge_draft(uuid, uuid, uuid, uuid, text, text, text), public.submit_knowledge_draft(uuid),
-  public.review_knowledge_draft(uuid, text, text, text), public.knowledge_draft(uuid), public.my_knowledge_drafts(),
+  public.review_knowledge_draft(uuid, text, text, text, boolean), public.knowledge_draft(uuid), public.my_knowledge_drafts(),
   public.knowledge_to_review(), public.ask_knowledge_question(uuid, text), public.answer_knowledge_question(uuid, text),
   public.accept_knowledge_answer(uuid), public.claim_knowledge_emails(uuid)
   from public, anon;
@@ -860,7 +866,7 @@ grant execute on function public.knowledge_home(text), public.knowledge_scopes()
   public.restore_knowledge_version(uuid, integer, text), public.set_knowledge_page_archived(uuid, boolean),
   public.set_knowledge_required(uuid, text, uuid), public.confirm_knowledge_page(uuid), public.knowledge_readers(uuid),
   public.save_knowledge_draft(uuid, uuid, uuid, uuid, text, text, text), public.submit_knowledge_draft(uuid),
-  public.review_knowledge_draft(uuid, text, text, text), public.knowledge_draft(uuid), public.my_knowledge_drafts(),
+  public.review_knowledge_draft(uuid, text, text, text, boolean), public.knowledge_draft(uuid), public.my_knowledge_drafts(),
   public.knowledge_to_review(), public.ask_knowledge_question(uuid, text), public.answer_knowledge_question(uuid, text),
   public.accept_knowledge_answer(uuid), public.claim_knowledge_emails(uuid)
   to authenticated;

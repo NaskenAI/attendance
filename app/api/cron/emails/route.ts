@@ -1,9 +1,10 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { sendHeldEmails } from "@/lib/inbound-email";
-import { escalationEmail } from "@/lib/email-content";
+import { escalationEmail, morningEmail } from "@/lib/email-content";
 import { sendEmail } from "@/lib/email";
-import { escalateWorkItems, finishLeavers } from "@/lib/privileged";
+import { isGitHubReady } from "@/lib/github";
+import { escalateWorkItems, finishLeavers, morningSummaries } from "@/lib/privileged";
 import { appUrl, isReportEmailReady, sendReportEmails } from "@/lib/report-emails";
 import { syncEverything } from "@/lib/sync-reviews";
 import { isTeamEmailReady } from "@/lib/team-email";
@@ -44,6 +45,19 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error("Daily escalation stopped:", error instanceof Error ? error.message : "unknown error");
   }
+  // Morning summaries, for people whose local morning it is. Skipped without a word when email isn't set up.
+  let morning = 0;
+  if (isReportEmailReady()) {
+    try {
+      const day = new Date().toISOString().slice(0, 10);
+      for (const person of await morningSummaries(isGitHubReady())) {
+        const result = await sendEmail({ to: person.email, ...morningEmail(person.todo, { appUrl: appUrl(request.nextUrl.origin) }), key: `morning-${person.profile_id}-${day}` });
+        if (result.sent) morning += 1;
+      }
+    } catch (error) {
+      console.error("Morning summaries stopped:", error instanceof Error ? error.message : "unknown error");
+    }
+  }
   // Yesterday's conversations go before today's digests, which share the limit.
   let held = 0;
   let heldFailed = false;
@@ -66,5 +80,5 @@ export async function GET(request: NextRequest) {
   if (!leavers || !escalated || heldFailed || emails.status === "rejected" || reviews.status === "rejected") {
     return Response.json({ error: "Stopped early. The next run continues." }, { status: 500 });
   }
-  return Response.json({ ...emails.value, held, reviews: reviews.value, leavers, escalated });
+  return Response.json({ ...emails.value, held, reviews: reviews.value, leavers, escalated, morning });
 }

@@ -263,6 +263,16 @@ export async function escalateWorkItems(email: boolean) {
   return data as unknown as EscalationDigest[];
 }
 
+/**
+ * People whose local morning it is, who asked for a summary and have something to do. Each is claimed in the
+ * database before it is returned, within the daily email limit.
+ */
+export async function morningSummaries(github: boolean) {
+  const { data, error } = await secretClient().rpc("morning_summaries", { p_github: github });
+  if (error) throw new Error("Could not list the morning summaries", { cause: error });
+  return (data ?? []) as unknown as { profile_id: string; email: string; name: string; todo: { title: string; detail: string; overdue: boolean }[] }[];
+}
+
 /** Every repository of an active project. */
 export async function repositoriesToSync() {
   const { data, error } = await secretClient().rpc("repositories_to_sync");

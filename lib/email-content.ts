@@ -164,6 +164,21 @@ export function githubReminderEmail(projectName: string, { appUrl }: Options) {
   );
 }
 
+/** The morning summary a person asked for: what they still have to do. Only sent when there is something. */
+export function morningEmail(todo: { title: string; detail: string; overdue: boolean }[], { appUrl }: Options) {
+  const count = todo.length;
+  return compose(
+    count === 1 ? "1 thing needs you today" : `${count} things need you today`,
+    [
+      { text: "Here is what you still have to do in the attendance app." },
+      { label: "To do", list: todo.slice(0, 20).map((entry) => `${oneLine(entry.title)}: ${oneLine(entry.detail)}`) },
+      ...(count > 20 ? [{ text: `And ${count - 20} more.` }] : []),
+      { link: "Open the app", url: appUrl },
+    ],
+    { text: "You get this because you chose Email me a morning summary in Email settings." },
+  );
+}
+
 /** One a day for each manager or owner, listing the work items newly overdue in their projects. */
 export function escalationEmail(items: { id: string; project: string; title: string; assignee: string; due_on: string; days_overdue: number }[], { appUrl }: Options) {
   const count = items.length;

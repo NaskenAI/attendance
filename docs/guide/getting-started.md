@@ -39,6 +39,24 @@ The left panel lists the parts of the app you can use. On a phone, press **Open 
 3. At the bottom, **How to use this app** opens this guide, and **Send feedback** sends a bug report or an idea to the Owner.
 4. Your name opens the account menu: **Theme**, **Email settings**, **Privacy** and **Sign out**.
 
+## Needs your attention
+
+The bell at the top of every page shows how many things need you. The same number is in the browser tab's title.
+
+1. Press the bell to open **Needs your attention**. It also opens by itself once after you sign in, when something is waiting.
+2. **To do** lists what you haven't done yet: reviews waiting for you, work items assigned to you (overdue ones first, in red), your weekly report, required pages to read, connecting GitHub, and blockers you're on. Managers also see people waiting for approval, escalated items, suggestions to review and people who haven't connected GitHub. An entry leaves only when it's done.
+3. Press **Hide until tomorrow** to put an entry away for the day. Overdue items and required reading can't be hidden.
+4. **New for you** lists what happened since you last looked, such as a new request, a reply or a decision. Open an entry to clear it.
+5. Anything new to you is **bold**, with a small dot, in every list until you open it. Press **Mark all as read** to clear a whole list.
+6. A number next to a menu item counts what's new there.
+
+## Help on every page
+
+1. Press the ⓘ next to a field for a one-line hint on what to enter. It also opens with the keyboard, and Escape closes it.
+2. Some pages show a tip the first time you open them. Press **Hide this tip** to put it away for good.
+3. Open [Email settings](/email-settings) to turn **Show tips** off. Field hints and other help stay.
+4. On the same page, tick **Email me a morning summary** to get one email in your morning when something is in To do.
+
 ## Switch time zones on My time
 
 Times in the app are shown in your own time zone.

@@ -44,10 +44,10 @@ test("rejected and revoked users see only the not-approved page", async ({ page,
 
 test("old addresses of the managers pages still work", async ({ page, context }) => {
   await signInAs(context, await ensureSuperAdmin());
-  // Without a list named, /managers opens the one where someone waits.
+  // Without a list named, /managers stays on manager requests while one waits, or opens another list.
   for (const path of ["", "/access", "/requests", "?tab=current"]) {
     await page.goto(`/admins${path}`);
-    await expect(page).toHaveURL(path ? `/managers${path}` : /\/managers(\?tab=|\/requests)/);
+    await expect(page).toHaveURL(path ? `/managers${path}` : /\/managers(\?tab=current|\/requests)?$/);
     await expect(page.getByRole("navigation", { name: "People lists" })).toBeVisible();
   }
   // The audit log moved on to Settings, with its filter.

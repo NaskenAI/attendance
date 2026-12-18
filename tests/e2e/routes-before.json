@@ -1,0 +1,2048 @@
+{
+  "/": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/"
+    }
+  },
+  "/access-ended": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": false,
+      "at": "/"
+    },
+    "manager": {
+      "reached": false,
+      "at": "/"
+    },
+    "owner": {
+      "reached": false,
+      "at": "/"
+    }
+  },
+  "/calendar": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/calendar"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/calendar"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/calendar"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/calendar"
+    }
+  },
+  "/catch-up": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/catch-up"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/catch-up"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/catch-up"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/catch-up"
+    }
+  },
+  "/email-settings": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/email-settings"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/email-settings"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/email-settings"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/email-settings"
+    }
+  },
+  "/employees": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/employees"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/employees"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/employees"
+    }
+  },
+  "/employees/[employeeId]": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/employees/:id"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/employees/:id"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/employees/:id"
+    }
+  },
+  "/employees/[employeeId]/summary": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": false,
+      "at": "/"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/employees/:id/summary"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/employees/:id/summary"
+    }
+  },
+  "/employees/[employeeId]/summary/download": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": false,
+      "at": "/"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/employees/:id/summary/download"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/employees/:id/summary/download"
+    }
+  },
+  "/employees/import": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": false,
+      "at": "/employees/import"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/employees/import"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/employees/import"
+    }
+  },
+  "/employees/new": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": false,
+      "at": "/employees/new"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/employees/new"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/employees/new"
+    }
+  },
+  "/feedback": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/feedback"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/feedback"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/feedback"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/feedback"
+    }
+  },
+  "/feedback/[feedbackId]": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/feedback/:id"
+    },
+    "lead": {
+      "reached": false,
+      "at": "/feedback/:id"
+    },
+    "manager": {
+      "reached": false,
+      "at": "/feedback/:id"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/feedback/:id"
+    }
+  },
+  "/feedback/inbox": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": false,
+      "at": "/"
+    },
+    "manager": {
+      "reached": false,
+      "at": "/"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/feedback/inbox"
+    }
+  },
+  "/feedback/inbox/export": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": false,
+      "at": "/"
+    },
+    "manager": {
+      "reached": false,
+      "at": "/"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/feedback/inbox/export"
+    }
+  },
+  "/feedback/new": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/feedback/new"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/feedback/new"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/feedback/new"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/feedback/new"
+    }
+  },
+  "/knowledge": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/knowledge"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/knowledge"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/knowledge"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/knowledge"
+    }
+  },
+  "/knowledge/[pageId]": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/knowledge/:id"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/knowledge/:id"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/knowledge/:id"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/knowledge/:id"
+    }
+  },
+  "/knowledge/[pageId]/edit": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/knowledge/:id/edit"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/knowledge/:id/edit"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/knowledge/:id/edit"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/knowledge/:id/edit"
+    }
+  },
+  "/knowledge/[pageId]/history": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/knowledge/:id/history"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/knowledge/:id/history"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/knowledge/:id/history"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/knowledge/:id/history"
+    }
+  },
+  "/knowledge/[pageId]/readers": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/knowledge/:id/readers"
+    },
+    "lead": {
+      "reached": false,
+      "at": "/knowledge/:id/readers"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/knowledge/:id/readers"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/knowledge/:id/readers"
+    }
+  },
+  "/knowledge/[pageId]/readers/export": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/knowledge/:id/readers/export"
+    },
+    "lead": {
+      "reached": false,
+      "at": "/knowledge/:id/readers/export"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/knowledge/:id/readers/export"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/knowledge/:id/readers/export"
+    }
+  },
+  "/knowledge/drafts": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/knowledge/drafts"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/knowledge/drafts"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/knowledge/drafts"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/knowledge/drafts"
+    }
+  },
+  "/knowledge/drafts/[draftId]": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/knowledge/drafts/:id"
+    },
+    "lead": {
+      "reached": false,
+      "at": "/knowledge/drafts/:id"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/knowledge/drafts/:id"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/knowledge/drafts/:id"
+    }
+  },
+  "/knowledge/guide/getting-started": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/knowledge/guide/getting-started"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/knowledge/guide/getting-started"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/knowledge/guide/getting-started"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/knowledge/guide/getting-started"
+    }
+  },
+  "/knowledge/guide/employees": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/knowledge/guide/employees"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/knowledge/guide/employees"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/knowledge/guide/employees"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/knowledge/guide/employees"
+    }
+  },
+  "/knowledge/guide/tech-leads": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/knowledge/guide/tech-leads"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/knowledge/guide/tech-leads"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/knowledge/guide/tech-leads"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/knowledge/guide/tech-leads"
+    }
+  },
+  "/knowledge/guide/managers": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/knowledge/guide/managers"
+    },
+    "lead": {
+      "reached": false,
+      "at": "/knowledge/guide/managers"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/knowledge/guide/managers"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/knowledge/guide/managers"
+    }
+  },
+  "/knowledge/guide/owner": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/knowledge/guide/owner"
+    },
+    "lead": {
+      "reached": false,
+      "at": "/knowledge/guide/owner"
+    },
+    "manager": {
+      "reached": false,
+      "at": "/knowledge/guide/owner"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/knowledge/guide/owner"
+    }
+  },
+  "/knowledge/new": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/knowledge/new"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/knowledge/new"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/knowledge/new"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/knowledge/new"
+    }
+  },
+  "/knowledge/review": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/knowledge/review"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/knowledge/review"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/knowledge/review"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/knowledge/review"
+    }
+  },
+  "/knowledge/sections": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": false,
+      "at": "/"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/knowledge/sections"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/knowledge/sections"
+    }
+  },
+  "/managers": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": false,
+      "at": "/"
+    },
+    "manager": {
+      "reached": false,
+      "at": "/"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/managers"
+    }
+  },
+  "/managers/access": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": false,
+      "at": "/"
+    },
+    "manager": {
+      "reached": false,
+      "at": "/"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/managers/access"
+    }
+  },
+  "/managers/audit": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": false,
+      "at": "/"
+    },
+    "manager": {
+      "reached": false,
+      "at": "/"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/managers/audit"
+    }
+  },
+  "/managers/requests": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": false,
+      "at": "/"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/managers/requests"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/managers/requests"
+    }
+  },
+  "/meetings/[meetingId]": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/meetings/:id"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/meetings/:id"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/meetings/:id"
+    }
+  },
+  "/meetings/[meetingId]/attendance": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/meetings/:id/attendance"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/meetings/:id/attendance"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/meetings/:id/attendance"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/meetings/:id/attendance"
+    }
+  },
+  "/my/attendance": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/my/attendance"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/my/attendance"
+    },
+    "manager": {
+      "reached": false,
+      "at": "/"
+    },
+    "owner": {
+      "reached": false,
+      "at": "/"
+    }
+  },
+  "/my/project/files": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/my/project/files"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/my/project/files"
+    },
+    "manager": {
+      "reached": false,
+      "at": "/"
+    },
+    "owner": {
+      "reached": false,
+      "at": "/"
+    }
+  },
+  "/my/reports": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/my/reports"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/my/reports"
+    },
+    "manager": {
+      "reached": false,
+      "at": "/"
+    },
+    "owner": {
+      "reached": false,
+      "at": "/"
+    }
+  },
+  "/my/reports/[week]": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/my/reports/:id"
+    },
+    "lead": {
+      "reached": false,
+      "at": "/my/reports/:id"
+    },
+    "manager": {
+      "reached": false,
+      "at": "/"
+    },
+    "owner": {
+      "reached": false,
+      "at": "/"
+    }
+  },
+  "/my/reports/team": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/my/reports/team"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/my/reports/team"
+    },
+    "manager": {
+      "reached": false,
+      "at": "/"
+    },
+    "owner": {
+      "reached": false,
+      "at": "/"
+    }
+  },
+  "/my/reports/team/[reportId]": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/my/reports/team/:id"
+    },
+    "lead": {
+      "reached": false,
+      "at": "/my/reports/team/:id"
+    },
+    "manager": {
+      "reached": false,
+      "at": "/"
+    },
+    "owner": {
+      "reached": false,
+      "at": "/"
+    }
+  },
+  "/my/reviews": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/my/reviews"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/my/reviews"
+    },
+    "manager": {
+      "reached": false,
+      "at": "/"
+    },
+    "owner": {
+      "reached": false,
+      "at": "/"
+    }
+  },
+  "/my/reviews/request": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/my/reviews/request"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/my/reviews/request"
+    },
+    "manager": {
+      "reached": false,
+      "at": "/"
+    },
+    "owner": {
+      "reached": false,
+      "at": "/"
+    }
+  },
+  "/not-approved": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": false,
+      "at": "/"
+    },
+    "manager": {
+      "reached": false,
+      "at": "/"
+    },
+    "owner": {
+      "reached": false,
+      "at": "/"
+    }
+  },
+  "/pending": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": false,
+      "at": "/"
+    },
+    "manager": {
+      "reached": false,
+      "at": "/"
+    },
+    "owner": {
+      "reached": false,
+      "at": "/"
+    }
+  },
+  "/privacy": {
+    "signedOut": {
+      "reached": true,
+      "at": "/privacy"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/privacy"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/privacy"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/privacy"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/privacy"
+    }
+  },
+  "/projects": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/projects"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/projects"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/projects"
+    }
+  },
+  "/projects/[projectId]": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/projects/:id"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/projects/:id"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/projects/:id"
+    }
+  },
+  "/projects/[projectId]/email": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": false,
+      "at": "/projects/:id/email"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/projects/:id/email"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/projects/:id/email"
+    }
+  },
+  "/projects/[projectId]/email/[conversationId]": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": false,
+      "at": "/projects/:id/email/:id"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/projects/:id/email/:id"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/projects/:id/email/:id"
+    }
+  },
+  "/projects/[projectId]/email/new": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": false,
+      "at": "/projects/:id/email/new"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/projects/:id/email/new"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/projects/:id/email/new"
+    }
+  },
+  "/projects/[projectId]/files": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/projects/:id/files"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/projects/:id/files"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/projects/:id/files"
+    }
+  },
+  "/projects/[projectId]/meetings": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/projects/:id/meetings"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/projects/:id/meetings"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/projects/:id/meetings"
+    }
+  },
+  "/projects/[projectId]/people": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/projects/:id/people"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/projects/:id/people"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/projects/:id/people"
+    }
+  },
+  "/projects/[projectId]/reports": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/projects/:id/reports"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/projects/:id/reports"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/projects/:id/reports"
+    }
+  },
+  "/projects/[projectId]/reviews": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/projects/:id/reviews"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/projects/:id/reviews"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/projects/:id/reviews"
+    }
+  },
+  "/projects/[projectId]/settings": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": false,
+      "at": "/projects/:id/settings"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/projects/:id/settings"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/projects/:id/settings"
+    }
+  },
+  "/projects/[projectId]/weekly-reports": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/projects/:id/weekly-reports"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/projects/:id/weekly-reports"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/projects/:id/weekly-reports"
+    }
+  },
+  "/projects/[projectId]/work": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/projects/:id/work"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/projects/:id/work"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/projects/:id/work"
+    }
+  },
+  "/projects/[projectId]/work/export": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/projects/:id/work/export"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/projects/:id/work/export"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/projects/:id/work/export"
+    }
+  },
+  "/projects/new": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": false,
+      "at": "/"
+    },
+    "manager": {
+      "reached": false,
+      "at": "/"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/projects/new"
+    }
+  },
+  "/reports": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/reports"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/reports"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/reports"
+    }
+  },
+  "/reports/employees/[employeeId]": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/reports/employees/:id"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/reports/employees/:id"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/reports/employees/:id"
+    }
+  },
+  "/reports/export": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/reports/export"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/reports/export"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/reports/export"
+    }
+  },
+  "/reports/export (meetings)": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/reports/export"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/reports/export"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/reports/export"
+    }
+  },
+  "/reports/export (weekly)": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/reports/export"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/reports/export"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/reports/export"
+    }
+  },
+  "/reports/export (monthly)": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/reports/export"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/reports/export"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/reports/export"
+    }
+  },
+  "/reports/export (projects)": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/reports/export"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/reports/export"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/reports/export"
+    }
+  },
+  "/reports/export (register)": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/reports/export"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/reports/export"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/reports/export"
+    }
+  },
+  "/reports/export (history)": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/reports/export"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/reports/export"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/reports/export"
+    }
+  },
+  "/reports/export (weekly reports)": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/reports/export"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/reports/export"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/reports/export"
+    }
+  },
+  "/reports/export (time)": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/reports/export"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/reports/export"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/reports/export"
+    }
+  },
+  "/reports/export (reviews)": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/reports/export"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/reports/export"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/reports/export"
+    }
+  },
+  "/reports/export (xlsx)": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/reports/export"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/reports/export"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/reports/export"
+    }
+  },
+  "/reports/time": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/reports/time"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/reports/time"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/reports/time"
+    }
+  },
+  "/reports/time/[personId]": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/reports/time/:id"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/reports/time/:id"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/reports/time/:id"
+    }
+  },
+  "/reports/weekly/[reportId]": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/reports/weekly/:id"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/reports/weekly/:id"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/reports/weekly/:id"
+    }
+  },
+  "/sign-in": {
+    "signedOut": {
+      "reached": true,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": false,
+      "at": "/"
+    },
+    "lead": {
+      "reached": false,
+      "at": "/"
+    },
+    "manager": {
+      "reached": false,
+      "at": "/"
+    },
+    "owner": {
+      "reached": false,
+      "at": "/"
+    }
+  },
+  "/time": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/time"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/time"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/time"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/time"
+    }
+  },
+  "/time/entries": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/time/entries"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/time/entries"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/time/entries"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/time/entries"
+    }
+  },
+  "/time/export": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/time/export"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/time/export"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/time/export"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/time/export"
+    }
+  },
+  "/time/export (summary)": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/time/export"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/time/export"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/time/export"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/time/export"
+    }
+  },
+  "/time/settings": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/time/settings"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/time/settings"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/time/settings"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/time/settings"
+    }
+  },
+  "/time/shared": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/time/shared"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/time/shared"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/time/shared"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/time/shared"
+    }
+  },
+  "/timeline": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/timeline"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/timeline"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/timeline"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/timeline"
+    }
+  },
+  "/to-dos": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/to-dos"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/to-dos"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/to-dos"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/to-dos"
+    }
+  },
+  "/to-dos/shared": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/to-dos/shared"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/to-dos/shared"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/to-dos/shared"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/to-dos/shared"
+    }
+  },
+  "/work": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/work"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/work"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/work"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/work"
+    }
+  },
+  "/work/[itemId]": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/work/:id"
+    },
+    "lead": {
+      "reached": false,
+      "at": "/work/:id"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/work/:id"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/work/:id"
+    }
+  },
+  "/work/blockers/[blockerId]": {
+    "signedOut": {
+      "reached": false,
+      "at": "/sign-in"
+    },
+    "employee": {
+      "reached": true,
+      "at": "/work/blockers/:id"
+    },
+    "lead": {
+      "reached": true,
+      "at": "/work/blockers/:id"
+    },
+    "manager": {
+      "reached": true,
+      "at": "/work/blockers/:id"
+    },
+    "owner": {
+      "reached": true,
+      "at": "/work/blockers/:id"
+    }
+  }
+}

@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { addDays, todayIn } from "@/lib/dates";
 import { addEmployeeRow, addProjectRow, giveAccess } from "../helpers/project-data";
 import { apiClient, createAuthUser, createUserWithRole, ensureSuperAdmin, sql, uniqueEmail } from "../helpers/supabase";
@@ -131,6 +131,25 @@ describe("escalation", () => {
     expect(((await apiClient(who.viewer).rpc("my_work")).data as { escalated: { id: string }[] }).escalated.some((one) => one.id === id)).toBe(true);
     expect(((await apiClient(who.lead).rpc("my_work")).data as { escalated: { id: string }[] }).escalated).toEqual([]);
     expect((await apiClient(who.owner).rpc("escalate_work_items")).error).not.toBeNull();
+  });
+
+  // Leave the limit as it was for the tests that follow, even if this one fails.
+  afterEach(() => sql("delete from public.audit_log where action in ('filler.emailed', 'work.escalation.emailed')"));
+
+  it("emails each manager one digest within the daily limit, and counts it", async () => {
+    const id = await create(who.asker, who.doer, "Late and emailed");
+    await sql("update public.work_items set due_on = $2 where id = $1", [id, addDays(today, -2)]);
+    const used = async () => (await sql<{ n: number }>("select private.emails_used_today() as n"))[0].n;
+    // Leave room for two of the three people to be told.
+    const before = await used();
+    await sql("insert into public.audit_log (action, entity, entity_id, created_at) select 'filler.emailed', 'test', gen_random_uuid(), now() from generate_series(1, $1::int)", [90 - before - 2]);
+    const digests = (await sql<{ r: { profile_id: string }[] }>("select public.escalate_work_items(true) as r"))[0].r;
+    expect(digests).toHaveLength(2);
+    expect(await used()).toBe(90);
+    expect(await sql("select count(*)::int as n from public.audit_log where action = 'work.escalation.emailed' and entity_id = any($1::uuid[])", [digests.map(({ profile_id }) => profile_id)])).toEqual([{ n: 2 }]);
+    // Nobody is told twice, and the item is still escalated for everyone.
+    expect((await sql<{ r: unknown[] }>("select public.escalate_work_items(true) as r"))[0].r).toEqual([]);
+    expect(await sql("select count(*)::int as n from public.work_item_events where item_id = $1 and kind = 'escalated'", [id])).toEqual([{ n: 1 }]);
   });
 });
 

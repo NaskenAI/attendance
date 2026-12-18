@@ -1092,7 +1092,7 @@ isOneToOne: false
 { Args: { "p_confirm": string,"p_employee_id": string }; Returns: undefined
                            },
 "escalate_work_items":
-{ Args: Record<PropertyKey, never>; Returns: Json
+{ Args: { "p_email"?: boolean }; Returns: Json
                            },
 "finish_leavers":
 { Args: Record<PropertyKey, never>; Returns: Json

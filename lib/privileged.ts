@@ -253,9 +253,12 @@ export type EscalationDigest = {
   items: { id: string; project: string; title: string; assignee: string; creator: string; due_on: string; days_overdue: number }[];
 };
 
-/** Records "escalated" once for each newly overdue work item, and says who to tell about which. */
-export async function escalateWorkItems() {
-  const { data, error } = await secretClient().rpc("escalate_work_items");
+/**
+ * Records "escalated" once for each newly overdue work item, and says who to tell about which. With email, each
+ * digest returned is already counted against today's limit, so a failed send still uses it.
+ */
+export async function escalateWorkItems(email: boolean) {
+  const { data, error } = await secretClient().rpc("escalate_work_items", { p_email: email });
   if (error) throw new Error("Could not escalate work items", { cause: error });
   return data as unknown as EscalationDigest[];
 }

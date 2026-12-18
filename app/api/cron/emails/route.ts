@@ -29,15 +29,15 @@ export async function GET(request: NextRequest) {
   // Overdue work items are escalated once each. With email set up, each manager gets one digest of the new ones.
   let escalated: { items: number; emails: number } | null = null;
   try {
-    const digests = await escalateWorkItems();
+    const email = isReportEmailReady();
+    const digests = await escalateWorkItems(email);
     let emails = 0;
-    if (isReportEmailReady()) {
+    if (email) {
       const day = new Date().toISOString().slice(0, 10);
       for (const digest of digests) {
         const content = escalationEmail(digest.items, { appUrl: appUrl(request.nextUrl.origin) });
         const result = await sendEmail({ to: digest.email, ...content, key: `work-escalation-${digest.profile_id}-${day}` });
         if (result.sent) emails += 1;
-        else if (result.limited) break;
       }
     }
     escalated = { items: new Set(digests.flatMap(({ items }) => items.map(({ id }) => id))).size, emails };

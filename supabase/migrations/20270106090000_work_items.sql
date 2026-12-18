@@ -762,12 +762,16 @@ $$;
 
 -- The daily job: records "escalated" once per overdue item, and returns one digest per manager and owner with the
 -- items newly escalated to them. Service role only.
-create function public.escalate_work_items() returns jsonb
+-- With p_email, it also claims one digest email per manager, within what is left of today's email limit, and records
+-- each one so the limit counts it. Managers past the limit get no email; their items are still escalated.
+create function public.escalate_work_items(p_email boolean default false) returns jsonb
 language plpgsql security definer set search_path = ''
 as $$
 declare
   fresh uuid[];
+  digests jsonb;
 begin
+  perform pg_advisory_xact_lock(hashtext('work-escalations'));
   with inserted as (
     insert into public.work_item_events (item_id, actor_id, kind)
     select i.id, null, 'escalated' from public.work_items i
@@ -776,8 +780,8 @@ begin
     returning item_id
   )
   select coalesce(array_agg(item_id), '{}') into fresh from inserted;
-  return coalesce((
-    select jsonb_agg(jsonb_build_object('profile_id', r.id, 'email', r.email, 'name', private.person_name(r.id), 'items', items))
+  select coalesce(jsonb_agg(jsonb_build_object('profile_id', r.id, 'email', r.email, 'name', private.person_name(r.id), 'items', items)
+      order by r.id), '[]'::jsonb) into digests
     from public.profiles r,
     lateral (
       select jsonb_agg(jsonb_build_object('project', p.name, 'title', i.title, 'assignee', private.person_name(i.assignee_id),
@@ -786,10 +790,39 @@ begin
       from public.work_items i join public.projects p on p.id = i.project_id
       where i.id = any (fresh) and private.is_escalation_target(r.id, i.project_id)
     ) mine
-    where r.role in ('admin', 'super_admin') and items is not null
-  ), '[]'::jsonb);
+    where r.role in ('admin', 'super_admin') and items is not null;
+  if not p_email then
+    return digests;
+  end if;
+  select coalesce(jsonb_agg(d order by n), '[]'::jsonb) into digests
+  from jsonb_array_elements(digests) with ordinality as e(d, n)
+  where d->>'email' is not null and n <= private.emails_left_today();
+  insert into public.audit_log (actor_id, action, entity, entity_id)
+  select null, 'work.escalation.emailed', 'profile', (d->>'profile_id')::uuid from jsonb_array_elements(digests) d;
+  return digests;
 end
 $$;
+
+-- Every kind of email counts against the daily limit. This keeps the GitHub reminders, and adds any audited action
+-- ending in ".emailed", so later features only need to name theirs that way.
+create or replace function private.emails_used_today(p_now timestamp with time zone default now()) returns integer
+language sql stable security definer set search_path = ''
+as $$
+  with today as (select date_trunc('day', p_now at time zone 'UTC') at time zone 'UTC' as starts)
+  select (
+    (select count(*) from public.email_log, today where started_at >= starts)
+    + (select count(*) from public.profiles, today where request_notified_at >= starts)
+    + (select count(*) from public.email_recipients r join public.emails e on e.id = r.email_id, today
+       where coalesce(r.released_at, e.happened_at) >= starts and r.status not in ('failed', 'held', 'refused')
+         and (e.direction = 'received' or r.token is not null))
+    + (select count(distinct e.received_id) from public.emails e, today where e.happened_at >= starts)
+    + (select count(*) from public.review_requests, today where requested_at >= starts and email_status <> 'failed')
+    + (select count(*) from public.audit_log, today
+       where (action = 'github.reminded' or action like '%.emailed') and created_at >= starts)
+  )::integer
+$$;
+
+create index audit_log_emailed_idx on public.audit_log (created_at) where action like '%.emailed';
 
 -- When someone's access ends, their open assigned items go back to whoever asked. Items they created stay, for a
 -- manager to reassign.
@@ -881,7 +914,7 @@ revoke execute on function private.works_on(uuid), private.is_escalation_target(
   public.raise_blocker(uuid, text, text, uuid, uuid), public.take_blocker(uuid), public.resolve_blocker(uuid, text), public.reopen_blocker(uuid, text),
   public.work_item(uuid), public.blocker(uuid), public.my_work(), public.project_work(uuid, date, date),
   public.work_history(uuid, uuid, text, date, date), public.work_people(uuid), public.catch_up(date, date),
-  public.mark_caught_up(), public.escalate_work_items(), public.leaver_work(uuid)
+  public.mark_caught_up(), public.escalate_work_items(boolean), public.leaver_work(uuid)
   from public, anon, authenticated;
 -- The row policies call these as the reader.
 grant execute on function private.works_on(uuid), private.can_see_work_item(public.work_items) to authenticated;
@@ -893,4 +926,4 @@ grant execute on function public.my_work_projects(), public.assignable_people(uu
   public.work_history(uuid, uuid, text, date, date), public.work_people(uuid), public.catch_up(date, date),
   public.mark_caught_up(), public.leaver_work(uuid)
   to authenticated;
-grant execute on function public.escalate_work_items() to service_role;
+grant execute on function public.escalate_work_items(boolean) to service_role;

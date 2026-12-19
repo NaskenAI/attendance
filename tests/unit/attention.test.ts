@@ -48,8 +48,8 @@ describe("the tab title", () => {
     expect(unreadFor("/work", counts, "employee")).toBe(2);
     expect(unreadFor("/knowledge", counts, "admin")).toBe(5);
     expect(unreadFor("/feedback/inbox", counts, "super_admin")).toBe(4);
-    // Reviews, team reports and team email are all tabs of an employee's project.
-    expect(unreadFor("/my/project", counts, "employee")).toBe(1 + 6 + 7);
+    // Work, reviews, team reports and team email are all tabs of an employee's project.
+    expect(unreadFor("/my/project", counts, "employee")).toBe(2 + 1 + 6 + 7);
     expect(unreadFor("/projects", counts, "admin")).toBe(7);
     // A project a tech lead only views has no Email tab.
     expect(unreadFor("/projects/some-project", counts, "employee")).toBe(0);

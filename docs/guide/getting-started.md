@@ -7,8 +7,9 @@ This page is for everyone. The examples use made-up people and projects, such as
 | Item | What it's for |
 | --- | --- |
 | **Home** | Where the app opens: what needs you, today, and what changed since you last looked. |
-| **My project** | Employees only, shown with your project's name: your project's overview, work, reviews, weekly reports, files and calendar, as tabs. |
-| **My work** | Work items asked of you or by you, and your own to-dos. Managers also see blockers across their projects. |
+| **My project** | Employees only, shown with your project's name: your project's overview, work, reviews, weekly reports, files and calendar, as tabs. Its **Work** tab is an employee's one place for work. |
+| **My to-dos** | Employees only: your own to-dos, and those others share with you. |
+| **My work** | Managers and the Owner: work across their projects, blockers in all of them, and their to-dos. |
 | **Calendar** | Your events, your projects' meetings, and **Team day** for everyone's day side by side. For employees it is a tab of their project. |
 | **My time** | Your hours, private to you, and time others chose to share with you. |
 | **Help** | This guide, opened at the page for your role. |
@@ -36,8 +37,8 @@ If you see **Access not approved**, ask your manager. If you see **Access ended*
 
 The left panel lists the parts of the app you can use. On a phone, press **Open menu** to see it.
 
-1. **Home**, **My work** and **My time** are there for everyone.
-2. The others depend on your role. An employee's second item is their project, under its own name, with Reviews, Weekly reports and Calendar as its tabs. Managers have **Calendar**, **Projects**, **People** and **Reports**.
+1. **Home** and **My time** are there for everyone.
+2. The others depend on your role. An employee has their project, under its own name, with Work, Reviews, Weekly reports and Calendar as its tabs, then **My to-dos**. Managers have **My work**, **Calendar**, **Projects**, **People** and **Reports**.
 3. At the bottom, **Help** opens this guide, and **Send feedback** sends a bug report or an idea to the Owner.
 4. Your name opens the account menu: **Settings** and **Sign out**.
 5. The clock is at the top of every page, next to the bell. See [Clock in and out](/knowledge/guide/employees#clock-in-and-out-and-choose-a-project).

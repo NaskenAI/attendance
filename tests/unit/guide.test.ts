@@ -108,7 +108,7 @@ describe("every sidebar item is in the guide", () => {
 
   it("finds the labels", () => {
     // Without the project's name, the project item says "My project": the guide's name for it.
-    expect(employee).toEqual(["Home", "My project", "My work", "My time", "Knowledge", "Send feedback", "Help", "Settings", "Sign out"]);
+    expect(employee).toEqual(["Home", "My project", "My to-dos", "My time", "Knowledge", "Send feedback", "Help", "Settings", "Sign out"]);
     // A tech lead's project pages are tabs of the same item: no separate one.
     expect(lead).toEqual(employee);
     expect(viewingLead).toEqual(employee);
@@ -117,7 +117,7 @@ describe("every sidebar item is in the guide", () => {
   it("names the employee's project item after the project, with the projects a tech lead may view under it", () => {
     const items = (viewer: MenuViewer) => menuFor(viewer).flat();
     const plain = items({ role: "employee", waiting: 0, manages: false, project: "thoughtlog" });
-    expect(plain.map(({ label }) => label)).toEqual(["Home", "thoughtlog", "My work", "My time", "Knowledge"]);
+    expect(plain.map(({ label }) => label)).toEqual(["Home", "thoughtlog", "My to-dos", "My time", "Knowledge"]);
     expect(plain[1]).toMatchObject({ href: "/my/project" });
     expect(plain[1].sub).toBeUndefined();
     const viewing = items({ role: "employee", waiting: 0, manages: false, project: "thoughtlog", leads: "a-project", views });

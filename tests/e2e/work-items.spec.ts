@@ -8,13 +8,14 @@ import { createAuthUser, createUserWithRole, sql, uniqueEmail } from "../helpers
 const named = (first: string) => `${first} Example ${Math.random().toString(36).slice(2, 7)}`;
 
 async function makeTeam() {
-  const project = await addProjectRow(named("Work"));
+  const projectName = named("Work");
+  const project = await addProjectRow(projectName);
   const join = async (name: string) => {
     const email = uniqueEmail("work");
     await addEmployeeRow(project, name, { email, start: "2026-01-01" });
     return createAuthUser(email);
   };
-  const names = { asker: named("Priya"), doer: named("Omar") };
+  const names = { asker: named("Priya"), doer: named("Omar"), project: projectName };
   const asker = await join(names.asker);
   const doer = await join(names.doer);
   const manager = await createUserWithRole("admin");
@@ -28,7 +29,8 @@ test("ask, finish, and see it on Home and the project's Work tab", async ({ page
 
   await signInAs(context, asker);
   await page.goto("/");
-  await openFromMenu(page, "My work");
+  await openFromMenu(page, names.project);
+  await page.getByRole("navigation", { name: "Project pages" }).getByRole("link", { name: "Work" }).click();
   await page.getByRole("button", { name: "New work item" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("What are you asking for?").fill(title);
@@ -73,7 +75,7 @@ test("a blocker resolves when the person on it finishes", async ({ page, context
   const what = named("Projector");
 
   await signInAs(context, asker);
-  await page.goto("/work");
+  await page.goto("/my/project/work");
   await page.getByRole("button", { name: "Raise a blocker" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("What is blocked?").fill(what);

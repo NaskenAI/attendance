@@ -35,7 +35,7 @@ test("an employee sees their own attendance and no manager page", async ({ page,
   expect(await sql("select full_name from public.employees where id = $1", [employeeId])).toEqual([{ full_name: "Viewer Renamed" }]);
 
   const menu = await openMenu(page);
-  await expect(menu.getByRole("link")).toHaveText(["Home", projectName, "My work", "My time", "Knowledge"]);
+  await expect(menu.getByRole("link")).toHaveText(["Home", projectName, "My to-dos", "My time", "Knowledge"]);
   await menu.getByRole("link", { name: projectName }).click();
   await expect(page.getByRole("heading", { level: 1, name: projectName })).toBeVisible();
   await page.getByRole("navigation", { name: "Project pages" }).getByRole("link", { name: "Weekly reports" }).click();

@@ -113,7 +113,7 @@ test("a tech lead keeps their own pages, manages their project, and never acts o
   await page.goto("/");
   const menu = await openMenu(page);
   // No separate item to run the project: their project's item holds the extra tabs.
-  await expect(menu.getByRole("link")).toHaveText(["Home", ledName, "My work", "My time", "Knowledge"]);
+  await expect(menu.getByRole("link")).toHaveText(["Home", ledName, "My to-dos", "My time", "Knowledge"]);
   await expect(menu.getByRole("link", { name: ledName })).toHaveAttribute("href", "/my/project");
   await menu.getByRole("link", { name: ledName }).click();
   const tabs = page.getByRole("navigation", { name: "Project pages" }).getByRole("link");

@@ -9,7 +9,7 @@ A tech lead is an employee who also helps run their own project. The Owner choos
 | **My project** | Shown with your project's name, as for every employee. As a tech lead, its tabs also include your level's: **Meetings**, **People** and **Project reports**, and with **Edit** also **Email** and **Settings**. |
 | **View only** | Under your project's item, smaller: each other project the Owner lets you view. |
 
-**My work** is for what involves you, as for every employee; your project's **Work** tab is the team's board, and as a tech lead you see every item in the project there, not only your own.
+Your project's **Work** tab is your one place for work, as for every employee. As a tech lead it also has **Team's open items** after **I asked**: every other open item in the project, overdue first. Your own to-dos are under **My to-dos**.
 
 There is no separate item for running the project: it is the same page as in [For employees](/knowledge/guide/employees), with more tabs.
 

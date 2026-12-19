@@ -30,15 +30,15 @@ test("what needs someone: the panel once per sign-in, bold until opened, and the
   await expect(panel).toBeHidden();
 
   // Later pages in the same sign-in: only from the bell.
-  await page.goto("/work");
-  await expect(page.getByRole("heading", { name: "My work", level: 1 })).toBeVisible();
+  await page.goto("/my/project/work");
+  await expect(page.getByRole("heading", { name: /^Waiting on me/ })).toBeVisible();
   await expect(panel).toBeHidden();
-  const row = page.getByRole("table", { name: "Assigned to me" }).getByRole("link", { name: new RegExp(title) });
+  const row = page.getByRole("table", { name: "Waiting on me" }).getByRole("link", { name: new RegExp(title) });
   await expect(row).toContainText("Unread:");
   await row.click();
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
-  await page.goto("/work");
-  await expect(page.getByRole("table", { name: "Assigned to me" }).getByRole("link", { name: new RegExp(title) })).not.toContainText("Unread:");
+  await page.goto("/my/project/work");
+  await expect(page.getByRole("table", { name: "Waiting on me" }).getByRole("link", { name: new RegExp(title) })).not.toContainText("Unread:");
   // Still in To do: reading it doesn't do it.
   await page.getByRole("button", { name: /^Needs your attention/ }).click();
   await expect(panel.getByRole("region", { name: "To do" }).getByRole("link", { name: new RegExp(title) })).toBeVisible();

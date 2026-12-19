@@ -178,10 +178,37 @@ export function workTable(items: WorkItem[]): Table {
 }
 
 /**
- * Where an employee's team's blockers are: their project's Work tab. My work is only what involves them,
- * so for an employee every link to a blocker opens there; managers and the Owner keep the blocker's page.
+ * An employee's one place for work is their project's Work tab, in sections. Managers and the Owner keep
+ * My work, which gathers work across their projects.
  */
+export const employeeWork = {
+  waitingOnMe: "/my/project/work#waiting-on-me",
+  iAsked: "/my/project/work#i-asked",
+  teamOpen: "/my/project/work#team-open",
+  history: "/my/project/work#history",
+} as const;
+
+/** Where an employee's team's blockers are: every link to a blocker opens there for them. */
 export const teamBlockers = "/my/project/work#blockers";
+
+/** Where an employee's old My work addresses go: each tab to its section, and to-dos to their own page. */
+export function employeeWorkAddress(query: Record<string, string | string[] | undefined>) {
+  if (query.tab === "to-dos") return query.view === "shared" ? "/to-dos/shared" : "/to-dos";
+  if (query.tab === "i-asked") return employeeWork.iAsked;
+  if (query.tab === "blockers") return teamBlockers;
+  return employeeWork.waitingOnMe;
+}
+
+/** The section of the employee's Work tab an item is in, for its breadcrumb. */
+export function itemSection(item: Pick<WorkItem, "state" | "assignee_id" | "created_by">, me: string) {
+  if (item.state !== "open" && item.state !== "in_progress") return employeeWork.history;
+  if (item.assignee_id === me) return employeeWork.waitingOnMe;
+  if (item.created_by === me) return employeeWork.iAsked;
+  return employeeWork.teamOpen;
+}
+
+/** Overdue first, then as they were. */
+export const overdueFirst = <T extends Pick<WorkItem, "overdue">>(items: T[]) => items.toSorted((a, b) => Number(b.overdue) - Number(a.overdue));
 
 /** Where a link to a blocker goes, for this viewer. */
 export const blockerAddress = (id: string, employee: boolean) => (employee ? teamBlockers : `/work/blockers/${id}`);

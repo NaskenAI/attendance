@@ -1,8 +1,8 @@
-import { redirect } from "next/navigation";
-import { requireMember } from "@/lib/auth";
+import type { Metadata } from "next";
+import { ToDosView } from "./to-dos-view";
 
-/** To-dos are now a tab of My work. */
-export default async function ToDosPage() {
-  await requireMember();
-  redirect("/work?tab=to-dos");
+export const metadata: Metadata = { title: "My to-dos" };
+
+export default function ToDosPage() {
+  return <ToDosView view="mine" />;
 }

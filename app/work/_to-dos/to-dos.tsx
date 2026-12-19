@@ -13,21 +13,23 @@ import { QuickAdd, ToDoRow } from "./to-do-list";
 
 type Props = {
   view: "mine" | "shared";
+  /** The address of "Mine": "/to-dos" for an employee, "/work?tab=to-dos" for a manager. Shared is beside it. */
+  base: string;
   today: string;
   projects: { id: string; name: string }[];
   sharing: { people: { id: string; name: string }[]; hasTeam: boolean; usual: Sharing };
 };
 
 /** The viewer's private to-dos, or the ones others shared with them. */
-export async function ToDos({ view, today, projects, sharing }: Props) {
+export async function ToDos({ view, base, today, projects, sharing }: Props) {
   return (
     <div className="space-y-4">
       <Tabs
         label="To-dos"
         look="switch"
         tabs={[
-          { href: "/work?tab=to-dos", label: "Mine", current: view === "mine" },
-          { href: "/work?tab=to-dos&view=shared", label: "Shared with me", current: view === "shared" },
+          { href: base, label: "Mine", current: view === "mine" },
+          { href: base.includes("?") ? `${base}&view=shared` : `${base}/shared`, label: "Shared with me", current: view === "shared" },
         ]}
       />
       {view === "mine" ? <Mine today={today} projects={projects} sharing={sharing} /> : <Shared today={today} />}
@@ -35,7 +37,7 @@ export async function ToDos({ view, today, projects, sharing }: Props) {
   );
 }
 
-async function Mine({ today, projects, sharing }: Omit<Props, "view">) {
+async function Mine({ today, projects, sharing }: Omit<Props, "view" | "base">) {
   const list = await getMyToDos();
   return (
     <>

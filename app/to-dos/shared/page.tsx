@@ -1,8 +1,8 @@
-import { redirect } from "next/navigation";
-import { requireMember } from "@/lib/auth";
+import type { Metadata } from "next";
+import { ToDosView } from "../to-dos-view";
 
-/** To-dos shared with the viewer are now under My work, My to-dos. */
-export default async function SharedToDosPage() {
-  await requireMember();
-  redirect("/work?tab=to-dos&view=shared");
+export const metadata: Metadata = { title: "To-dos shared with me" };
+
+export default function SharedToDosPage() {
+  return <ToDosView view="shared" />;
 }

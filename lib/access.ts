@@ -49,7 +49,7 @@ export const getOwnRecords = cache(async () => {
 
 /** The first crumb above a project's pages, named as "/" is in this viewer's menu. */
 export async function homeCrumb() {
-  return { href: "/", label: (await getViewer())?.profile?.lead ? "My project" : "Projects" };
+  return (await getViewer())?.profile?.lead ? { href: "/my/project", label: "My project" } : { href: "/projects", label: "Projects" };
 }
 
 /** The pages above anything about one person in a project. */

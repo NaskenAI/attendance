@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { SubmitButton } from "@/components/button";
 import { CheckboxField, FormMessage } from "@/components/field";
-import { saveEmailSettings, type EmailSettingsState } from "./actions";
+import { saveEmailSettings, type EmailSettingsState } from "./email-actions";
 
 type Props = { digests: boolean; submissions: boolean; isAdmin: boolean };
 

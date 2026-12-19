@@ -1,5 +1,5 @@
 import { Status, type StatusTone } from "@/components/status";
-import { formatDay, formatTime, zoneName } from "@/lib/dates";
+import { formatDay, timeForViewer } from "@/lib/dates";
 import type { ProjectOverview, TodayStatus } from "@/lib/project-home";
 
 const statuses: Record<TodayStatus, { label: string; tone: StatusTone }> = {
@@ -20,20 +20,18 @@ export function TodayStatusLine({ today }: { today: NonNullable<ProjectOverview[
   );
 }
 
-/** A project's day in one or two sentences. */
-export function describeToday({ today, next, timezone }: ProjectOverview) {
-  const zone = zoneName(timezone);
-  const following = next
-    ? `The next meeting is on ${formatDay(next.day)} at ${formatTime(next.start_time)} ${zone}.`
-    : "No other meeting is scheduled.";
+/** A project's day in one or two sentences, with times in the viewer's zone and the project's in brackets where it differs. */
+export function describeToday({ today, next, timezone, day }: ProjectOverview, viewerZone = timezone) {
+  const at = (date: string, time: string) => timeForViewer(date, time, timezone, viewerZone);
+  const following = next ? `The next meeting is on ${formatDay(next.day)} at ${at(next.day, next.start_time)}.` : "No other meeting is scheduled.";
   if (!today) return next ? `No meeting today. ${following}` : "No meeting today, and none is scheduled.";
-  const meeting = `Today's ${formatTime(today.start_time)} meeting`;
+  const meeting = `Today's ${at(day, today.start_time)} meeting`;
   const counts = `${today.attended} of ${today.expected} attended`;
   switch (today.status) {
     case "not_started":
-      return `${meeting} (${zone}) has not started. ${today.expected} ${today.expected === 1 ? "person is" : "people are"} expected.`;
+      return `${meeting} has not started. ${today.expected} ${today.expected === 1 ? "person is" : "people are"} expected.`;
     case "in_progress":
-      return `${meeting} (${zone}) is in progress, with ${counts.replace(" attended", " marked as attended")}.`;
+      return `${meeting} is in progress, with ${counts.replace(" attended", " marked as attended")}.`;
     case "done":
       return `${meeting} is done: ${counts}. ${following}`;
     case "cancelled":

@@ -94,3 +94,40 @@ export function nowIn(timeZone: string, now = new Date()) {
   const time = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit" }).format(now);
   return { date: todayIn(timeZone, now), time };
 }
+
+/** The instant at which a wall-clock date and time happen in a time zone. */
+export function zonedInstant(date: string, time: string, timeZone: string) {
+  const guess = new Date(`${date}T${time.slice(0, 5)}:00Z`);
+  const offset = (at: Date) => {
+    const parts = Object.fromEntries(
+      new Intl.DateTimeFormat("en-GB", { timeZone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+        .formatToParts(at)
+        .map(({ type, value }) => [type, value]),
+    );
+    return Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day), Number(parts.hour), Number(parts.minute)) - at.getTime();
+  };
+  // Twice, so a date on which the clocks change still lands right.
+  const first = new Date(guess.getTime() - offset(guess));
+  return new Date(guess.getTime() - offset(first));
+}
+
+/** A zone's short name at an instant, such as "IST", "GMT" or "EST", or "GMT+9" where there is no better one. */
+export function shortZone(timeZone: string, at: Date) {
+  const names = ["en-US", "en-GB", "en-IN"].map(
+    (locale) => new Intl.DateTimeFormat(locale, { timeZone, timeZoneName: "short" }).formatToParts(at).find(({ type }) => type === "timeZoneName")?.value ?? "",
+  );
+  return names.find((name) => !/^(GMT|UTC)[+-]/.test(name)) ?? names[0];
+}
+
+/**
+ * A project's meeting time for the viewer: in their own zone, with the project's own time and zone in brackets
+ * when the two differ, such as "7:30 pm (6:00 am IST)". The day is left out; when it differs, the viewer's day is added.
+ */
+export function timeForViewer(date: string, time: string, projectZone: string, viewerZone: string) {
+  if (projectZone === viewerZone) return formatTime(time);
+  const at = zonedInstant(date, time, projectZone);
+  const local = nowIn(viewerZone, at);
+  if (local.time === time.slice(0, 5)) return formatTime(time);
+  const day = local.date === date ? "" : `${formatWeekday(local.date)} `;
+  return `${day}${formatTime(local.time)} (${formatTime(time)} ${shortZone(projectZone, at)})`;
+}

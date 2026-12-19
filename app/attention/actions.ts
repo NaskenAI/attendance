@@ -44,6 +44,7 @@ export async function dismissTip(tip: string): Promise<Result> {
 
 export type SettingsState = { saved?: string; message?: string };
 
+/** One of the two settings at a time; the form carries the other one's current value so it stays as it is. */
 export async function saveAttentionSettings(_previous: SettingsState, form: FormData): Promise<SettingsState> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("save_attention_settings", {

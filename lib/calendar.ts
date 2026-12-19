@@ -3,8 +3,10 @@ import { addDays, formatDay, formatMonth, formatRange } from "@/lib/dates";
 import { daysIn, mondayOf, type Range } from "@/lib/time";
 import type { Item } from "@/lib/timeline";
 
+/** The views of one person's calendar. "Team day" is beside them: everyone's day in lanes, on the same page. */
 export const calendarViews = { month: "Month", week: "Week", day: "Day" } as const;
 export type CalendarView = keyof typeof calendarViews;
+export const TEAM_DAY = "team";
 export type CalendarChoice = { view: CalendarView; date: string };
 
 /** Reads the page's address. Whatever is not valid falls back to this month. */

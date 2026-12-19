@@ -1,6 +1,5 @@
 "use client";
 
-import { cn } from "cn";
 import { Coffee, NotebookPen, Play, Square } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { createContext, use, useActionState, useEffect, useState, useTransition, type ReactNode } from "react";
@@ -13,6 +12,7 @@ import { LabelForm } from "@/components/label-form";
 import { Status } from "@/components/status";
 import { EntriesForm } from "@/components/time-entries-form";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { notify, notifyProblem } from "@/components/ui/sonner";
 import { formatDay, zoneName } from "@/lib/dates";
 import { formatMinutes, targetKey, targetOptions, timeOf, type Clock, type MyEntry } from "@/lib/time";
@@ -176,8 +176,56 @@ function NoteForm({ note, onDone }: { note: string | null; onDone: () => void })
   );
 }
 
-/** The clock itself: in the sidebar, and above the page on phones. */
-export function ClockControl({ place }: { place: "side" | "top" }) {
+/** The clock in the top bar: a compact button that opens the controls. */
+export function ClockButton() {
+  const value = use(ClockContext);
+  const [open, setOpen] = useState(false);
+  if (!value) return null;
+  const { clock, worked, target } = value;
+  const { running } = clock;
+  const working = running?.kind === "work";
+  const project = targetOptions(clock).find((option) => option.value === target)?.label ?? "Earlier project";
+  const label = running?.forgotten
+    ? "Clock still running"
+    : working
+      ? `Clocked in on ${project}, ${formatMinutes(worked)} today`
+      : running
+        ? `On a break, ${formatMinutes(worked)} today`
+        : "Clock in";
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button variant="outline" className="max-w-56 min-w-0 gap-2 px-3" aria-label={`${label}. Open the clock`}>
+          {running?.forgotten ? (
+            <Status tone="warn">Still running</Status>
+          ) : working ? (
+            <>
+              <span aria-hidden="true" className="size-[7px] shrink-0 rounded-full bg-primary" />
+              <span className="tabular-nums">{formatMinutes(worked)}</span>
+              <span className="truncate text-muted-foreground">{project}</span>
+            </>
+          ) : running ? (
+            <>
+              <Coffee aria-hidden="true" />
+              On a break
+            </>
+          ) : (
+            <>
+              <Play aria-hidden="true" />
+              Clock in
+            </>
+          )}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent aria-label="Clock">
+        <ClockControls onDone={() => setOpen(false)} />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** What the clock button opens: choose a project and clock in, or switch, take a break and clock out. */
+function ClockControls({ onDone }: { onDone: () => void }) {
   const value = use(ClockContext);
   if (!value) return null;
   const { clock, worked, target, setTarget, busy, act, review, ask } = value;
@@ -187,18 +235,13 @@ export function ClockControl({ place }: { place: "side" | "top" }) {
     act(async () => {
       const { error, entries } = await clockOut();
       if (error) return { error };
+      onDone();
       if (entries?.length) review(entries);
       else notify("Clocked out. It was less than a minute, so nothing was saved.");
     });
 
   return (
-    <section
-      aria-label="Clock"
-      className={cn(
-        "space-y-3",
-        place === "side" ? "hidden rounded-lg border bg-card p-3 md:block" : "border-b bg-card px-4 py-3 md:hidden",
-      )}
-    >
+    <section aria-label="Clock" className="space-y-3">
       <p className="flex flex-wrap items-baseline justify-between gap-x-3">
         {running?.forgotten ? (
           <Status tone="warn">Still running</Status>
@@ -210,15 +253,22 @@ export function ClockControl({ place }: { place: "side" | "top" }) {
         <span className="text-muted-foreground">{formatMinutes(worked)} today</span>
       </p>
       {running?.forgotten ? (
-        <Button variant="outline" className="w-full" onClick={ask}>
+        <Button
+          variant="outline"
+          className="w-full"
+          onClick={() => {
+            onDone();
+            ask();
+          }}
+        >
           Say when you stopped
         </Button>
       ) : (
         <>
           <div className="flex items-end gap-2 [&>:first-child]:min-w-0 [&>:first-child]:flex-1">
             <SelectField help="The project or label your time counts toward."
-              id={`working-on-${place}`}
-              label={working ? "Working on" : running ? "Next, work on" : "Work on"}
+              id="working-on"
+              label={working ? "Switch project" : running ? "Next, work on" : "Work on"}
               placeholder="Choose a project or label"
               value={target}
               onValueChange={setTarget}
@@ -234,7 +284,13 @@ export function ClockControl({ place }: { place: "side" | "top" }) {
           </div>
           <div className="flex flex-wrap gap-2 [&>*]:grow">
             {!running && (
-              <Button variant="outline" disabled={busy || !target} onClick={() => act(() => clockIn(target))}>
+              <Button disabled={busy || !target} onClick={() =>
+                  act(async () => {
+                    const result = await clockIn(target);
+                    if (!result.error) onDone();
+                    return result;
+                  })
+                }>
                 <Play aria-hidden="true" />
                 Clock in
               </Button>

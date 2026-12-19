@@ -4,16 +4,16 @@
  */
 export const pageTips = {
   "my-time": {
-    text: "Press Clock in at the bottom of the left panel when you start, and choose what you're working on.",
+    text: "Press Clock in at the top of the page when you start, and choose what you're working on.",
     learnMore: "/knowledge/guide/employees#clock-in-and-out-and-choose-a-project",
   },
   work: {
     text: "Press New work item to ask someone for something; it's due in 2 working days unless you change it.",
     learnMore: "/knowledge/guide/employees#create-a-work-item-and-assign-it",
   },
-  "catch-up": {
-    text: "Press Mark as caught up when you've read this, and next time you'll see only what's new.",
-    learnMore: "/knowledge/guide/employees#catch-up",
+  home: {
+    text: "Read what needs you first each day, and press Mark as caught up once you've read what changed.",
+    learnMore: "/knowledge/guide/getting-started#home",
   },
   reviews: {
     text: "Connect GitHub so your reviews count, then press Request a review to ask teammates.",

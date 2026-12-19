@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { canReadGuide, guidePages, howTo, ownGuide, type GuideViewer } from "@/lib/guide";
 import { markdownHeadings } from "@/lib/markdown";
+import { accountLabels, bottomLabels, menuFor, type MenuViewer } from "@/lib/menu";
 
 const root = path.join(__dirname, "..", "..");
 const guide = Object.fromEntries(guidePages.map(({ slug, file }) => [slug, readFileSync(path.join(root, "docs", "guide", file), "utf8")]));
@@ -35,7 +36,9 @@ describe("the guide's links", () => {
 
   it("point to a real page of the app or a real heading in the guide", () => {
     for (const { slug, target } of links) {
-      const [address, anchor] = target.split("#");
+      // A query, such as ?tab=to-dos, chooses a tab of the page; the page itself must exist.
+      const [path, anchor] = target.split("#");
+      const address = path.split("?")[0];
       if (!address) {
         expect(anchors(slug).has(anchor), `${slug}: #${anchor}`).toBe(true);
       } else if (address.startsWith("/knowledge/guide/")) {
@@ -94,44 +97,28 @@ describe("who reads which guide page", () => {
 });
 
 describe("every sidebar item is in the guide", () => {
-  const source = readFileSync(path.join(root, "components", "sidebar.tsx"), "utf8");
-  const between = (from: string, to: string) => {
-    const start = source.indexOf(from);
-    const end = source.indexOf(to, start + from.length);
-    expect(start, from).toBeGreaterThan(-1);
-    return source.slice(start, end === -1 ? undefined : end);
-  };
-  const labels = (text: string) => [...text.matchAll(/label: "([^"]+)"/g)].map((match) => match[1]).filter((label) => label !== "Tech lead");
-  const menu = between("function menuFor", "\nconst roleNames");
-  const everyone = [
-    ...labels(between("const personal", "];")),
-    // The links at the bottom of the menu, outside the lists.
-    ...[...source.matchAll(/^\s+(Send feedback|How to use this app)\s*$/gm)].map((match) => match[1]),
-  ];
-  const employees = labels(between('if (role === "employee")', "if (!leads)"));
-  const leads = labels(between('label: "Tech lead"', "];\n  }"));
-  const managersAndOwner = menu.slice(menu.indexOf("if (!leads)"));
-  const owner = labels(between('role === "super_admin"\n', ": manages"));
-  const managers = labels(managersAndOwner).filter((label) => !owner.includes(label));
+  const labelsFor = (viewer: MenuViewer) => [...menuFor(viewer).flat().map(({ label }) => label), ...bottomLabels(viewer.role), ...accountLabels];
+  const employee = labelsFor({ role: "employee", waiting: 0, manages: false });
+  const lead = labelsFor({ role: "employee", waiting: 0, manages: false, leads: "a-project" });
+  const manager = labelsFor({ role: "admin", waiting: 0, manages: true });
+  const owner = labelsFor({ role: "super_admin", waiting: 0, manages: true });
   const read = (...slugs: string[]) => slugs.map((slug) => guide[slug]).join("\n");
 
   it("finds the labels", () => {
-    expect(everyone).toContain("My time");
-    expect(everyone).toContain("How to use this app");
-    expect(employees).toContain("My attendance");
-    expect(leads).toContain("Project");
-    expect(managers).toContain("Projects");
-    expect(owner).toContain("Managers");
+    expect(employee).toEqual(["Home", "My work", "Calendar", "My time", "Weekly reports", "Reviews", "Knowledge", "Send feedback", "Help", "Settings", "Sign out"]);
+    expect(lead).toEqual([...employee.slice(0, 7), "Manage project", ...employee.slice(7)]);
+    expect(manager).toEqual(["Home", "My work", "Calendar", "My time", "Projects", "People", "Reports", "Knowledge", "Send feedback", "Help", "Settings", "Sign out"]);
+    expect(owner).toEqual([...manager.slice(0, 8), "Feedback", "Help", "Settings", "Sign out"]);
   });
 
   it("names each one in bold on the guide pages for the people who see it", () => {
     const check = (list: string[], text: string, who: string) => {
       for (const label of list) expect(text.includes(`**${label}**`), `${who} sidebar item "${label}" isn't in their guide`).toBe(true);
     };
-    check([...everyone, ...employees], read("getting-started", "employees"), "Employee");
-    check(leads, read("tech-leads"), "Tech lead");
-    check([...everyone, ...managers], read("getting-started", "employees", "tech-leads", "managers"), "Manager");
-    check(owner, read("owner"), "Owner");
+    check(employee, read("getting-started", "employees"), "Employee");
+    check(lead, read("getting-started", "employees", "tech-leads"), "Tech lead");
+    check(manager, read("getting-started", "managers"), "Manager");
+    check(owner, read("getting-started", "managers", "owner"), "Owner");
   });
 });
 

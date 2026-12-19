@@ -76,7 +76,7 @@ function asHtml(block: Block) {
   return `<p style="margin:12px 0 0"><a href="${escapeHtml(block.url)}" style="color:${emailColours.accent}">${escapeHtml(block.link)}</a></p>`;
 }
 
-const settingsLink = (appUrl: string): Block => ({ link: "Change your email settings", url: `${appUrl}/email-settings` });
+const settingsLink = (appUrl: string): Block => ({ link: "Change your email settings", url: `${appUrl}/settings#notifications` });
 
 function compose(subject: string, blocks: Block[], footer: Block): EmailContent {
   const { page, surface, text, line } = emailColours;

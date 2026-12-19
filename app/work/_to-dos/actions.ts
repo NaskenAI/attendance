@@ -18,8 +18,8 @@ const fields = z.object({
 const failed = "Not saved. Check your connection and try again.";
 
 function finish(error: { code: string } | null, done: string, values?: ToDoState["values"]): ToDoState {
-  revalidatePath("/to-dos", "layout");
-  revalidatePath("/timeline");
+  revalidatePath("/work");
+  revalidatePath("/calendar");
   if (!error) return { saved: done };
   return error.code === "42501" ? { values, errors: { project_id: ["You are not on this project any more"] } } : { values, message: failed };
 }

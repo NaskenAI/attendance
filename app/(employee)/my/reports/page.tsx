@@ -12,7 +12,7 @@ import { getMyAccount } from "@/lib/my-account";
 import { getMyWeeks } from "@/lib/weekly-report-data";
 import { isWritable } from "@/lib/weekly-reports";
 
-export const metadata: Metadata = { title: "My reports" };
+export const metadata: Metadata = { title: "Weekly reports" };
 
 export default async function MyReportsPage() {
   await requireEmployee();
@@ -27,7 +27,7 @@ export default async function MyReportsPage() {
   return (
     <div className="max-w-3xl space-y-6">
       <PageHeader
-        title="My reports"
+        title="Weekly reports"
         description="A week runs from Monday to Sunday. Only you can read a draft."
         actions={
           <>
@@ -56,7 +56,7 @@ export default async function MyReportsPage() {
         <EmptyState icon={FileText} text="Your project does not use weekly reports" />
       ) : (
         <DataTable
-          caption="My reports"
+          caption="Weekly reports"
           sorted={0}
           columns={[
             { label: "Week", sort: "desc" },

@@ -1,3 +1,4 @@
+import { getMyToday } from "@/lib/time-data";
 import type { Metadata } from "next";
 import { CalendarCheck } from "lucide-react";
 import Link from "next/link";
@@ -28,7 +29,7 @@ export default async function ProjectOverviewPage({ params }: PageProps<"/projec
       {!project.archived && (
         <section className="space-y-3">
           <h2 className="text-base font-medium">Today</h2>
-          <p className="max-w-[75ch]">{describeToday(overview)}</p>
+          <p className="max-w-[75ch]">{describeToday(overview, (await getMyToday()).timezone)}</p>
         </section>
       )}
       {!project.archived && <NeedsAttention items={needsAttention(register, grid, weeks)} />}

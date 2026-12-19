@@ -42,5 +42,5 @@ export const howTo = {
   people: "/knowledge/guide/managers#add-people",
   projectSettings: "/knowledge/guide/managers#project-settings",
   work: "/knowledge/guide/employees#create-a-work-item-and-assign-it",
-  catchUp: "/knowledge/guide/employees#catch-up",
+  home: "/knowledge/guide/getting-started#home",
 } as const;

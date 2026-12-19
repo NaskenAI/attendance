@@ -43,7 +43,7 @@ test("a manager publishes required reading; an employee confirms it and suggests
   const address = page.url();
 
   await signInAs(context, priya);
-  await page.goto("/");
+  await page.goto("/my/project");
   await expect(page.getByRole("link", { name: "Knowledge for this project" })).toBeVisible();
   await openFromMenu(page, "Knowledge");
   const required = page.getByRole("region", { name: /Required reading/ });
@@ -91,7 +91,7 @@ test("the guide shows each person the pages for their role and below", async ({ 
   await signInAs(context, await createAuthUser(email));
   await page.goto("/");
   await openMenu(page);
-  await page.getByRole("link", { name: "How to use this app" }).click();
+  await page.getByRole("link", { name: "Help", exact: true }).click();
   await expect(page.getByRole("heading", { name: "For employees", level: 1 })).toBeVisible();
   await expect(page.getByText(/^Last updated /)).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Other guide pages" }).getByRole("link")).toHaveText(["Getting started"]);

@@ -17,7 +17,7 @@ describe("where connecting GitHub returns to", () => {
   it("adds the result, and keeps My attendance at its GitHub section", () => {
     expect(githubResultAddress("/my/reviews", "connected")).toBe("/my/reviews?github=connected");
     expect(githubResultAddress("/my/attendance", "taken")).toBe("/my/attendance?github=taken#github");
-    expect(githubResultAddress("/my/project", "cancelled")).toBe("/?github=cancelled");
+    expect(githubResultAddress("/my/project", "cancelled")).toBe("/my/project?github=cancelled");
   });
 
   it("shows a message only for a known result", () => {

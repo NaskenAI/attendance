@@ -49,6 +49,8 @@ export function unreadFor(href: string, counts: Attention["counts"], role: strin
   if (href === "/work") return counts.work;
   if (href === "/knowledge") return counts.knowledge;
   if (href === "/feedback/inbox") return counts.inbox;
-  if (href === "/") return role === "employee" ? counts.reports : counts.email;
+  // Team reports live under Weekly reports; team email under the project, so under Projects or Manage project.
+  if (href === "/my/reports") return counts.reports;
+  if (href === "/projects" || (role === "employee" && href.startsWith("/projects/"))) return counts.email;
   return 0;
 }

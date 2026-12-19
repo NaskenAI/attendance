@@ -3,7 +3,7 @@
 import { cn } from "cn";
 import Link from "next/link";
 import { useState } from "react";
-import { DayView, ItemButton, ItemDetails, WeekView } from "@/app/timeline/board";
+import { DayView, ItemButton, ItemDetails, WeekView } from "@/app/calendar/_team/board";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { FormDialog } from "@/components/form-dialog";
 import { Button } from "@/components/ui/button";

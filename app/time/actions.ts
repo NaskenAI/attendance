@@ -142,22 +142,30 @@ function readHours(text: string, most: number) {
   return Number.isFinite(hours) && minutes >= 1 && hours <= most ? minutes : undefined;
 }
 
-export async function saveTimeSettings(_previous: TimeSettingsState, formData: FormData): Promise<TimeSettingsState> {
+/** Settings, Profile and time zone. Every time in the app is shown in this zone. */
+export async function saveTimeZoneSetting(_previous: TimeSettingsState, formData: FormData): Promise<TimeSettingsState> {
   await requireMember();
-  const values = readFields(formData, ["timezone", "daily", "weekly"]);
+  const values = readFields(formData, ["timezone"]);
+  if (!isTimeZone(values.timezone)) return { values, errors: { timezone: ["Choose a time zone"] } };
+  const { error } = await (await createClient()).from("time_settings").upsert({ timezone: values.timezone });
+  revalidatePath("/", "layout");
+  return error ? { values, message: again } : { values, saved: "Time zone saved" };
+}
+
+/** Settings, Time tracking: daily and weekly targets. Either may be left empty. */
+export async function saveTargets(_previous: TimeSettingsState, formData: FormData): Promise<TimeSettingsState> {
+  await requireMember();
+  const values = readFields(formData, ["daily", "weekly"]);
   const daily = readHours(values.daily, 24);
   const weekly = readHours(values.weekly, 168);
   const errors = {
-    ...(!isTimeZone(values.timezone) && { timezone: ["Choose a timezone"] }),
     ...(daily === undefined && { daily: ["Enter hours between 0 and 24, such as 7.5"] }),
     ...(weekly === undefined && { weekly: ["Enter hours between 0 and 168, such as 40"] }),
   };
   if (Object.keys(errors).length > 0) return { values, errors };
-  const { error } = await (await createClient())
-    .from("time_settings")
-    .upsert({ timezone: values.timezone, daily_minutes: daily, weekly_minutes: weekly });
+  const { error } = await (await createClient()).from("time_settings").upsert({ daily_minutes: daily, weekly_minutes: weekly });
   revalidatePath("/", "layout");
-  return error ? { values, message: again } : { values, saved: "Time settings saved" };
+  return error ? { values, message: again } : { values, saved: "Targets saved" };
 }
 
 export async function setTimeZone(timezone: string): Promise<Result> {

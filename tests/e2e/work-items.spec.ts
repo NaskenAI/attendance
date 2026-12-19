@@ -22,7 +22,7 @@ async function makeTeam() {
   return { project, asker, doer, manager, names };
 }
 
-test("ask, finish, and see it in Catch-up and the project's Work tab", async ({ page, context }) => {
+test("ask, finish, and see it on Home and the project's Work tab", async ({ page, context }) => {
   const { project, asker, doer, manager, names } = await makeTeam();
   const title = named("Send the venue list");
 
@@ -41,11 +41,13 @@ test("ask, finish, and see it in Catch-up and the project's Work tab", async ({ 
   await expectNoSidewaysScroll(page);
 
   await signInAs(context, doer);
+  // Catch-up's old address opens Home: the item is under Needs you, and its news under Since you last looked.
   await page.goto("/catch-up");
-  await expect(page.getByRole("table", { name: "Waiting on you" })).toContainText(title);
-  await expect(page.getByRole("link", { name: `${names.asker} asked ${names.doer}: ${title}` })).toBeVisible();
+  await expect(page).toHaveURL("/#since");
+  await expect(page.getByRole("region", { name: "Needs you" })).toContainText(title);
+  await expect(page.getByRole("region", { name: "Since you last looked" }).getByRole("link", { name: `${names.asker} asked ${names.doer}: ${title}` })).toBeVisible();
   await expectNoSidewaysScroll(page);
-  await page.getByRole("link", { name: `${names.asker} asked ${names.doer}: ${title}` }).click();
+  await page.getByRole("region", { name: "Since you last looked" }).getByRole("link", { name: `${names.asker} asked ${names.doer}: ${title}` }).click();
   await page.getByRole("button", { name: "Mark done" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Mark done" }).click();
   await expect(page.getByText("Marked done")).toBeVisible();

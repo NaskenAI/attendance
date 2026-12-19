@@ -47,7 +47,10 @@ test("an employee reports a bug, and sees the owner's reply and fix", async ({ p
 
   await signInAs(context, owner);
   await page.goto("/");
-  await expect((await openMenu(page)).getByRole("link", { name: /^Feedback ?\d+ new$/ })).toBeVisible();
+  // Below the main list, with the count of new requests.
+  await openMenu(page);
+  await expect(page.getByRole("dialog").getByRole("link", { name: /^Feedback ?\d+ new$/ })).toBeVisible();
+  await page.getByRole("button", { name: "Close" }).click();
   await page.goto(`/feedback/inbox?q=${run}`);
   await page.getByRole("link", { name: title }).click();
   await page.getByRole("button", { name: "Copy for Claude Code" }).click();

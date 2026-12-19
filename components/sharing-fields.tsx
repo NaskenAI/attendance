@@ -18,10 +18,12 @@ export type SharingProps = {
   followsBusy?: boolean;
   initial: { sharing: Sharing | ""; people: string[]; asBusy?: boolean };
   error?: string;
+  /** Put before each id, where more than one of these is on a page. */
+  idPrefix?: string;
 };
 
 /** Who can see something: one choice, and a list to tick when it is "Chosen people". */
-export function SharingFields({ people, hasTeam, follows, canBeBusy, followsBusy, initial, error }: SharingProps) {
+export function SharingFields({ people, hasTeam, follows, canBeBusy, followsBusy, initial, error, idPrefix = "" }: SharingProps) {
   const [sharing, setSharing] = useState<string>(initial.sharing);
   const [chosen, setChosen] = useState(() => new Set(initial.people));
   const [search, setSearch] = useState("");
@@ -36,7 +38,7 @@ export function SharingFields({ people, hasTeam, follows, canBeBusy, followsBusy
   return (
     <div className="space-y-3">
       <SelectField help="Who can see it besides you. Nobody else can change it."
-        id="sharing"
+        id={`${idPrefix}sharing`}
         name="sharing"
         label="Who can see it"
         value={sharing}
@@ -52,27 +54,27 @@ export function SharingFields({ people, hasTeam, follows, canBeBusy, followsBusy
         <div>
           {busy && <input type="hidden" name="as_busy" value="on" />}
           <label className="flex min-h-9 w-fit cursor-pointer items-center gap-2 pointer-coarse:min-h-11">
-            <Checkbox checked={busy} onClick={() => setBusy(!busy)} aria-describedby="as-busy-help as-busy-hint" />
+            <Checkbox checked={busy} onClick={() => setBusy(!busy)} aria-describedby={`${idPrefix}as-busy-help ${idPrefix}as-busy-hint`} />
             Only show that I&apos;m busy
           </label>
-          <HelpTip id="as-busy-help" label="Only show that I'm busy" text="Keeps the details private while still showing when you're not free." />
-          <p id="as-busy-hint" className="pl-8 text-xs text-muted-foreground">
+          <HelpTip id={`${idPrefix}as-busy-help`} label="Only show that I'm busy" text="Keeps the details private while still showing when you're not free." />
+          <p id={`${idPrefix}as-busy-hint`} className="pl-8 text-xs text-muted-foreground">
             They see a busy block, without its title, project, place or notes.
           </p>
         </div>
       )}
       {sharing === "people" && (
         <fieldset className="space-y-2">
-          <FieldLegend id="chosen-people" className="mb-1" label="People" help="Tick the people who can see it. Nobody else can." />
+          <FieldLegend id={`${idPrefix}chosen-people`} className="mb-1" label="People" help="Tick the people who can see it. Nobody else can." />
           {[...chosen].map((id) => (
             <input key={id} type="hidden" name="people" value={id} />
           ))}
-          {people.length > 8 && <Input aria-label="Find a person" aria-describedby="chosen-people-help" placeholder="Priya" value={search} onChange={({ target }) => setSearch(target.value)} />}
+          {people.length > 8 && <Input aria-label="Find a person" aria-describedby={`${idPrefix}chosen-people-help`} placeholder="Priya" value={search} onChange={({ target }) => setSearch(target.value)} />}
           <ul className="max-h-60 divide-y divide-row-line overflow-y-auto rounded-lg border bg-card">
             {shown.map(({ id, name }) => (
               <li key={id}>
                 <label className="flex min-h-9 cursor-pointer items-center gap-3 px-3 py-1 hover:bg-muted pointer-coarse:min-h-11">
-                  <Checkbox aria-describedby="chosen-people-help" checked={chosen.has(id)} onClick={() => toggle(id)} />
+                  <Checkbox aria-describedby={`${idPrefix}chosen-people-help`} checked={chosen.has(id)} onClick={() => toggle(id)} />
                   <span className="min-w-0 break-words">{name}</span>
                 </label>
               </li>

@@ -25,7 +25,7 @@ export default async function MyReportPage({ params }: PageProps<"/my/reports/[w
     <div className="max-w-2xl space-y-6">
       <PageHeader
         title={formatWeek(week.week_start)}
-        crumbs={[{ href: "/my/reports", label: "My reports" }]}
+        crumbs={[{ href: "/my/reports", label: "Weekly reports" }]}
         description={
           isWritable(week.status) && week.status !== "optional" && week.status !== "reopened"
             ? `What you did this week. Due by the end of ${formatDay(week.due_on)}.`

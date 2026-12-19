@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { addDays, formatDate, formatDateTime, formatMonth, formatWeek, meetingName, nowIn, todayIn, zoneName } from "@/lib/dates";
+import { addDays, formatDate, formatDateTime, formatMonth, formatWeek, meetingName, nowIn, shortZone, timeForViewer, todayIn, zonedInstant, zoneName } from "@/lib/dates";
 import { describeSchedule, scheduleSentence } from "@/lib/schedule";
 
 it("formats dates the Indian way in the given timezone", () => {
@@ -52,4 +52,24 @@ it("describes schedules", () => {
   expect(scheduleSentence([1, 2, 3, 4, 5, 6, 7], "16:00", "UTC")).toBe("Meets every day at 4:00 pm UTC.");
   expect(scheduleSentence([], null, "UTC")).toBe("No regular meetings.");
   expect(describeSchedule([], "16:00", "UTC")).toBe("No regular meetings");
+});
+
+it("finds the instant of a wall-clock time in a zone, also on the day the clocks change", () => {
+  expect(zonedInstant("2026-12-18", "18:00", "Asia/Kolkata").toISOString()).toBe("2026-12-18T12:30:00.000Z");
+  expect(zonedInstant("2026-07-01", "09:00", "Europe/London").toISOString()).toBe("2026-07-01T08:00:00.000Z");
+  expect(zonedInstant("2026-03-08", "12:00", "America/New_York").toISOString()).toBe("2026-03-08T16:00:00.000Z");
+});
+
+it("names zones briefly", () => {
+  expect(shortZone("Asia/Kolkata", new Date("2026-12-18T00:00:00Z"))).toBe("IST");
+  expect(shortZone("Europe/London", new Date("2026-07-01T00:00:00Z"))).toBe("BST");
+  expect(shortZone("America/New_York", new Date("2026-12-18T00:00:00Z"))).toBe("EST");
+});
+
+it("shows a meeting time in the viewer's zone, with the project's in brackets only when it differs", () => {
+  expect(timeForViewer("2026-12-18", "18:00:00", "Asia/Kolkata", "Asia/Kolkata")).toBe("6:00 pm");
+  expect(timeForViewer("2026-12-18", "18:00", "Asia/Kolkata", "Europe/London")).toBe("12:30 pm (6:00 pm IST)");
+  expect(timeForViewer("2026-12-18", "06:00", "Asia/Kolkata", "America/New_York")).toBe("Thu 17 Dec 7:30 pm (6:00 am IST)");
+  // Different names, the same clock.
+  expect(timeForViewer("2026-12-18", "10:00", "Europe/London", "UTC")).toBe("10:00 am");
 });

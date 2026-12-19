@@ -91,7 +91,9 @@ test("a manager approves people into their own project only", async ({ page, con
 
   await signInAs(context, manager);
   await page.goto("/");
-  await openFromMenu(page, "Requests");
+  // Requests are a tab of People while someone waits.
+  await openFromMenu(page, "People");
+  await page.getByRole("link", { name: /^Requests \(\d+\)$/ }).click();
   const row = page.getByRole("row").filter({ hasText: forMe.email });
   await expect(row).toBeVisible();
   await expect(page.getByText(forThem.email)).toHaveCount(0);

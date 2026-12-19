@@ -36,7 +36,8 @@ test("adds, edits, finishes and deletes to-dos on a phone", async ({ page, conte
   const { name, people } = await makeTeam();
   await signInAs(context, people.self);
   await page.goto("/");
-  await openFromMenu(page, "To-dos");
+  await openFromMenu(page, "My work");
+  await page.getByRole("link", { name: "My to-dos" }).click();
   await expect(page.getByText("Nothing to do yet.")).toBeVisible();
   const add = async (title: string, due?: string) => {
     await page.getByLabel("New to-do").fill(title);
@@ -81,11 +82,14 @@ test("each sharing choice shows a to-do to the right people, on their pages too"
     const seen: string[] = [];
     for (const who of others) {
       await signInAs(context, people[who]);
+      // The old addresses, which now open My work and the calendar's Team day.
       await page.goto("/to-dos/shared");
-      await expect(page.getByRole("heading", { name: "To-dos" })).toBeVisible();
+      await expect(page).toHaveURL(/\/work\?tab=to-dos&view=shared$/);
+      await expect(page.getByRole("heading", { name: "My work" })).toBeVisible();
       const listed = (await page.getByRole("row", { name: title }).count()) > 0;
       await page.goto(`/timeline?date=${today}`);
-      await expect(page.getByRole("heading", { name: "Timeline" })).toBeVisible();
+      await expect(page).toHaveURL(new RegExp(`/calendar\\?view=team&date=${today}$`));
+      await expect(page.getByRole("heading", { name: "Calendar" })).toBeVisible();
       expect((await page.getByRole("button", { name: title }).count()) > 0).toBe(listed);
       if (listed) seen.push(who);
     }
@@ -133,7 +137,8 @@ test("the timeline shows lanes, opens items and filters them", async ({ page, co
   await sql("insert into public.to_dos (profile_id, title, due_on) values ($1, 'Print the maps', $2)", [people.self, day]);
   await signInAs(context, people.self);
   await page.goto("/");
-  await openFromMenu(page, "Timeline");
+  await openFromMenu(page, "Calendar");
+  await page.getByRole("link", { name: "Team day" }).click();
   await expect(page.getByText(/Times are in Kolkata time/)).toBeVisible();
   await page.getByRole("link", { name: "The day before" }).click();
   const lanes = page.getByRole("region", { name: "Day" });
@@ -154,12 +159,9 @@ test("the timeline shows lanes, opens items and filters them", async ({ page, co
   await choose(page, "Kind", "To-dos");
   await expect(lanes.getByRole("button", { name: /Print the maps/ })).toBeVisible();
   await expect(lanes.getByRole("button", { name: /meeting/ })).toHaveCount(0);
-  await page.getByRole("link", { name: "Week", exact: true }).click();
-  const week = page.getByRole("region", { name: "Week" });
-  await expect(week.getByRole("button", { name: /Print the maps/ })).toBeVisible();
   await choose(page, "Kind", "Everything");
-  await expect(week.getByRole("button", { name: `${name} meeting` })).toHaveCount(7);
+  await expect(lanes.getByRole("button", { name: `${name} meeting` })).toBeVisible();
   await expectNoSidewaysScroll(page);
   await choose(page, "Person", "Nikhil Example");
-  await expect(week.getByRole("heading")).toHaveText([/Nikhil Example/]);
+  await expect(lanes.getByRole("heading")).toHaveText([/Nikhil Example/]);
 });

@@ -6,18 +6,16 @@ A tech lead is an employee who also helps run their own project. The Owner choos
 
 | Item | What it's for |
 | --- | --- |
-| **Project** | Your project's pages: meetings, people, reports, reviews, files and work. |
-| **Reports** | Attendance and weekly reports for your project. |
-| **People** | The people on your project. |
+| **Manage project** | Your project's pages: overview, meetings, people, reports, reviews, files and work. |
 
-These items sit under **Tech lead** in the left panel, below your own items from [For employees](/knowledge/guide/employees).
+It sits in the left panel after your own items from [For employees](/knowledge/guide/employees).
 
 ## What you can see
 
-1. Open **Project** in the left panel.
+1. Open **Manage project** in the left panel.
 2. With **View** access you can see the **Overview**, **Meetings**, **People**, **Reports**, **Weekly reports**, **Reviews**, **Files** and **Work** tabs.
-3. Open [Reports](/reports) for your project's attendance and weekly reports, and download them.
-4. Open [People](/employees) to see who is on your project.
+3. The **Reports** tab has your project's attendance and weekly reports, to read and download.
+4. The **People** tab shows who is on your project.
 
 ## What you can change
 

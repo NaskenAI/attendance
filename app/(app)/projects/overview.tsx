@@ -16,11 +16,10 @@ import { describeSchedule } from "@/lib/schedule";
 import { StartScheduled } from "../meetings/scheduled-actions";
 import { TodayStatusLine } from "../meetings/today";
 
-/** The admin start page. Everything on it comes from one call. */
+/** The projects list at /projects. Everything on it comes from one call. People waiting for approval are under Needs you and People. */
 export async function ProjectsOverview({ archived = false }: { archived?: boolean }) {
   const { role } = await requireProjectViewer();
-  const { projects, employee_requests, admin_requests } = await getProjectsOverview(archived);
-  const waiting = employee_requests + admin_requests;
+  const { projects } = await getProjectsOverview(archived);
 
   return (
     <>
@@ -42,14 +41,6 @@ export async function ProjectsOverview({ archived = false }: { archived?: boolea
             )
           }
         />
-      )}
-      {waiting > 0 && !archived && (
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border bg-card px-4 py-2">
-          <Status tone="warn">
-            {waiting} {waiting === 1 ? "person is" : "people are"} waiting for approval
-          </Status>
-          <ButtonLink href={role === "super_admin" && employee_requests === 0 ? "/managers" : "/managers/requests"}>Review</ButtonLink>
-        </div>
       )}
       {projects.length > 0 ? (
         <DataTable
@@ -109,7 +100,8 @@ function projectRow(project: ProjectOverview, archived: boolean): Row {
   };
 }
 
-function Today({ project }: { project: ProjectOverview }) {
+/** Today's meeting for one project, with Open, Start or Record. Also on Home. */
+export function Today({ project }: { project: ProjectOverview }) {
   const { id, name, can_manage, day, today, unrecorded } = project;
   if (today) {
     return (

@@ -27,7 +27,7 @@ it("lists who submitted on time, late and not at all, then each report", () => {
   expect(text).toContain("What's next:\n  Nothing written");
   expect(text).toContain("GitHub summary, written by AI:\n  - Added <i>export</i>");
   expect(text).toContain(`Open Asha's report: ${appUrl}/reports/weekly/id-Asha`);
-  expect(text).toContain(`Change your email settings: ${appUrl}/email-settings`);
+  expect(text).toContain(`Change your email settings: ${appUrl}/settings#notifications`);
 });
 
 it("leaves the GitHub summary and reopened reports out for employees", () => {

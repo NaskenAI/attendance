@@ -53,7 +53,6 @@ test("create, edit, archive and restore a project", async ({ page, context }) =>
   expect(saved).toEqual({ timezone: "Europe/London", low_attendance_threshold: 80, start_date: "2026-11-02" });
 
   await page.goto("/projects");
-  await expect(page).toHaveURL("/");
   await expectNoSidewaysScroll(page);
   await page.getByRole("link", { name }).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
@@ -79,7 +78,7 @@ test("create, edit, archive and restore a project", async ({ page, context }) =>
   await expect(page.getByText("This project is archived.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Add employee" })).toHaveCount(0);
 
-  await page.goto("/");
+  await page.goto("/projects");
   await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
   await expect(page.getByRole("link", { name })).toHaveCount(0);
   await page.getByRole("link", { name: "Archived projects" }).click();
@@ -177,8 +176,9 @@ test("add, edit, archive, restore and permanently delete an employee", async ({ 
 
   // The super admin sees the history, filters it, then deletes the employee.
   await signInAs(context, superAdminId);
-  await page.goto("/managers");
-  await page.getByRole("link", { name: "Audit log" }).click();
+  // The audit log is under Settings, Organisation.
+  await page.goto("/settings#organisation");
+  await page.getByRole("link", { name: "Open the audit log" }).click();
   const [{ email: adminEmail }] = await sql("select email from public.profiles where id = $1", [adminId]);
   await choose(page, "Who", adminEmail);
   await choose(page, "Action", "Edited employee");

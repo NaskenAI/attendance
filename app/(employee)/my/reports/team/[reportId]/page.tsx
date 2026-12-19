@@ -25,7 +25,7 @@ export default async function TeamReportPage({ params }: PageProps<"/my/reports/
       <PageHeader
         title={author}
         crumbs={[
-          { href: "/my/reports", label: "My reports" },
+          { href: "/my/reports", label: "Weekly reports" },
           { href: "/my/reports/team", label: "Team reports" },
         ]}
         description={`Report for ${formatWeek(report.week_start)}.`}

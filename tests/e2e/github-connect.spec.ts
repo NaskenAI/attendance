@@ -19,12 +19,12 @@ test("an employee connects GitHub from their project home and comes back there",
   await sql("delete from public.github_accounts where github_user_id = 4242");
   const { join } = await makeProject();
   await signInAs(context, await join("Hana Example"));
-  await page.goto("/");
+  await page.goto("/my/project");
   const box = page.getByText(/^Connect your GitHub account so your commits, pull requests and reviews count under your name\./);
   await expect(box).toContainText("Until then, your work doesn't show in reviews or weekly reports.");
   await expectNoSidewaysScroll(page);
   await page.getByRole("button", { name: "Connect GitHub" }).click();
-  await expect(page).toHaveURL(/\/\?github=connected$/);
+  await expect(page).toHaveURL(/\/my\/project\?github=connected$/);
   await expect(page.getByRole("status").filter({ hasText: "GitHub connected." })).toBeVisible();
   await expect(box).toHaveCount(0);
 });

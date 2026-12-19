@@ -28,7 +28,7 @@ export function Filters({ choice, projects, people }: { choice: TimelineChoice; 
             help={help}
             value={choice[key] ?? ""}
             options={[{ value: "", label: all }, ...options]}
-            onValueChange={(value) => router.push(withParams("/timeline", { ...choice, [key]: value || undefined }))}
+            onValueChange={(value) => router.push(withParams("/calendar", { ...choice, view: "team", [key]: value || undefined }))}
           />
         </div>
       ))}

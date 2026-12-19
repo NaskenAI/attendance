@@ -9,8 +9,10 @@ export function Toaster() {
   return (
     <Sonner
       theme="light"
-      // At the bottom of a phone it would cover the button that was just used.
+      // At the bottom of a phone it would cover the button that was just used; below the top bar, it leaves the clock and bell free.
       position="top-center"
+      offset={{ top: 64 }}
+      mobileOffset={{ top: 56 }}
       icons={{
         success: <CircleCheckIcon className="size-4 text-primary" />,
         error: <CircleAlertIcon className="size-4 text-destructive" />,

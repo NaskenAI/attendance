@@ -24,7 +24,7 @@ test("write, submit, reopen and submit a weekly report again", async ({ page, co
   await signInAs(context, userId);
   await page.goto("/my/reports");
   await expect(page.getByRole("link", { name: "Write this week's report" })).toBeVisible();
-  const weeks = page.getByRole("table", { name: "My reports" }).getByRole("row").filter({ has: page.getByRole("rowheader") });
+  const weeks = page.getByRole("table", { name: "Weekly reports" }).getByRole("row").filter({ has: page.getByRole("rowheader") });
   await expect(weeks).toHaveCount(3);
   await expect(weeks.nth(2)).toContainText("Missing");
   await expectNoSidewaysScroll(page);
@@ -56,7 +56,7 @@ test("write, submit, reopen and submit a weekly report again", async ({ page, co
     await route.continue();
   });
   await page.getByLabel("Blockers").fill("Waiting for access");
-  await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "My reports" }).click();
+  await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Weekly reports" }).click();
   await expect(weeks.nth(1)).toContainText("Draft");
   await page.goBack();
   await expect(page.getByLabel("Blockers")).toHaveValue("Waiting for access");

@@ -13,7 +13,7 @@ export default async function MyFilesPage() {
     <>
       <PageHeader
         title="Files"
-        crumbs={[{ href: "/", label: account.project_name }]}
+        crumbs={[{ href: "/my/project", label: account.project_name }]}
         description="Links to documents for this project."
       />
       <ProjectFiles projectId={account.project_id} timeZone={account.timezone} canAdd />

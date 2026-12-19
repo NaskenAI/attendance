@@ -33,14 +33,27 @@ export function ownGuide(viewer: GuideViewer): GuideSlug {
   return ({ everyone: "getting-started", employee: "employees", lead: "tech-leads", manager: "managers", owner: "owner" } as const)[guideLevel(viewer)];
 }
 
-/** "How this page works" links, by the part of the guide they open. Tested to point at real headings. */
+/** The guide section each page's "?" button opens, by page. Tested to point at real headings. */
 export const howTo = {
+  home: "/knowledge/guide/getting-started#home",
+  work: "/knowledge/guide/employees#create-a-work-item-and-assign-it",
+  calendar: "/knowledge/guide/employees#to-dos-team-day-and-calendar-sharing",
+  myTime: "/knowledge/guide/employees#clock-in-and-out-and-choose-a-project",
+  settings: "/knowledge/guide/getting-started#set-your-time-zone",
   myAttendance: "/knowledge/guide/employees#see-your-attendance",
+  myReports: "/knowledge/guide/employees#write-and-submit-a-weekly-report",
   myReviews: "/knowledge/guide/employees#review-requests",
+  myProject: "/knowledge/guide/employees#where-things-are",
   knowledge: "/knowledge/guide/employees#read-knowledge-and-confirm-required-pages",
+  sendFeedback: "/knowledge/guide/employees#send-feedback",
+  feedbackInbox: "/knowledge/guide/owner#the-feedback-inbox",
+  projects: "/knowledge/guide/managers#where-things-are",
+  leadProject: "/knowledge/guide/tech-leads#what-you-can-see",
+  projectSettings: "/knowledge/guide/managers#project-settings",
+  projectWork: "/knowledge/guide/managers#the-work-tab",
   projectReviews: "/knowledge/guide/managers#reviews",
   people: "/knowledge/guide/managers#add-people",
-  projectSettings: "/knowledge/guide/managers#project-settings",
-  work: "/knowledge/guide/employees#create-a-work-item-and-assign-it",
-  home: "/knowledge/guide/getting-started#home",
+  managers: "/knowledge/guide/owner#managers",
+  reports: "/knowledge/guide/managers#reports-and-exports",
 } as const;
+export type HelpPart = keyof typeof howTo;

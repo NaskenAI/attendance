@@ -4,7 +4,6 @@ import { ButtonLink } from "@/components/button-link";
 import { ConnectFirst, GitHubResultMessage } from "@/components/connect-first";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
-import { HowThisPageWorks } from "@/components/how-this-page-works";
 import { PageHeader } from "@/components/page-header";
 import { PageTip } from "@/components/page-tip";
 import { PullLink } from "@/components/pull-link";
@@ -38,9 +37,9 @@ export default async function MyReviewsPage({ searchParams }: PageProps<"/my/rev
   const usable = ready && repositories.length > 0;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {sent === "1" && <ToastFromAddress message="Review request sent" />}
-      <PageHeader
+      <PageHeader help="myReviews"
         title="Reviews"
         description="Pull requests that wait for your review, and those you asked others to review. The review itself happens on GitHub."
         actions={
@@ -52,7 +51,6 @@ export default async function MyReviewsPage({ searchParams }: PageProps<"/my/rev
         }
       />
       <GitHubResultMessage message={githubMessage(github)} />
-      <HowThisPageWorks part="myReviews" />
       <PageTip id="reviews" />
       {!usable && (
         <p className="text-muted-foreground">

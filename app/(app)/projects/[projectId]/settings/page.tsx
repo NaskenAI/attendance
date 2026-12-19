@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { SubmitButton } from "@/components/button";
-import { HowThisPageWorks } from "@/components/how-this-page-works";
 import { PageTip } from "@/components/page-tip";
 import { requireManager } from "@/lib/access";
 import { getProject, getSchedule } from "@/lib/projects";
@@ -20,7 +19,6 @@ export default async function ProjectSettingsPage({ params }: PageProps<"/projec
 
   return (
     <>
-      <HowThisPageWorks part="projectSettings" />
       <PageTip id="project-settings" />
       <ProjectForm
         projectId={item.id}

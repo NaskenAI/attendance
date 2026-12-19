@@ -71,7 +71,7 @@ export function Editor({ action, initial, sections, scopes, askChange, askNote, 
           error={errors.section_id?.[0]}
         />
       )}
-      <Field help="A short title people will search for." name="title" id="knowledge-title" label="Title" maxLength={150} defaultValue={values.title} error={errors.title?.[0]} />
+      <Field name="title" id="knowledge-title" label="Title" maxLength={150} defaultValue={values.title} error={errors.title?.[0]} />
       <div className="flex flex-wrap gap-2" role="group" aria-label="Text view">
         <Button type="button" variant={preview ? "outline" : "default"} aria-pressed={!preview} onClick={() => setPreview(false)}>
           Write

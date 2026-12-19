@@ -26,7 +26,7 @@ export default async function MyReportsPage() {
 
   return (
     <div className="max-w-3xl space-y-6">
-      <PageHeader
+      <PageHeader help="myReports"
         title="Weekly reports"
         description="A week runs from Monday to Sunday. Only you can read a draft."
         actions={

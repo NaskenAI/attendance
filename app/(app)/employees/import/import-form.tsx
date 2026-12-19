@@ -118,7 +118,7 @@ export function ImportForm({ projectId, existing }: { projectId: string; existin
             {warnings > 0 && " Possible duplicates are left out unless you tick them."}
           </p>
           <ListHint id="preview-row" text="Ticked rows are added. Untick anyone you don't want to add." />
-          <ul className="divide-y divide-row-line rounded-lg border bg-card">
+          <ul className="divide-y divide-row-line border-y">
             {rows.map((row) => (
               <li key={row.line}>
                 <label className="flex min-h-12 items-start gap-3 px-4 py-3">

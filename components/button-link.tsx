@@ -5,5 +5,5 @@ import { buttonVariants, type ButtonStyle } from "@/components/ui/button";
 
 /** A link that looks like a button. */
 export function ButtonLink({ variant = "outline", size, className, ...props }: ComponentProps<typeof Link> & ButtonStyle) {
-  return <Link className={cn(buttonVariants({ variant, size }), className)} {...props} />;
+  return <Link data-slot="button" className={cn(buttonVariants({ variant, size }), className)} {...props} />;
 }

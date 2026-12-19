@@ -13,7 +13,7 @@ Managers run one or more projects. A manager has **View** or **Edit** access to 
 | **Projects** | Every project you can see, and each project's tabs. |
 | **People** | Everyone in your projects, current and former, and **Add person**. **Requests** shows a count while people wait for approval. |
 | **Reports** | **Attendance**, **Weekly reports**, **Time** and **Code reviews** across your projects. |
-| **Knowledge** | Rules, best practices and how-tos; also **To review** and **Sections**. |
+| **Knowledge** | Rules, best practices and how-tos. **More** has **My drafts**, **Sections** and **To review**, with a count while something waits. |
 
 Each project has these tabs:
 
@@ -112,7 +112,7 @@ With **View** access you can see a project; with **Edit** access you can change 
 
 ## Publish and review Knowledge pages
 
-1. Open [Knowledge](/knowledge). Press **Sections** to add, rename, order and archive sections.
+1. Open [Knowledge](/knowledge). Under **More**, choose **Sections** to add, rename, order and archive sections.
 2. Press **New page**. Choose **Who it's for**, a **Section**, a **Title** and the **Text**, then publish.
 3. On a page, press **Edit**. Choose **Small fix** to keep confirmations, or **Changed the rules** so everyone confirms again.
 4. Press **Required reading** to require it for everyone or one project's people. **Who has read it** shows who confirmed, with **Download CSV**.

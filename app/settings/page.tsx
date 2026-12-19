@@ -59,7 +59,7 @@ export default async function SettingsPage() {
 
   return (
     <div className="max-w-2xl space-y-6">
-      <PageHeader title="Settings" />
+      <PageHeader help="settings" title="Settings" />
       <nav aria-label="Settings sections" className="flex flex-wrap gap-x-4 gap-y-1">
         {sections.map(([id, label]) => (
           <a key={id} href={`#${id}`} className="link inline-flex min-h-9 items-center">

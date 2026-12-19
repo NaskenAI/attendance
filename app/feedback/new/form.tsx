@@ -62,7 +62,7 @@ export function FeedbackForm({ page, version }: Props) {
         onValueChange={(value) => setKind(value as FeedbackKind)}
         error={errors?.kind?.[0]}
       />
-      <Field help="A short summary, such as Report page is blank." name="title" id="feedback-title" label="Title" maxLength={150} defaultValue={values?.title} error={errors?.title?.[0]} />
+      <Field name="title" id="feedback-title" label="Title" maxLength={150} defaultValue={values?.title} error={errors?.title?.[0]} />
       <Field help="The more you say, the faster it can be fixed or built." name="details" id="feedback-details" label="Details" hint={details} multiline maxLength={5000} defaultValue={values?.details} error={errors?.details?.[0]} />
       <SelectField help="Helps the Owner decide what to do first."
         id="feedback-impact"

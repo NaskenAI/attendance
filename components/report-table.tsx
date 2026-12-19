@@ -44,7 +44,7 @@ export function ReportTable({ caption, table: full, link }: Props) {
     table.rows.every((row) => row[index] === null || typeof row[index] === "number");
   const columns = table.columns.map((label, index): Column => {
     const numeric = isNumeric(index);
-    if (label === "Attendance %") return { label, numeric, sort: "asc" };
+    if (label === "Attendance %") return { label, numeric, sort: "asc", phone: true };
     if (numeric) return { label, numeric, sort: "desc" };
     if (isDated(label) && table.when) return { label, sort: "desc" };
     return { label, sort: named.includes(label) ? "asc" : undefined };

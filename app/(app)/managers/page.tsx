@@ -80,7 +80,7 @@ export default async function AdminsPage({ searchParams }: PageProps<"/managers"
   const decided = selected !== "pending";
   return (
     <>
-      <PageHeader title="People" description={descriptions[selected]} />
+      <PageHeader help="managers" title="People" description={descriptions[selected]} />
       <AdminTabs role={role} current={selected} />
       {people.length === 0 ? (
         <EmptyState icon={ShieldCheck} text={tabs[selected].empty} />

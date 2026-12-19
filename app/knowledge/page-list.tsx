@@ -6,7 +6,7 @@ import type { KnowledgePage } from "@/lib/knowledge";
 /** Pages in a section or project, each a link, with who last changed it. */
 export function PageList({ pages, unread }: { pages: KnowledgePage[]; unread?: Set<string> }) {
   return (
-    <ul className="divide-y rounded-md border">
+    <ul className="divide-y border-y">
       {pages.map((page) => (
         <li key={page.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-3 py-2">
           <Link className="link min-h-9 py-2 font-medium" href={`/knowledge/${page.id}`}>

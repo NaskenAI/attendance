@@ -40,7 +40,7 @@ export default async function MyWorkPage({ searchParams }: PageProps<"/work">) {
   };
   return (
     <>
-      <PageHeader
+      <PageHeader help="work"
         title="My work"
         actions={
           tab === "to-dos" ? (

@@ -18,7 +18,7 @@ export default async function MyFeedbackPage() {
   const unread = await getUnread("feedback", requests.map(({ id }) => id));
   return (
     <div className="space-y-6">
-      <PageHeader
+      <PageHeader help="sendFeedback"
         title="My feedback"
         description="What you sent, newest first, with its status and the last reply."
         actions={

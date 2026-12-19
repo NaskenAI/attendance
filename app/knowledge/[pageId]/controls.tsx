@@ -87,7 +87,7 @@ function RequiredFields({ id, choice, setChoice, project, projects, onDone }: {
         onValueChange={setChoice}
       />
       {choice === "project" && projects && (
-        <SelectField help="The project whose people must read it." id="knowledge-required-project" name="project_id" label="Project" placeholder="Choose a project" options={projects} defaultValue={project ?? undefined} error={state.errors?.project_id?.[0]} />
+        <SelectField id="knowledge-required-project" name="project_id" label="Project" placeholder="Choose a project" options={projects} defaultValue={project ?? undefined} error={state.errors?.project_id?.[0]} />
       )}
       <FormMessage state={state} />
       <div className="flex justify-end">

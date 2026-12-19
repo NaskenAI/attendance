@@ -5,7 +5,7 @@ type Props = { id: string; projects: { id: string; name: string }[]; defaultValu
 /** A required "Project" field. */
 export function ProjectSelect({ id, projects, defaultValue, error }: Props) {
   return (
-    <SelectField help="The project this belongs to."
+    <SelectField
       id={id}
       name="project_id"
       label="Project"

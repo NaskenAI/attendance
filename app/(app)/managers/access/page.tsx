@@ -25,7 +25,7 @@ export default async function ProjectAccessPage() {
 
   return (
     <>
-      <PageHeader
+      <PageHeader help="managers"
         title="People"
         description="Managers see only the projects you give them. View is read only. Edit lets them change everything except access and archiving. A tech lead is an employee, so they can have only the project they are on. Choose them on its People tab."
       />
@@ -40,7 +40,7 @@ export default async function ProjectAccessPage() {
           wide
           columns={[
             { label: "Person", sort: "asc" },
-            ...projects.data.map(({ id, name }) => ({ key: id, label: name, help: accessHelp })),
+            ...projects.data.map(({ id, name }) => ({ key: id, label: name, help: accessHelp, phone: true })),
             { label: "Shortcut", hideLabel: true, wide: true },
           ]}
           rows={people.map((person) => ({

@@ -8,7 +8,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { MAX_NOTE, MAX_REVIEWERS, pullSize, type ReviewOptions } from "@/lib/reviews";
 import { requestReview } from "../actions";
 
-const listClass = "divide-y divide-row-line rounded-lg border bg-card";
+const listClass = "divide-y divide-row-line border-y";
 const rowClass = "flex min-h-11 cursor-pointer items-start gap-3 px-4 py-2.5 hover:bg-muted has-disabled:cursor-not-allowed";
 
 export function RequestForm({ pulls, teammates, requests_left, emails_left }: ReviewOptions & { emails_left: number }) {

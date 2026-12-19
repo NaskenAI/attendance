@@ -28,7 +28,7 @@ export function EventForm({ item, times, projects, sharing, onDone }: EventFormP
   const [end, setEnd] = useState(times.ends_on);
   return (
     <form action={action} className="space-y-4">
-      <Field help="A short name for the event, such as Sprint review." name="title" label="Title" maxLength={200} required defaultValue={values?.title ?? item?.title ?? ""} error={errors?.title?.[0]} />
+      <Field name="title" label="Title" maxLength={200} required defaultValue={values?.title ?? item?.title ?? ""} error={errors?.title?.[0]} />
       {allDay && <input type="hidden" name="all_day" value="on" />}
       <span className="flex flex-wrap items-center gap-x-1">
         <label className="flex min-h-9 w-fit cursor-pointer items-center gap-2 pointer-coarse:min-h-11">
@@ -55,7 +55,7 @@ export function EventForm({ item, times, projects, sharing, onDone }: EventFormP
         <Field help="The day it ends." name="ends_on" label="Ends" type="date" required value={end} onChange={({ target }) => setEnd(target.value)} error={errors?.ends_on?.[0]} />
         {!allDay && <Field help="When it ends, in your own time zone." name="end_time" label="End time" type="time" required defaultValue={values?.end_time ?? times.end_time} error={errors?.end_time?.[0]} />}
       </div>
-      <SelectField help="Ties the event to a project, so its people can see it if you share it."
+      <SelectField
         id="event-project"
         name="project_id"
         label="Project (optional)"

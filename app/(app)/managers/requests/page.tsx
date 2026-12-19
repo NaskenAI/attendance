@@ -44,7 +44,7 @@ export default async function EmployeeRequestsPage() {
 
   return (
     <>
-      <PageHeader
+      <PageHeader help="people"
         title="People"
         description="People who signed in and said they are employees. Once approved, they see only their own attendance and reports."
       />

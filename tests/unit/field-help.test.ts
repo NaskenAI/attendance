@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { needHint, noHint } from "./field-hints";
 
 const root = path.join(__dirname, "..", "..");
 
@@ -38,34 +39,57 @@ function tags(text: string, name: string) {
   return found;
 }
 
-describe("every form field has a label and a help hint", () => {
+describe("form fields have a hint exactly where the lists say", () => {
   const wrappers = ["Field", "SelectField", "CheckboxField", "FieldFrame", "FieldLegend"];
+  /** Each shared field outside components/field.tsx, as "file: label", with its tag. */
+  const fields = files.flatMap(({ file, text }) =>
+    file === "components/field.tsx"
+      ? []
+      : wrappers.flatMap((name) =>
+          tags(text, name)
+            // A field built from a list gets its label and hint from the list, which the type checker holds to the same rule.
+            .filter((tag) => !/\{\.\.\.\w+\}/.test(tag))
+            .map((tag) => {
+              const label = tag.match(/\blabel=(?:"([^"]*)"|\{((?:[^{}]|\{[^{}]*\})*)\})/);
+              return { key: `${file}: ${label ? (label[1] ?? `{${label[2]}}`) : "-"}`, tag, file };
+            }),
+        ),
+  );
 
   it("finds the fields", () => {
-    const count = files.reduce((total, { text }) => total + wrappers.reduce((sum, name) => sum + tags(text, name).length, 0), 0);
-    expect(count).toBeGreaterThan(140);
+    expect(fields.length).toBeGreaterThan(130);
   });
 
-  it("gives each shared field a label and a one-line hint", () => {
-    for (const { file, text } of files) {
-      if (file === "components/field.tsx") continue;
-      for (const name of wrappers) {
-        for (const tag of tags(text, name)) {
-          // A field built from a list gets its label and hint from the list, which the type checker holds to the same rule.
-          if (/\{\.\.\.\w+\}/.test(tag)) continue;
-          expect(tag, `${file}: ${tag.slice(0, 80)}`).toMatch(/\blabel=/);
-          expect(tag, `${file}: ${tag.slice(0, 80)} has no help`).toMatch(/\bhelp=/);
-          const words = tag.match(/\bhelp="([^"]*)"/)?.[1];
-          if (words) {
-            expect(words.length, `${file}: the hint "${words}" is long`).toBeLessThanOrEqual(140);
-            expect(words, `${file}: the hint "${words}" should be a sentence`).toMatch(/^[A-Z].*[.?]$/);
-          }
-        }
+  it("puts every field in exactly one list", () => {
+    for (const { key } of fields) {
+      const lists = [needHint.includes(key) && "needHint", noHint.includes(key) && "noHint"].filter(Boolean);
+      expect(lists, `${key} must be in needHint or noHint in tests/unit/field-hints.ts`).toHaveLength(1);
+    }
+  });
+
+  it("lists only fields that exist", () => {
+    const keys = new Set(fields.map(({ key }) => key));
+    for (const key of needHint) expect(keys.has(key), `${key} is listed but not found`).toBe(true);
+    for (const key of noHint.filter((key) => !key.includes(": #"))) expect(keys.has(key), `${key} is listed but not found`).toBe(true);
+  });
+
+  it("gives each listed field a label, and a one-line hint only where it needs one", () => {
+    for (const { key, tag } of fields) {
+      expect(tag, key).toMatch(/\blabel=/);
+      if (noHint.includes(key)) {
+        expect(tag, `${key} is in noHint but has a hint`).not.toMatch(/\bhelp=/);
+        continue;
+      }
+      expect(tag, `${key} has no help`).toMatch(/\bhelp=/);
+      const words = tag.match(/\bhelp="([^"]*)"/)?.[1];
+      if (words) {
+        expect(words.length, `${key}: the hint "${words}" is long`).toBeLessThanOrEqual(140);
+        expect(words, `${key}: the hint "${words}" should be a sentence`).toMatch(/^[A-Z].*[.?]$/);
       }
     }
   });
 
-  it("ties every control that isn't a shared field to a hint", () => {
+  it("ties every control that isn't a shared field to a hint, unless it is listed without one", () => {
     // Inputs, boxes and choices written out by hand: each points at a hint whose id ends in -help.
     const controls = ["Input", "Textarea", "Checkbox", "RadioGroup", "input", "textarea", "select"];
     for (const { file, text } of files) {
@@ -73,6 +97,8 @@ describe("every form field has a label and a help hint", () => {
       for (const name of controls) {
         for (const tag of tags(text, name)) {
           if (/type="hidden"/.test(tag)) continue;
+          const id = tag.match(/\bid=(?:"([^"]*)"|(\{[^}]*\}))/);
+          if (id && noHint.includes(`${file}: #${id[1] ?? id[2]}`)) continue;
           expect(tag, `${file}: ${tag.slice(0, 100)} has no hint`).toMatch(/aria-describedby=[^>]*-help/);
         }
       }
@@ -101,7 +127,7 @@ describe("the help component", () => {
   });
 
   it("is linked to its field with aria-describedby", () => {
-    expect(field).toMatch(/\[`\$\{id\}-help`, hint && `\$\{id\}-hint`, error && `\$\{id\}-error`\]/);
-    expect(field).toMatch(/<HelpTip id=\{`\$\{id\}-help`\}/);
+    expect(field).toMatch(/\[help && `\$\{id\}-help`, hint && `\$\{id\}-hint`, error && `\$\{id\}-error`\]/);
+    expect(field).toMatch(/\{help && <HelpTip id=\{`\$\{id\}-help`\}/);
   });
 });

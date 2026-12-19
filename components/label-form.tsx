@@ -19,7 +19,7 @@ export function LabelForm({ label, onDone }: { label?: { id: string; name: strin
   }, {});
   return (
     <form action={action} className="space-y-4">
-      <Field help="A name for time that isn't a project, such as Training." id="label-name" name="name" label="Name" maxLength={60} required defaultValue={state.values?.name ?? label?.name} error={state.errors?.name?.[0]} />
+      <Field id="label-name" name="name" label="Name" maxLength={60} required defaultValue={state.values?.name ?? label?.name} error={state.errors?.name?.[0]} />
       <FormMessage state={state} />
       <div className="flex justify-end">
         <SubmitButton pendingLabel="Saving…">{label ? "Rename label" : "Add label"}</SubmitButton>

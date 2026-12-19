@@ -16,7 +16,6 @@ export function AddPerson({ projects }: { projects: { id: string; name: string }
       {() => (
         <div className="space-y-4">
           <SelectField
-            help="The project they join."
             id="add-person-project"
             label="Project"
             placeholder="Choose a project"

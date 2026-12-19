@@ -3,7 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 /** A table that has not arrived yet. */
 export function TableSkeleton() {
   return (
-    <div role="status" className="space-y-4 rounded-lg border bg-card p-4">
+    <div role="status" className="space-y-4 py-2">
       <span className="sr-only">Loading…</span>
       {["w-1/3", "w-1/2", "w-2/5", "w-1/2", "w-1/3"].map((width, index) => (
         <Skeleton key={index} className={`h-4 ${width}`} />

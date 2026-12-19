@@ -45,8 +45,8 @@ export function FileList({ projectId, files, timeZone, canAdd }: Props) {
       ) : (
         <>
           <div className="grid max-w-xl gap-3 sm:grid-cols-2">
-            <FieldFrame help="Find files by words in their title or description." id="file-search" label="Search files">
-              <Input id="file-search" aria-describedby="file-search-help" type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
+            <FieldFrame id="file-search" label="Search files">
+              <Input id="file-search" type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
             </FieldFrame>
             <SelectField help="Show only one type of file."
               id="file-filter"
@@ -111,7 +111,7 @@ function FileForm({ projectId, file, onDone }: FileFormProps) {
   const { values, errors } = state;
   return (
     <form action={action} className="space-y-4" noValidate>
-      <Field help="A short name people will recognise, such as Design spec."
+      <Field
         name="title"
         label="Title"
         required

@@ -22,7 +22,7 @@ export function ProjectPicker({ projects, selected, path, withAll, keep = {}, ch
   return (
     <div className="flex flex-wrap items-end gap-3">
       <div className="w-full sm:w-60">
-        <SelectField help="The project to show."
+        <SelectField
           id="project"
           label="Project"
           value={selected ?? ""}

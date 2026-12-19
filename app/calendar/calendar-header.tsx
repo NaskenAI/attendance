@@ -2,7 +2,8 @@
 
 import { Plus } from "lucide-react";
 import { FormDialog } from "@/components/form-dialog";
-import { PageHeader } from "@/components/page-header";
+import { PageHeaderView } from "@/components/page-header-view";
+import type { ReactNode } from "react";
 import { SharingForm } from "@/components/sharing-form";
 import { Button } from "@/components/ui/button";
 import { newEventTimes } from "@/lib/calendar";
@@ -20,9 +21,9 @@ type Props = {
   zone: string;
 };
 
-export function CalendarHeader({ date, now, form, usual, linkMade, timezone, zone }: Props) {
+export function CalendarHeader({ date, now, form, usual, linkMade, timezone, zone, help }: Props & { help: ReactNode }) {
   return (
-    <PageHeader
+    <PageHeaderView help={help}
       title="Calendar"
       description={`Your events, those others share with you, your projects' meetings and your to-do dates. Times are in ${zone}.`}
       actions={

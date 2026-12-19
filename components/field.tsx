@@ -10,8 +10,11 @@ import { Textarea } from "@/components/ui/textarea";
 
 type Notes = {
   label: string;
-  /** The one-line hint behind the ⓘ: what to enter and why it matters. Every field has one. */
-  help: string;
+  /**
+   * The one-line hint behind the ⓘ: what to enter and why it matters. Only where the meaning isn't obvious;
+   * tests/unit/field-help.test.ts lists which fields have one and which are exempt.
+   */
+  help?: string;
   /** Shows "Required" after the label. Optional fields say "(optional)" in their label. */
   required?: boolean;
   /** Help that stays visible under the field, such as an important warning. */
@@ -20,7 +23,8 @@ type Notes = {
 };
 
 /** The ids that tie a field to its hint, its help text and its error. */
-const describedBy = (id: string, { hint, error }: Pick<Notes, "hint" | "error">) => [`${id}-help`, hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ");
+const describedBy = (id: string, { help, hint, error }: Pick<Notes, "help" | "hint" | "error">) =>
+  [help && `${id}-help`, hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") || undefined;
 
 /** The label, its ⓘ and "Required". */
 export function FieldLabel({ id, label, help, required, htmlFor = true }: Pick<Notes, "label" | "help" | "required"> & { id: string; htmlFor?: boolean }) {
@@ -35,7 +39,7 @@ export function FieldLabel({ id, label, help, required, htmlFor = true }: Pick<N
           {label}
         </span>
       )}
-      <HelpTip id={`${id}-help`} label={label} text={help} />
+      {help && <HelpTip id={`${id}-help`} label={label} text={help} />}
       {required && <span className="text-xs text-muted-foreground">Required</span>}
     </span>
   );
@@ -47,7 +51,7 @@ export function FieldLegend({ id, label, help, required, className }: Pick<Notes
     <legend className={className}>
       <span className="flex flex-wrap items-baseline gap-x-1">
         <span className="font-medium">{label}</span>
-        <HelpTip id={`${id}-help`} label={label} text={help} />
+        {help && <HelpTip id={`${id}-help`} label={label} text={help} />}
         {required && <span className="text-xs text-muted-foreground">Required</span>}
       </span>
     </legend>
@@ -101,7 +105,7 @@ export function Field({ name, id = name, label, help, required, hint, error, mul
     name,
     required,
     "aria-invalid": Boolean(error),
-    "aria-describedby": describedBy(id, { hint, error }),
+    "aria-describedby": describedBy(id, { help, hint, error }),
   };
   return (
     <FieldFrame {...{ id, label, help, required, hint, error }}>
@@ -168,7 +172,7 @@ export function SelectField({
           onValueChange?.(next);
         }}
       >
-        <SelectTrigger ref={trigger} id={id} aria-invalid={Boolean(error)} aria-describedby={describedBy(id, { hint, error })}>
+        <SelectTrigger ref={trigger} id={id} aria-invalid={Boolean(error)} aria-describedby={describedBy(id, { help, hint, error })}>
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent>

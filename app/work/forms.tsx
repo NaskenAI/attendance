@@ -16,7 +16,7 @@ function useProject(projects: Askable, chosen?: string) {
     projects.length === 1 ? (
       <input type="hidden" name="project_id" value={projects[0].id} />
     ) : (
-      <SelectField help="The project the request belongs to. Its managers see it if it's overdue."
+      <SelectField
         id="work-project"
         name="project_id"
         label="Project"

@@ -28,7 +28,7 @@ export default async function RequestReviewPage({ searchParams }: PageProps<"/my
       <PageHeader
         title="Request a review"
         crumbs={[{ href: "/my/reviews", label: "Reviews" }]}
-        description="Emails teammates a link to your pull request. Nothing changes on GitHub."
+        description="Asks teammates to review your pull request. They see it in the app, and by email once email is set up. Nothing changes on GitHub."
       />
       <GitHubResultMessage message={githubMessage((await searchParams).github)} />
       {!usable ? (
@@ -37,13 +37,11 @@ export default async function RequestReviewPage({ searchParams }: PageProps<"/my
         </p>
       ) : !options.connected ? (
         <ConnectFirst back="/my/reviews/request" why="Then your open pull requests are listed here." />
-      ) : !isReviewEmailReady() ? (
-        <p className="text-muted-foreground">Email isn&apos;t set up, so requests can&apos;t be sent.</p>
       ) : (
         <>
           <SyncLine state={state} />
           {options.pulls.length > 0 ? (
-            <RequestForm {...options} emails_left={emailsLeft} />
+            <RequestForm {...options} emails_left={isReviewEmailReady() ? emailsLeft : null} />
           ) : (
             !state.syncing && <EmptyState icon={GitPullRequest} text="You have no open pull requests in this project's repositories" />
           )}

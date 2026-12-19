@@ -384,7 +384,8 @@ const pullsQuery = `query($owner:String!,$name:String!,$after:String){
       nodes{number title url state isDraft createdAt mergedAt closedAt updatedAt changedFiles additions deletions
         author{login ...on User{databaseId} ...on Bot{databaseId}}
         mergedBy{login ...on User{databaseId} ...on Bot{databaseId}}
-        reviews(last:100){nodes{fullDatabaseId state submittedAt author{login ...on User{databaseId} ...on Bot{databaseId}}}}}}}}`;
+        reviews(last:100){nodes{fullDatabaseId state submittedAt author{login ...on User{databaseId} ...on Bot{databaseId}}}}
+        reviewRequests(first:100){nodes{requestedReviewer{__typename ...on User{databaseId login}}}}}}}}`;
 
 /** Null when the account was deleted. */
 type Actor = { login: string; databaseId?: number } | null;
@@ -404,6 +405,8 @@ type SyncNode = {
   author: Actor;
   mergedBy: Actor;
   reviews: { nodes: { fullDatabaseId: string; state: string; submittedAt: string | null; author: Actor }[] } | null;
+  /** People and teams asked to review. Teams are left out. */
+  reviewRequests: { nodes: { requestedReviewer: { __typename: string; databaseId?: number; login?: string } | null }[] } | null;
 };
 
 const loginOf = (actor: Actor) => actor?.login ?? "ghost";
@@ -436,6 +439,10 @@ const asRow = (pull: SyncNode) => ({
       state: state.toLowerCase(),
       submitted_at: submittedAt!,
     })),
+  // People only: a team has no one person to wait for.
+  requested_reviewers: (pull.reviewRequests?.nodes ?? []).flatMap(({ requestedReviewer: who }) =>
+    who?.__typename === "User" && who.databaseId !== undefined ? [{ id: who.databaseId, login: who.login ?? "ghost" }] : [],
+  ),
 });
 export type SyncedPull = ReturnType<typeof asRow>;
 

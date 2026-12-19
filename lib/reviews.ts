@@ -30,8 +30,28 @@ export const parseReviewPeriod = (params: Record<string, string | string[] | und
 export const MAX_REVIEWERS = 3;
 export const MAX_NOTE = 500;
 
-/** What begin_review_requests returns: what the emails say, or the rule that stopped them. */
-export type ReviewRequest = {
+/** What request_review returns: the requests it made, or the rule that stopped them. */
+export type RequestMade = { repo: string; ids: string[] };
+export type RequestProblem = { problem: "asked"; names: string[] } | { problem: "requests"; left: number };
+
+/** Where a request was made: here, or by asking for a reviewer on GitHub. */
+export type RequestSource = "app" | "github";
+export const requestSources: Record<RequestSource, string> = { app: "Asked here", github: "Asked on GitHub" };
+
+/** What became of a request's email. "skipped" when nobody was emailed: email isn't set up, or it couldn't go. */
+export type RequestEmailStatus = DeliveryStatus | "skipped";
+
+/** After a request was made: why its email didn't go, for the message on Reviews. */
+export const emailProblems = {
+  limit: "They can see it here, but the site has sent all its emails for today, so nobody was emailed.",
+  "service-limit": "They can see it here, but the email service's limit for today is reached, so nobody was emailed.",
+  refused: "They can see it here, but the email service refused the email.",
+  unsure: "They can see it here. The email service didn't answer, so the email may or may not have gone.",
+} as const;
+export type EmailProblem = keyof typeof emailProblems;
+
+/** What email_review_requests returns: what the emails say. */
+export type ReviewRequestEmail = {
   requester: string;
   reply_to: string;
   repo: string;
@@ -43,7 +63,6 @@ export type ReviewRequest = {
   deletions: number;
   recipients: { id: string; address: string }[];
 };
-export type RequestProblem = { problem: "asked"; names: string[] } | { problem: "requests" | "emails"; left: number };
 
 /** What my_review_options returns. */
 export type ReviewOptions = {
@@ -60,6 +79,8 @@ export type ReviewOptions = {
     deletions: number;
     /** Teammates who were asked about it in the last 24 hours. */
     asked: string[];
+    /** Teammates it already waits for on GitHub. */
+    on_github: string[];
   }[];
   teammates: { id: string; name: string; has_email: boolean; connected: boolean }[];
 };
@@ -71,12 +92,19 @@ export type ReviewState = "approved" | "changes_requested" | "commented" | "dism
 export type MyReviews = {
   connected: boolean;
   timezone: string;
-  waiting: (PullLink & { from: string; since: string })[];
+  waiting: (PullLink & { from: string; since: string; source: RequestSource })[];
   requests: (PullLink & {
     state: "open" | "closed" | "merged";
     merged_at: string | null;
     merged_by: string | null;
-    reviewers: { name: string; requested_at: string; email_status: DeliveryStatus; state: ReviewState | null; reviewed_at: string | null }[];
+    reviewers: {
+      name: string;
+      requested_at: string;
+      email_status: RequestEmailStatus;
+      source: RequestSource;
+      state: ReviewState | null;
+      reviewed_at: string | null;
+    }[];
   })[];
   given: number;
   received: number;
@@ -118,8 +146,8 @@ export type ProjectPulls = {
     activity_at: string;
     /** Each reviewer's latest decision, or their latest comment when there is none. */
     reviews: { github_id: number | null; login: string; state: ReviewState; submitted_at: string }[];
-    /** The latest request to each person, sent from this site. */
-    requests: { employee_id: string; requested_at: string; email_status: DeliveryStatus }[];
+    /** The latest request to each person, made here or on GitHub. */
+    requests: { employee_id: string; requested_at: string; email_status: RequestEmailStatus; source: RequestSource }[];
   })[];
 };
 export type PullState = "open" | "merged" | "closed";

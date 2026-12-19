@@ -53,11 +53,12 @@ Connect your GitHub account so your commits, pull requests and reviews count und
 
 ## Review requests
 
-1. Open [Reviews](/my/reviews). **Waiting for me** lists pull requests that wait for your review.
-2. Open one and review it on GitHub.
+1. Open [Reviews](/my/reviews). **Waiting for me** lists pull requests that wait for your review. Each says **Asked here** or **Asked on GitHub**. New ones also show under **Needs you** on [Home](/) and in the bell, in bold until you open them.
+2. Open one and review it on GitHub. Your review ends the request.
 3. To ask others, press **Request a review**, or open [Request a review](/my/reviews/request).
-4. Choose the **Pull request** and the **Reviewers**, add a **Note (optional)**, and press **Send review request**.
-5. **My requests** shows what you asked for, and **My last 30 days** your own reviews.
+4. Choose your open **Pull request** and one to three **Reviewers** from your project, and press **Send review request**. They see it in the app at once. When email is set up, they also get an email, and you can add a **Note (optional)** for it.
+5. Asking for a reviewer on GitHub counts too: once the app reads the pull request again, that person sees it here as **Asked on GitHub**. If you take them off on GitHub, or the pull request closes or merges, the request ends. Someone already asked on GitHub can't be asked again here.
+6. **My requests** shows what you asked for, and **My last 30 days** your own reviews.
 
 ## To-dos, team day and calendar sharing
 

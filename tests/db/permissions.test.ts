@@ -280,6 +280,17 @@ const functions: Record<string, Check | Check[]> = {
   my_register: [employee, "select my_register() is not null as ok"],
   my_review_options: [employee, "select my_review_options() is not null as ok"],
   my_reviews: [employee, "select my_reviews() is not null as ok"],
+  // Each employee asks about their own open pull request. Nobody else has one to ask about.
+  request_review: [
+    employee,
+    "select request_review((select id from pull_requests where repo = 'example/demo' and author_id = private.github_id_of(private.my_employee_id())), array[:other]) ? 'ids' as ok",
+    `insert into public.github_accounts (employee_id, github_user_id, login)
+     select e.id, 900000 + row_number() over (order by e.id), 'octo-' || e.id from public.employees e
+     where e.profile_id in (:leadA, :viewLeadA) and not exists (select 1 from public.github_accounts g where g.employee_id = e.id);
+     insert into public.pull_requests (repo, number, title, url, author_id, author_login, state, draft, created_at, files_changed, additions, deletions, updated_at)
+     select 'example/demo', 100 + row_number() over (order by e.id), 'Mine', 'https://github.com/example/demo/pull/100', g.github_user_id, 'me', 'open', false, now(), 1, 1, 1, now()
+     from public.github_accounts g join public.employees e on e.id = g.employee_id where e.profile_id in (:employeeA, :leadA, :viewLeadA)`,
+  ],
   my_report_weeks: [employee, "select jsonb_array_length(to_jsonb(array(select w from my_report_weeks() w))) > 0 as ok"],
   project_conversations: [managers, "select jsonb_array_length(project_conversations(:project)) > 0 as ok"],
   project_file_list: [[...viewers, "employeeA"], "select 1 from project_file_list(:project)"],

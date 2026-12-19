@@ -1093,14 +1093,14 @@ isOneToOne: false
                   ]
                 },"review_requests": {
                   Row: {
-                    "cancelled_at": string | null,"email_status": string,"id": string,"project_id": string,"pull_request_id": string,"requested_at": string,"requester_id": string,"resend_id": string | null,"reviewer_id": string
+                    "cancelled_at": string | null,"email_status": string,"id": string,"project_id": string,"pull_request_id": string,"requested_at": string,"requester_id": string,"resend_id": string | null,"reviewer_id": string,"source": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cancelled_at"?: string | null,"email_status"?: string,"id"?: string,"project_id": string,"pull_request_id": string,"requested_at"?: string,"requester_id": string,"resend_id"?: string | null,"reviewer_id": string
+                    "cancelled_at"?: string | null,"email_status"?: string,"id"?: string,"project_id": string,"pull_request_id": string,"requested_at"?: string,"requester_id": string,"resend_id"?: string | null,"reviewer_id": string,"source"?: string
                   }
                   Update: {
-                    "cancelled_at"?: string | null,"email_status"?: string,"id"?: string,"project_id"?: string,"pull_request_id"?: string,"requested_at"?: string,"requester_id"?: string,"resend_id"?: string | null,"reviewer_id"?: string
+                    "cancelled_at"?: string | null,"email_status"?: string,"id"?: string,"project_id"?: string,"pull_request_id"?: string,"requested_at"?: string,"requester_id"?: string,"resend_id"?: string | null,"reviewer_id"?: string,"source"?: string
                   }
                   Relationships: [
                     {
@@ -1385,9 +1385,6 @@ isOneToOne: false
 "begin_pull_sync":
 { Args: { "p_force": boolean,"p_repo": string }; Returns: Json
                            },
-"begin_review_requests":
-{ Args: { "p_profile_id": string,"p_pull_request_id": string,"p_reviewer_ids": (string)[] }; Returns: Json
-                           },
 "begin_team_email":
 { Args: { "p_employee_ids": (string)[],"p_project_id": string,"p_sender_id": string,"p_subject": string }; Returns: Json
                            },
@@ -1464,6 +1461,9 @@ isOneToOne: false
                            },
 "email_list":
 { Args: { "p_conversation_id"?: string,"p_employee_id"?: string }; Returns: Json
+                           },
+"email_review_requests":
+{ Args: { "p_profile_id": string,"p_request_ids": (string)[] }; Returns: Json
                            },
 "emails_left_today":
 { Args: Record<PropertyKey, never>; Returns: number
@@ -1736,6 +1736,9 @@ isOneToOne: false
 "repositories_to_sync":
 { Args: Record<PropertyKey, never>; Returns: string[]
                            },
+"request_review":
+{ Args: { "p_pull_request_id": string,"p_reviewer_ids": (string)[] }; Returns: Json
+                           },
 "resolve_blocker":
 { Args: { "p_blocker_id": string,"p_note": string }; Returns: undefined
                            },
@@ -1863,6 +1866,9 @@ isOneToOne: false
                            },
 "today_meetings":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"unclaim_review_emails":
+{ Args: { "p_request_ids": (string)[] }; Returns: undefined
                            },
 "unlock_time":
 { Args: { "p_entry_id": string }; Returns: undefined

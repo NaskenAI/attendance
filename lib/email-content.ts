@@ -1,7 +1,7 @@
 import type { Summary } from "@/lib/activity";
 import { githubInstructions } from "@/lib/github-return";
 import { formatDay, formatWeek } from "@/lib/dates";
-import { pullSize, type ReviewRequest } from "@/lib/reviews";
+import { pullSize, type ReviewRequestEmail } from "@/lib/reviews";
 import { reportBoxes, type ReportText, type WeekStatus } from "@/lib/weekly-reports";
 
 /** What claim_email returns. */
@@ -209,7 +209,7 @@ export function submissionEmail(email: WaitingEmail, { appUrl }: Options) {
   );
 }
 
-export function reviewRequestEmail(request: ReviewRequest, note: string) {
+export function reviewRequestEmail(request: ReviewRequestEmail, note: string) {
   const { files_changed, additions, deletions } = request;
   const requester = oneLine(request.requester);
   const title = oneLine(request.title);

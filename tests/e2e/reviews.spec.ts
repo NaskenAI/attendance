@@ -14,7 +14,8 @@ test("ask for a review, and see it as the requester, the reviewer and a manager"
   await sql("delete from public.email_conversations");
   await sql("delete from public.email_log");
   await sql("delete from public.review_requests");
-  const projectId = await addProjectRow(`Reviews ${Date.now()}`);
+  const projectName = `Pull checks ${Date.now()}`;
+  const projectId = await addProjectRow(projectName);
   await sql("insert into public.project_repositories (project_id, full_name) values ($1, 'NaskenAI/demo')", [projectId]);
   const [asha, ben] = [uniqueEmail("asha"), uniqueEmail("ben")];
   const ashaId = await addEmployeeRow(projectId, "Asha Example", { email: asha });
@@ -25,9 +26,10 @@ test("ask for a review, and see it as the requester, the reviewer and a manager"
   // Before connecting, the page says what to do first.
   await signInAs(context, ashaUser);
   await page.goto("/my/project");
+  await page.getByRole("navigation", { name: "Project pages" }).getByRole("link", { name: "Reviews" }).click();
   await page.getByRole("link", { name: "Request a review" }).click();
-  // The project home shows the same box, so wait for the request page.
-  await expect(page).toHaveURL("/my/reviews/request");
+  // The Reviews tab shows a connect box too, so wait for the request page.
+  await expect(page).toHaveURL("/my/project/reviews/request");
   await expect(page.getByText(/^Connect your GitHub account so your commits, pull requests and reviews count under your name\./)).toBeVisible();
   await expectNoSidewaysScroll(page);
   await sql("insert into public.github_accounts (employee_id, github_user_id, login) values ($1, 4242, 'octo-example')", [ashaId]);
@@ -47,13 +49,13 @@ test("ask for a review, and see it as the requester, the reviewer and a manager"
   await expectNoSidewaysScroll(page);
   await send.click();
 
-  await expect(page).toHaveURL("/my/reviews");
+  await expect(page).toHaveURL("/my/project/reviews");
   await expect(page.getByText("Review requested", { exact: true })).toBeVisible();
   const mine = page.getByRole("table", { name: "Reviews I asked for" });
   await expect(mine.getByRole("row").filter({ hasText: "Show totals under the table" })).toContainText("Ben Example: waiting");
   await expect(page.getByText("You gave 0 reviews, received 1, and 1 of your pull requests was merged.")).toBeVisible();
   await expectNoSidewaysScroll(page);
-  await page.goto("/my/reviews/request");
+  await page.goto("/my/project/reviews/request");
   await expect(page.getByText("Asked in the last 24 hours")).toBeVisible();
 
   // One opened a minute ago can be chosen, because opening the page reads GitHub again.
@@ -64,7 +66,9 @@ test("ask for a review, and see it as the requester, the reviewer and a manager"
 
   await signInAs(context, benUser);
   await page.goto("/");
-  await openFromMenu(page, "Reviews");
+  // Reviews is a tab of the project, which the menu names.
+  await openFromMenu(page, projectName);
+  await page.getByRole("navigation", { name: "Project pages" }).getByRole("link", { name: "Reviews" }).click();
   const waiting = page.getByRole("table", { name: "Waiting for my review" });
   await expect(waiting).toContainText("Asha Example");
   await expect(waiting).toContainText("Asked here");

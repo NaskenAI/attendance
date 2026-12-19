@@ -3,7 +3,7 @@ import { expectNoSidewaysScroll, openMenu, signInAs } from "../helpers/browser-s
 import { createAuthUser, createUserWithRole, ensureSuperAdmin, roleOf, sql } from "../helpers/supabase";
 
 test("signed-out visitors reach only sign-in and privacy", async ({ page }) => {
-  for (const path of ["/", "/projects", "/employees", "/reports", "/reports/export", "/managers", "/managers/audit", "/managers/requests", "/projects/00000000-0000-4000-8000-000000000001/settings", "/my/attendance", "/my/reports", "/my/files", "/my/project/files", "/pending", "/not-approved"]) {
+  for (const path of ["/", "/projects", "/employees", "/reports", "/reports/export", "/managers", "/managers/audit", "/managers/requests", "/projects/00000000-0000-4000-8000-000000000001/settings", "/my/attendance", "/my/project/reports", "/my/files", "/my/project/files", "/pending", "/not-approved"]) {
     await page.goto(path);
     await expect(page).toHaveURL("/sign-in");
   }
@@ -30,7 +30,7 @@ test("sign-in goes to Google asking only for identity scopes", async ({ page }) 
 test("rejected and revoked users see only the not-approved page", async ({ page, context }) => {
   for (const role of ["rejected", "revoked"] as const) {
     await signInAs(context, await createUserWithRole(role));
-    for (const path of ["/", "/projects", "/employees", "/reports", "/reports/export?format=csv", "/managers/audit", "/managers/requests", "/projects/00000000-0000-4000-8000-000000000001/people", "/my/attendance", "/my/reports", "/my/project/files", "/pending"]) {
+    for (const path of ["/", "/projects", "/employees", "/reports", "/reports/export?format=csv", "/managers/audit", "/managers/requests", "/projects/00000000-0000-4000-8000-000000000001/people", "/my/attendance", "/my/project/reports", "/my/project/files", "/pending"]) {
       await page.goto(path);
       await expect(page).toHaveURL("/not-approved");
     }
@@ -73,7 +73,7 @@ test("a manager without projects is told to ask, and cannot open the manager pag
   await expect(menu.getByRole("link", { name: "Projects" })).toBeVisible();
   await expect(menu.getByRole("link", { name: /Managers|Requests/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Close" }).click();
-  for (const path of ["/my/attendance", "/my/reports", "/my/files", "/my/project/files"]) {
+  for (const path of ["/my/attendance", "/my/project/reports", "/my/files", "/my/project/files"]) {
     await page.goto(path);
     await expect(page).toHaveURL("/");
   }

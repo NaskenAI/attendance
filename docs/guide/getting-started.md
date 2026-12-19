@@ -7,8 +7,9 @@ This page is for everyone. The examples use made-up people and projects, such as
 | Item | What it's for |
 | --- | --- |
 | **Home** | Where the app opens: what needs you, today, and what changed since you last looked. |
+| **My project** | Employees only, shown with your project's name: your project's overview, work, reviews, weekly reports, files and calendar, as tabs. |
 | **My work** | Work items, blockers and your own to-dos. |
-| **Calendar** | Your events, your projects' meetings, and **Team day** for everyone's day side by side. |
+| **Calendar** | Your events, your projects' meetings, and **Team day** for everyone's day side by side. For employees it is a tab of their project. |
 | **My time** | Your hours, and the time you shared or others shared with you. |
 | **Help** | This guide, opened at the page for your role. |
 | **Settings** | In the account menu: your time zone, emails, theme, tips and sharing. |
@@ -35,8 +36,8 @@ If you see **Access not approved**, ask your manager. If you see **Access ended*
 
 The left panel lists the parts of the app you can use. On a phone, press **Open menu** to see it.
 
-1. The first items, from **Home** to **My time**, are the same for everyone.
-2. The items after them depend on your role, such as **Weekly reports** for employees or **Projects** for managers.
+1. **Home**, **My work** and **My time** are there for everyone.
+2. The others depend on your role. An employee's second item is their project, under its own name, with Reviews, Weekly reports and Calendar as its tabs. Managers have **Calendar**, **Projects**, **People** and **Reports**.
 3. At the bottom, **Help** opens this guide, and **Send feedback** sends a bug report or an idea to the Owner.
 4. Your name opens the account menu: **Settings** and **Sign out**.
 5. The clock is at the top of every page, next to the bell. See [Clock in and out](/knowledge/guide/employees#clock-in-and-out-and-choose-a-project).
@@ -46,7 +47,7 @@ The left panel lists the parts of the app you can use. On a phone, press **Open 
 [Home](/) is the first page you see. It has three parts, and a part with nothing in it shrinks to one line.
 
 1. **Needs you** lists what you haven't done yet, the same list as **To do** under the bell.
-2. **Today** shows today's meetings. Employees also see their attendance this month and this week's report.
+2. **Today** shows today's meetings. Employees see their next meeting, this week's report and what's waiting on them. At the very bottom, one quiet line gives an employee's attendance this month, with **History**.
 3. **Since you last looked** lists what happened to work items and blockers, grouped by day. Press **Mark as caught up** when you've read it, and next time you see only what's new.
 
 ## Needs your attention

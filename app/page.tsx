@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
+import { AttendanceLine } from "@/components/attendance-line";
 import { GitHubResultMessage } from "@/components/connect-first";
 import { NeedsYou } from "@/components/home/needs-you";
 import { SinceYouLastLooked } from "@/components/home/since";
@@ -43,6 +44,11 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       <Suspense fallback={<SectionSkeleton title="Since you last looked" />}>
         <SinceYouLastLooked from={day.parse(query.from)} to={day.parse(query.to)} />
       </Suspense>
+      {employee && (
+        <Suspense fallback={null}>
+          <AttendanceLine />
+        </Suspense>
+      )}
     </MemberShell>
   );
 }

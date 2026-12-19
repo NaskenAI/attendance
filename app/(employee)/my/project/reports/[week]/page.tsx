@@ -14,7 +14,7 @@ import { ReportEditor } from "./report-editor";
 
 export const metadata: Metadata = { title: "Weekly report" };
 
-export default async function MyReportPage({ params }: PageProps<"/my/reports/[week]">) {
+export default async function MyReportPage({ params }: PageProps<"/my/project/reports/[week]">) {
   const profile = await requireEmployee();
   const { week: start } = await params;
   const [account, weeks] = await Promise.all([getMyAccount(), getMyWeeks()]);
@@ -25,7 +25,7 @@ export default async function MyReportPage({ params }: PageProps<"/my/reports/[w
     <div className="max-w-2xl space-y-6">
       <PageHeader
         title={formatWeek(week.week_start)}
-        crumbs={[{ href: "/my/reports", label: "Weekly reports" }]}
+        crumbs={[{ href: "/my/project", label: account.project_name }, { href: "/my/project/reports", label: "Weekly reports" }]}
         description={
           isWritable(week.status) && week.status !== "optional" && week.status !== "reopened"
             ? `What you did this week. Due by the end of ${formatDay(week.due_on)}.`

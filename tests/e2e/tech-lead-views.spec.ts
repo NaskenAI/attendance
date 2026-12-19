@@ -41,7 +41,12 @@ test("the owner lets a tech lead view another project, where they see names only
   await leadPage.goto("/");
   const menu = await openMenu(leadPage);
   await expect(menu.getByRole("link", { name: "Manage project" })).toHaveCount(0);
-  await menu.getByRole("link", { name: "Projects" }).click();
+  // The projects they may view hang under their own project's item, marked View only.
+  const viewed = menu.getByRole("list", { name: "Other projects you can view" }).getByRole("link");
+  await expect(viewed).toHaveText([`${otherName}View only`]);
+  await expect(viewed).toHaveAttribute("href", `/projects/${other}`);
+  await leadPage.keyboard.press("Escape");
+  await leadPage.goto("/projects");
   const rows = leadPage.getByRole("table", { name: "Projects" }).getByRole("row");
   await expect(rows.nth(1)).toContainText(ownName);
   await expect(rows.nth(1)).toContainText("Tech lead");
@@ -50,7 +55,7 @@ test("the owner lets a tech lead view another project, where they see names only
 
   await leadPage.goto(`/projects/${other}`);
   await expect(leadPage.getByRole("heading", { level: 1, name: otherName })).toBeVisible();
-  await expect(leadPage.getByText("View only", { exact: true })).toBeVisible();
+  await expect(leadPage.locator("#content").getByText("View only", { exact: true })).toBeVisible();
   const tabs = leadPage.getByRole("navigation", { name: "Project pages" }).getByRole("link");
   await expect(tabs).toHaveText(["Overview", "Meetings", "People", "Reports", "Files"]);
   await expect(leadPage.getByRole("button", { name: /Start/ })).toHaveCount(0);

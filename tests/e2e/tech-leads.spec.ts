@@ -100,7 +100,8 @@ test("the owner sets a tech lead on the People tab", async ({ page, context }) =
 });
 
 test("a tech lead keeps their own pages, manages their project, and never acts on themselves", async ({ page, context }) => {
-  const projectId = await addProjectRow(`Led ${Date.now()}`);
+  const ledName = `Led ${Date.now()}`;
+  const projectId = await addProjectRow(ledName);
   const theirs = await addProjectRow(`Theirs ${Date.now()}`);
   const lead = await addPerson(projectId, "Lee Example");
   const mate = await addPerson(projectId, "Mia Example");
@@ -111,10 +112,19 @@ test("a tech lead keeps their own pages, manages their project, and never acts o
 
   await page.goto("/");
   const menu = await openMenu(page);
-  await expect(menu.getByRole("link")).toHaveText(["Home", "My work", "Calendar", "My time", "Weekly reports", "Reviews", "Knowledge", "Manage project"]);
-  await expect(menu.getByRole("link", { name: "Manage project" })).toHaveAttribute("href", `/projects/${projectId}`);
-  await page.keyboard.press("Escape");
-  await page.getByRole("link", { name: "See full history" }).click();
+  // No separate item to run the project: their project's item holds the extra tabs.
+  await expect(menu.getByRole("link")).toHaveText(["Home", ledName, "My work", "My time", "Knowledge"]);
+  await expect(menu.getByRole("link", { name: ledName })).toHaveAttribute("href", "/my/project");
+  await menu.getByRole("link", { name: ledName }).click();
+  const tabs = page.getByRole("navigation", { name: "Project pages" }).getByRole("link");
+  await expect(tabs).toContainText(["Overview", "Work", "Reviews", "Weekly reports", "Files", "Calendar", "Meetings", "People", "Project reports", "Settings"]);
+  await tabs.getByText("People", { exact: true }).click();
+  await expect(page).toHaveURL(`/projects/${projectId}/people`);
+  // The same tabs on their project's own pages, so they can go back.
+  await expect(tabs.first()).toHaveText("Overview");
+  await expect(tabs.first()).toHaveAttribute("href", "/my/project");
+  await page.goto("/");
+  await page.getByRole("link", { name: "History" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "My attendance" })).toBeVisible();
 
   await page.goto(`/meetings/${meetingId}`);

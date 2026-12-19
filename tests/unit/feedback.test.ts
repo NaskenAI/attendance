@@ -21,7 +21,7 @@ const request: Feedback = {
   title: "Priya Example can't save her report",
   details: "Priya pressed Save. Write to priya.example@gmail.com if needed. Example said it was slow.",
   impact: "blocks",
-  page: "/my/reports",
+  page: "/my/project/reports",
   app_version: "abc1234",
   time_zone: "Asia/Kolkata",
   browser: "Chrome 142 on macOS",
@@ -44,7 +44,7 @@ describe("Copy for Claude Code", () => {
   it("has everything needed, and never the sender's name or an email address", () => {
     const prompt = claudePrompt(request);
     expect(prompt.split("\n")[0]).toBe("Fix this bug in the Attendance app");
-    for (const part of ["Impact: Blocks me", "Page: /my/reports", "App version: abc1234", "Time zone: Asia/Kolkata", "Browser: Chrome 142 on macOS", "Sent by: an employee"]) {
+    for (const part of ["Impact: Blocks me", "Page: /my/project/reports", "App version: abc1234", "Time zone: Asia/Kolkata", "Browser: Chrome 142 on macOS", "Sent by: an employee"]) {
       expect(prompt).toContain(part);
     }
     expect(prompt).not.toMatch(/priya|@gmail/i);

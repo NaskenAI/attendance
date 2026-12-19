@@ -129,7 +129,7 @@ export function digestEmail(email: WaitingEmail, people: DigestPerson[], { appUr
           : []),
         {
           link: `Open ${name(person)}'s report`,
-          url: `${appUrl}${email.to_admin ? "/reports/weekly" : "/my/reports/team"}/${person.report_id}`,
+          url: `${appUrl}${email.to_admin ? "/reports/weekly" : "/my/project/reports/team"}/${person.report_id}`,
         },
       ]),
     ],
@@ -144,7 +144,7 @@ export function reminderEmail(email: WaitingEmail, { appUrl }: Options) {
     [
       { text: `Your report for ${formatWeek(email.week_start)} has not been submitted yet.` },
       { text: `It is due by the end of ${formatDay(email.due_on)}.` },
-      { link: "Write the report", url: `${appUrl}/my/reports/${email.week_start}` },
+      { link: "Write the report", url: `${appUrl}/my/project/reports/${email.week_start}` },
       { text: `A manager turned on reminders for everyone in ${project}. Only a manager can turn them off.` },
     ],
     settingsLink(appUrl),
@@ -159,7 +159,7 @@ export function githubReminderEmail(projectName: string, { appUrl }: Options) {
     [
       { text: `Your pull requests and reviews in ${project} don't count under your name yet, because your GitHub account isn't connected.` },
       { text: githubInstructions(appUrl) },
-      { link: "Open Reviews", url: `${appUrl}/my/reviews` },
+      { link: "Open Reviews", url: `${appUrl}/my/project/reviews#github` },
     ],
     { text: `A manager of ${project} sent this reminder.` },
   );

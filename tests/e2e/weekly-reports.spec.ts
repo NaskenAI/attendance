@@ -22,7 +22,7 @@ test("write, submit, reopen and submit a weekly report again", async ({ page, co
   const adminId = await createManager();
 
   await signInAs(context, userId);
-  await page.goto("/my/reports");
+  await page.goto("/my/project/reports");
   await expect(page.getByRole("link", { name: "Write this week's report" })).toBeVisible();
   const weeks = page.getByRole("table", { name: "Weekly reports" }).getByRole("row").filter({ has: page.getByRole("rowheader") });
   await expect(weeks).toHaveCount(3);
@@ -35,7 +35,7 @@ test("write, submit, reopen and submit a weekly report again", async ({ page, co
   await expect(page.getByText("Write what you did before submitting")).toBeVisible();
   // Typing goes on while the first draft is being saved, and none of it is lost.
   let typed = "";
-  await page.route("**/my/reports/**", async (route) => {
+  await page.route("**/my/project/reports/**", async (route) => {
     if (route.request().method() === "POST") await new Promise((done) => setTimeout(done, 600));
     await route.continue();
   });
@@ -46,12 +46,12 @@ test("write, submit, reopen and submit a weekly report again", async ({ page, co
   }
   await expect(page.getByLabel("What I did")).toHaveValue(typed);
   await expect(page.getByText("Draft saved")).toBeVisible();
-  await page.unroute("**/my/reports/**");
+  await page.unroute("**/my/project/reports/**");
   await page.reload();
   await expect(page.getByLabel("What I did")).toHaveValue("Line one\n<b>Line two</b>");
   // Going away and back with the browser brings up the latest draft, not an older one.
   // Saving is slow here, so they are back before it has finished.
-  await page.route("**/my/reports**", async (route) => {
+  await page.route("**/my/project/reports**", async (route) => {
     if (route.request().method() === "POST") await new Promise((done) => setTimeout(done, 1500));
     await route.continue();
   });
@@ -61,7 +61,7 @@ test("write, submit, reopen and submit a weekly report again", async ({ page, co
   await page.goBack();
   await expect(page.getByLabel("Blockers")).toHaveValue("Waiting for access");
   await expect(page.getByText("Draft saved")).toBeVisible({ timeout: 10_000 });
-  await page.unroute("**/my/reports**");
+  await page.unroute("**/my/project/reports**");
   await page.reload();
   await expect(page.getByLabel("Blockers")).toHaveValue("Waiting for access");
 
@@ -74,7 +74,7 @@ test("write, submit, reopen and submit a weekly report again", async ({ page, co
   await expect(row.getByRole("link")).toHaveCount(0);
 
   await signInAs(context, userId);
-  await page.goto(`/my/reports/${lastWeek}`);
+  await page.goto(`/my/project/reports/${lastWeek}`);
   // Submitting asks first, and says what it means. Cancelling changes nothing.
   const confirm = page.getByRole("alertdialog", { name: "Submit report?" });
   await page.getByRole("button", { name: "Submit report" }).click();
@@ -123,9 +123,9 @@ test("write, submit, reopen and submit a weekly report again", async ({ page, co
   await signInAs(context, userId);
   await page.goto(reportUrl);
   await expect(page).toHaveURL("/");
-  await page.goto("/my/reports");
+  await page.goto("/my/project/reports");
   await expect(weeks.nth(1)).toContainText("Reopened");
-  await page.goto(`/my/reports/${lastWeek}`);
+  await page.goto(`/my/project/reports/${lastWeek}`);
   await page.getByLabel("What I did").fill("Corrected");
   await page.getByRole("button", { name: "Submit again" }).click();
   await confirm.getByRole("button", { name: "Submit report" }).click();
@@ -149,6 +149,6 @@ test("weekly reports can be set up for a project and turned off", async ({ page,
   await expect(page.getByLabel("Due by the end of")).toHaveText("Wednesday");
 
   await signInAs(context, await createAuthUser(email));
-  await page.goto("/my/reports");
+  await page.goto("/my/project/reports");
   await expect(page.getByText("Your project does not use weekly reports")).toBeVisible();
 });

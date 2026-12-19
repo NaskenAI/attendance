@@ -49,7 +49,10 @@ export default async function ProjectLayout({ params, children }: LayoutProps<"/
         description={about.filter(Boolean).join(" ")}
         actions={!viewOnly && !project.archived && overview.people > 0 && <MeetingAction project={overview} />}
       />
-      <ProjectTabs projectId={project.id} canManage={overview.can_manage} email={isTeamEmailReady() || isReportEmailReady()} work={!viewOnly} />
+      <ProjectTabs projectId={project.id} canManage={overview.can_manage} email={isTeamEmailReady() || isReportEmailReady()} work={!viewOnly}
+        // A tech lead on their own project sees their own pages too, with the same tabs as under it in the menu.
+        own={profile.lead?.project_id === project.id ? { lead: true } : undefined}
+      />
       {children}
     </>
   );

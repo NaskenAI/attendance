@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { movedAddress } from "@/lib/addresses";
 import { noAttention, type Attention, type ReadKind } from "@/lib/attention-state";
 import { isGitHubReady } from "@/lib/github";
 import { createClient } from "@/lib/supabase/server";
@@ -13,7 +14,13 @@ export const getAttention = cache(async (): Promise<Attention> => {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("my_attention", { p_github: isGitHubReady() });
   if (error || !data) return noAttention;
-  return data as unknown as Attention;
+  const attention = data as unknown as Attention;
+  return {
+    ...attention,
+    // Connecting GitHub opens at the connection, on the project's Reviews tab.
+    todo: attention.todo.map((entry) => ({ ...entry, href: entry.kind === "github" ? "/my/project/reviews#github" : movedAddress(entry.href) })),
+    news: attention.news.map((entry) => ({ ...entry, href: movedAddress(entry.href) })),
+  };
 });
 
 /** Which of the rows a list shows are unread for the viewer. */

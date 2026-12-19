@@ -289,7 +289,7 @@ test("targets, the weekly report's hours and the app's manifest", async ({ page,
   await page.getByRole("link", { name: "Summary" }).last().click();
   expect(await readFile(await (await saved).path(), "utf8")).toContain("Hours worked,2.5");
 
-  await page.goto(`/my/reports/${monday}`);
+  await page.goto(`/my/project/reports/${monday}`);
   await expect(page.getByText("Time tracked on this project in the week: 2 h 30 min")).toBeVisible();
 
   // A new manager without projects has the clock and the page too.

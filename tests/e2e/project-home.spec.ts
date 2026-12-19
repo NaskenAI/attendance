@@ -130,16 +130,18 @@ test("an employee starts from their project", async ({ page, context }) => {
   await expect(page.getByText("Evening batch")).toBeVisible();
   await expect(page.getByText("6:00 pm Kolkata time").first()).toBeVisible();
   await expect(page.getByText("You attended")).toBeVisible();
-  await expect(page.getByText(/^[12] of [12] meetings?$/)).toBeVisible();
-  await expect(page.getByRole("table", { name: "My register" }).getByRole("row", { name: /Mine Example/ })).toContainText(": attended");
-  await expect(page.getByText("No one else has submitted a report yet")).toBeVisible();
+  // Attendance is one quiet line at the bottom: no register, no rate.
+  await expect(page.getByText(/^Attendance: [12] of [12] meetings? this month · History$/)).toBeVisible();
+  await expect(page.getByRole("table", { name: "My register" })).toHaveCount(0);
+  // Nobody else has submitted a report, so that part is left out.
+  await expect(page.getByText("No one else has submitted a report yet")).toHaveCount(0);
   await expect(page.getByRole("table", { name: "Newest files" }).getByRole("rowheader")).toHaveCount(5);
   await expectNoSidewaysScroll(page);
 
   await page.getByRole("link", { name: "Add a link" }).click();
   await expect(page.getByLabel("Title")).toBeVisible();
   await page.getByRole("button", { name: "Close" }).click();
-  await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name }).click();
+  await page.getByRole("navigation", { name: "Project pages" }).getByRole("link", { name: "Overview" }).click();
   await page.getByRole("link", { name: /^Write/ }).click();
   await page.getByLabel("What I did").fill("Started");
   await expect(page.getByText(/Draft saved/)).toBeVisible();
@@ -147,7 +149,7 @@ test("an employee starts from their project", async ({ page, context }) => {
   await expect(page.getByRole("link", { name: /^Continue/ })).toBeVisible();
 });
 
-test("a full register fits a phone", async ({ page, context }) => {
+test("a full register fits a phone, and an employee's own project shows none", async ({ page, context }) => {
   const projectId = await addProjectRow(`Full ${Date.now()}`);
   const email = uniqueEmail("full");
   const employeeId = await addEmployeeRow(projectId, "Full Example", { email });
@@ -161,6 +163,7 @@ test("a full register fits a phone", async ({ page, context }) => {
 
   await signInAs(context, await createAuthUser(email));
   await page.goto("/my/project");
-  await expect(page.getByRole("table", { name: "My register" })).toBeVisible();
+  await expect(page.getByText(/^Attendance: \d+ of \d+ meetings? this month · History$/)).toBeVisible();
+  await expect(page.getByRole("table", { name: "My register" })).toHaveCount(0);
   await expectNoSidewaysScroll(page);
 });

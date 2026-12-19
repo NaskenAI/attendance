@@ -25,6 +25,6 @@ test("the left panel fits a 1440 by 800 screen for the Owner and for a tech lead
   await giveAccess(lead, project, "view");
   await signInAs(context, lead);
   await page.goto("/");
-  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Manage project" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Fits" })).toHaveAttribute("href", "/my/project");
   await expectSidebarFits(page);
 });

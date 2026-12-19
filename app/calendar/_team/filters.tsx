@@ -8,7 +8,7 @@ import { kinds, ME, type TimelineChoice } from "@/lib/timeline";
 type Named = { id: string; name: string };
 
 /** Each list opens the page again with that filter. A filter that matches nothing today stays in its list. */
-export function Filters({ choice, projects, people }: { choice: TimelineChoice; projects: Named[]; people: Named[] }) {
+export function Filters({ choice, projects, people, base = "/calendar" }: { choice: TimelineChoice; projects: Named[]; people: Named[]; base?: string }) {
   const router = useRouter();
   const keep = (list: { value: string; label: string }[], value: string | undefined, label: string) =>
     value && !list.some((option) => option.value === value) ? [...list, { value, label }] : list;
@@ -28,7 +28,7 @@ export function Filters({ choice, projects, people }: { choice: TimelineChoice; 
             help={help}
             value={choice[key] ?? ""}
             options={[{ value: "", label: all }, ...options]}
-            onValueChange={(value) => router.push(withParams("/calendar", { ...choice, view: "team", [key]: value || undefined }))}
+            onValueChange={(value) => router.push(withParams(base, { ...choice, view: "team", [key]: value || undefined }))}
           />
         </div>
       ))}

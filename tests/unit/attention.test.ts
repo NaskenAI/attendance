@@ -45,13 +45,14 @@ describe("the tab title", () => {
 
   it("matches sidebar counts to their items", () => {
     const counts = { reviews: 1, work: 2, feedback: 3, inbox: 4, knowledge: 5, reports: 6, email: 7 };
-    expect(unreadFor("/my/reviews", counts, "employee")).toBe(1);
     expect(unreadFor("/work", counts, "employee")).toBe(2);
     expect(unreadFor("/knowledge", counts, "admin")).toBe(5);
     expect(unreadFor("/feedback/inbox", counts, "super_admin")).toBe(4);
-    expect(unreadFor("/my/reports", counts, "employee")).toBe(6);
+    // Reviews, team reports and team email are all tabs of an employee's project.
+    expect(unreadFor("/my/project", counts, "employee")).toBe(1 + 6 + 7);
     expect(unreadFor("/projects", counts, "admin")).toBe(7);
-    expect(unreadFor("/projects/some-project", counts, "employee")).toBe(7);
+    // A project a tech lead only views has no Email tab.
+    expect(unreadFor("/projects/some-project", counts, "employee")).toBe(0);
     expect(unreadFor("/", counts, "admin")).toBe(0);
     expect(unreadFor("/time", counts, "employee")).toBe(0);
   });

@@ -18,7 +18,7 @@ export function TeamReportTable({ caption, reports, unread }: Props) {
         values: [report.full_name],
         cells: [
           <Person key="name" name={report.full_name}>
-            <RowLink href={`/my/reports/team/${report.report_id}`}>
+            <RowLink href={`/my/project/reports/team/${report.report_id}`}>
               <Unread unread={Boolean(unread?.has(report.report_id))}>{report.full_name}</Unread>
             </RowLink>
           </Person>,

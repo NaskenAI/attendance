@@ -46,7 +46,7 @@ test("connect GitHub, submit a report and see its activity", async ({ page, cont
   await expectNoSidewaysScroll(page);
 
   // The report is locked at once. The activity follows by itself.
-  await page.goto(`/my/reports/${week}`);
+  await page.goto(`/my/project/reports/${week}`);
   await page.getByLabel("What I did").fill("Export");
   await page.getByRole("button", { name: "Submit report" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Submit report" }).click();

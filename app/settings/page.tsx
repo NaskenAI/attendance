@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { RetentionForm } from "@/app/(app)/leavers/retention-form";
+import { GitHubResultMessage } from "@/components/connect-first";
 import { DataTable } from "@/components/data-table";
+import { GitHubConnection } from "@/components/github-connection";
 import { PageHeader } from "@/components/page-header";
 import { PrivacyNotice } from "@/components/privacy-notice";
 import { SharingForm } from "@/components/sharing-form";
@@ -11,6 +13,7 @@ import { getAttention } from "@/lib/attention-data";
 import { requireMember } from "@/lib/auth";
 import { formatDate, formatDay } from "@/lib/dates";
 import { isGitHubReady } from "@/lib/github";
+import { githubMessage } from "@/lib/github-return";
 import { isReportEmailReady } from "@/lib/report-emails";
 import { getPeopleToShareWith, getSharing } from "@/lib/sharing-data";
 import { createClient } from "@/lib/supabase/server";
@@ -27,8 +30,9 @@ export const metadata: Metadata = { title: "Settings" };
 const roleNames = { super_admin: "Owner", admin: "Manager", employee: "Employee" } as Record<string, string>;
 
 /** Everything a person sets for themselves, in one place. The Owner also sets a few things for the organisation. */
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
   const profile = await requireMember();
+  const { github } = await searchParams;
   const owner = profile.role === "super_admin";
   // A tech lead gets the same emails about their project as a manager.
   const isAdmin = profile.role !== "employee" || profile.lead !== null;
@@ -53,6 +57,7 @@ export default async function SettingsPage() {
     ["display", "Display"],
     ["time-tracking", "Time tracking"],
     ["sharing", "Sharing"],
+    ...(hasTeam ? [["connected-accounts", "Connected accounts"]] : []),
     ["privacy", "Privacy"],
     ...(owner ? [["organisation", "Organisation"]] : []),
   ];
@@ -117,6 +122,13 @@ export default async function SettingsPage() {
           <SharingForm kind="time" idPrefix="time-" people={people} hasTeam={hasTeam} initial={time} />
         </Group>
       </Section>
+
+      {hasTeam && (
+        <Section id="connected-accounts" title="Connected accounts" description="Accounts elsewhere that count your work under your name.">
+          <GitHubResultMessage message={githubMessage(github)} />
+          <GitHubConnection back="/settings" nested empty="Your project has no GitHub repositories yet, so there is nothing to connect. A manager can add them." />
+        </Section>
+      )}
 
       <Section id="privacy" title="Privacy" description="What this app stores, why, and who can see it.">
         <PrivacyNotice nested />

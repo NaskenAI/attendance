@@ -4,10 +4,16 @@ import type { ReportEmployee } from "@/lib/report";
 
 const SHOWN = 25;
 
-type Props = { employees: ReportEmployee[]; showProject?: boolean; link?: boolean };
+type Props = {
+  employees: ReportEmployee[];
+  showProject?: boolean;
+  link?: boolean;
+  /** An employee's own view: missed meetings are grey, not red. */
+  quiet?: boolean;
+};
 
 /** One bar per employee: meetings attended and missed, with both numbers written out. */
-export function AttendanceBars({ employees, showProject, link }: Props) {
+export function AttendanceBars({ employees, showProject, link, quiet }: Props) {
   // Every bar shares one scale, so its length is the number of meetings expected.
   const longest = Math.max(...employees.map(({ expected }) => expected), 1);
   const list = (some: ReportEmployee[]) => (
@@ -39,7 +45,7 @@ export function AttendanceBars({ employees, showProject, link }: Props) {
               <div className="rounded-full bg-primary" style={{ width: `${(employee.attended / longest) * 100}%` }} />
             )}
             {employee.missed > 0 && (
-              <div className="rounded-full bg-destructive" style={{ width: `${(employee.missed / longest) * 100}%` }} />
+              <div className={quiet ? "rounded-full bg-muted-foreground/40" : "rounded-full bg-destructive"} style={{ width: `${(employee.missed / longest) * 100}%` }} />
             )}
           </div>
         </li>
@@ -60,7 +66,7 @@ export function AttendanceBars({ employees, showProject, link }: Props) {
         </details>
       )}
       <p className="text-xs text-muted-foreground">
-        Teal is attended, red is missed.{employees.length > 1 && " A longer bar means more meetings were expected."}
+        Teal is attended, {quiet ? "grey" : "red"} is missed.{employees.length > 1 && " A longer bar means more meetings were expected."}
       </p>
     </figure>
   );

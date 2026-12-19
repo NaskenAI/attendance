@@ -6,16 +6,16 @@ A tech lead is an employee who also helps run their own project. The Owner choos
 
 | Item | What it's for |
 | --- | --- |
-| **Manage project** | Your project's pages: overview, meetings, people, reports, reviews, files and work. |
-| **Projects** | In place of **Manage project** once the Owner lets you view other projects: yours first, marked **Tech lead**, then the others, marked **View only**. |
+| **My project** | Shown with your project's name, as for every employee. As a tech lead, its tabs also include your level's: **Meetings**, **People** and **Project reports**, and with **Edit** also **Email** and **Settings**. |
+| **View only** | Under your project's item, smaller: each other project the Owner lets you view. |
 
-It sits in the left panel after your own items from [For employees](/knowledge/guide/employees).
+There is no separate item for running the project: it is the same page as in [For employees](/knowledge/guide/employees), with more tabs.
 
 ## What you can see
 
-1. Open **Manage project** in the left panel.
-2. With **View** access you can see the **Overview**, **Meetings**, **People**, **Work**, **Reports** and **Files** tabs.
-3. The **Reports** tab has your project's attendance, weekly reports and code reviews, to read and download. **Code reviews** counts requests made in the app and reviewers asked on GitHub alike; the pull request list says which with **Asked here** or **Asked on GitHub**.
+1. Open your project's item in the left panel.
+2. With **View** access you see your own tabs plus **Meetings**, **People** and **Project reports**.
+3. The **Project reports** tab has your project's attendance, weekly reports and code reviews, to read and download. **Code reviews** counts requests made in the app and reviewers asked on GitHub alike; the pull request list says which with **Asked here** or **Asked on GitHub**.
 4. The **People** tab shows who is on your project.
 
 ## What you can change
@@ -32,7 +32,7 @@ With **Edit** access you can also:
 
 The Owner can let you view other projects too. Only the Owner can give or remove this, and only **View**.
 
-1. Open **Projects** in the left panel and choose a project marked **View only**. The same label shows beside its name.
+1. In the left panel, under your project's item, choose a project marked **View only**. The same label shows beside its name.
 2. You can read its **Overview**, **Meetings**, **People**, **Reports** and **Files**, as a manager with **View** access can.
 3. Its **People** tab shows names only. You don't see their email, phone, notes or employee ID, and there is no **Email** tab.
 4. You can't change anything there: no buttons to start meetings, take attendance, reopen reports or edit people. Its **Work** tab and Knowledge pages are for its own team.

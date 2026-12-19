@@ -43,7 +43,7 @@ export const howTo = {
   myAttendance: "/knowledge/guide/employees#see-your-attendance",
   myReports: "/knowledge/guide/employees#write-and-submit-a-weekly-report",
   myReviews: "/knowledge/guide/employees#review-requests",
-  myProject: "/knowledge/guide/employees#where-things-are",
+  myProject: "/knowledge/guide/employees#your-project",
   knowledge: "/knowledge/guide/employees#read-knowledge-and-confirm-required-pages",
   sendFeedback: "/knowledge/guide/employees#send-feedback",
   feedbackInbox: "/knowledge/guide/owner#the-feedback-inbox",

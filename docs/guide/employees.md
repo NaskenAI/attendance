@@ -6,19 +6,28 @@ What everyone on a project can do. Start with [Getting started](/knowledge/guide
 
 | Item | What it's for |
 | --- | --- |
-| **Home** | What needs you, your meeting today, your attendance this month and this week's report. **Open** your project from here. |
+| **Home** | What needs you, your next meeting, this week's report and what's waiting on you. |
+| **My project** | Shown with your project's name, straight under Home. Its tabs: **Overview**, **Work**, **Reviews**, **Weekly reports**, **Files** and **Calendar**. |
 | **My work** | Work items: what people asked you for, and what you asked others. Also blockers and your own to-dos. |
-| **Calendar** | Your events and who can see them, and **Team day** for everyone's day. |
 | **My time** | Clock in and out and see your hours. |
-| **Weekly reports** | Your weekly reports: write, submit and look back. |
-| **Reviews** | Pull requests waiting for your review, and the reviews you asked for. |
 | **Knowledge** | The company's rules, best practices and how-tos, and your project's own pages. |
 | **Send feedback** | Tell the Owner something is broken, or suggest an idea. |
 | **Help** | This guide. |
-| **Settings** | In the account menu: your time zone, emails, theme, tips and sharing. |
+| **Settings** | In the account menu: your time zone, emails, theme, tips, sharing and **Connected accounts**. |
 | **Sign out** | In the account menu. |
 
-Your full attendance history is on [My attendance](/my/attendance), linked from **See full history** on Home. Your project's own page, with its files and the team's reports, is at [My project](/my/project).
+## Your project
+
+Your project's item in the left panel opens [its page](/my/project). The tabs:
+
+- **Overview**: your next meeting and this week's report, what's waiting on you and what you asked in this project, the team's latest weekly reports, the five newest files, the project's Knowledge pages. A part with nothing in it is left out.
+- **Work**: the project's work items and blockers that you can see, with **New work item** and **Raise a blocker**.
+- **Reviews**: pull requests waiting for your review, your requests, your last 30 days, **Request a review** and **Connect GitHub**.
+- **Weekly reports**: write, submit and look back at yours, and read the team's when your project shares them.
+- **Files**: links to the project's documents.
+- **Calendar**: month, week, day and **Team day**, with the project's meetings, your events and your to-do dates.
+
+Old links to Calendar, Reviews and Weekly reports still work: they open the same tab of your project.
 
 ## Clock in and out and choose a project
 
@@ -31,13 +40,13 @@ Your full attendance history is on [My attendance](/my/attendance), linked from 
 
 ## See your attendance
 
-1. [Home](/) shows this month's total under **Attendance this month**.
-2. Press **See full history**, or open [My attendance](/my/attendance).
+1. At the very bottom of [Home](/), and of your project's **Overview**, one line says how many meetings you attended this month.
+2. Press **History** on that line, or open [My attendance](/my/attendance).
 3. **Meeting history** lists each meeting and whether you attended or missed it.
 
 ## Write and submit a weekly report
 
-1. Open [Weekly reports](/my/reports).
+1. Open your project's [Weekly reports](/my/project/reports) tab.
 2. Press **Write this week's report**.
 3. Fill in **What I did**, **What's next** and **Blockers**. The draft saves itself.
 4. Press **Submit report**, then **Submit report** again to confirm.
@@ -47,15 +56,16 @@ Your full attendance history is on [My attendance](/my/attendance), linked from 
 
 Connect your GitHub account so your commits, pull requests and reviews count under your name. Nothing is posted for you.
 
-1. Open [Reviews](/my/reviews) or [My attendance](/my/attendance).
+1. Open your project's [Reviews](/my/project/reviews) tab, or **Connected accounts** in [Settings](/settings#connected-accounts).
 2. Press **Connect GitHub**.
 3. Approve it on GitHub. You come back to the same page with a message saying it is connected.
+4. To stop, press **Disconnect GitHub** in the same place.
 
 ## Review requests
 
-1. Open [Reviews](/my/reviews). **Waiting for me** lists pull requests that wait for your review. Each says **Asked here** or **Asked on GitHub**. New ones also show under **Needs you** on [Home](/) and in the bell, in bold until you open them.
+1. Open your project's [Reviews](/my/project/reviews) tab. **Waiting for me** lists pull requests that wait for your review. Each says **Asked here** or **Asked on GitHub**. New ones also show under **Needs you** on [Home](/) and in the bell, in bold until you open them.
 2. Open one and review it on GitHub. Your review ends the request.
-3. To ask others, press **Request a review**, or open [Request a review](/my/reviews/request).
+3. To ask others, press **Request a review**, or open [Request a review](/my/project/reviews/request).
 4. Choose your open **Pull request** and one to three **Reviewers** from your project, and press **Send review request**. They see it in the app at once. When email is set up, they also get an email, and you can add a **Note (optional)** for it.
 5. Asking for a reviewer on GitHub counts too: once the app reads the pull request again, that person sees it here as **Asked on GitHub**. If you take them off on GitHub, or the pull request closes or merges, the request ends. Someone already asked on GitHub can't be asked again here.
 6. **My requests** shows what you asked for, and **My last 30 days** your own reviews.
@@ -64,7 +74,7 @@ Connect your GitHub account so your commits, pull requests and reviews count und
 
 1. Open [My work](/work?tab=to-dos) and choose **My to-dos**. Type in **New to-do**, add **Due (optional)**, and press **Add to-do**.
 2. Press **Sharing** to choose who can see your to-dos. **Shared with me** lists other people's to-dos you can see.
-3. Open [Calendar](/calendar) and press **New event** to add one.
+3. Open your project's [Calendar](/my/project/calendar) tab and press **New event** to add one.
 4. Choose **Team day** to see your day and what others share with you side by side, with your projects' meetings.
 5. Press **Sharing**, choose under **Who can see it**: **Only me**, **My project team** or **Chosen people**, then press **Save sharing**.
 6. All three sharing choices, for to-dos, events and time, are also together under **Sharing** in [Settings](/settings#sharing).

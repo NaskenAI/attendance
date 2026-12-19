@@ -176,3 +176,16 @@ export function workTable(items: WorkItem[]): Table {
     ]),
   };
 }
+
+/**
+ * Where an employee's team's blockers are: their project's Work tab. My work is only what involves them,
+ * so for an employee every link to a blocker opens there; managers and the Owner keep the blocker's page.
+ */
+export const teamBlockers = "/my/project/work#blockers";
+
+/** Where a link to a blocker goes, for this viewer. */
+export const blockerAddress = (id: string, employee: boolean) => (employee ? teamBlockers : `/work/blockers/${id}`);
+
+/** Where an entry of the catch-up feed opens. */
+export const catchUpAddress = (entry: { item_id?: string | null; blocker_id?: string | null }, employee: boolean) =>
+  entry.item_id ? `/work/${entry.item_id}` : blockerAddress(entry.blocker_id ?? "", employee);

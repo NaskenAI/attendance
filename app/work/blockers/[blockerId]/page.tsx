@@ -9,6 +9,8 @@ import { markOpened } from "@/lib/attention-data";
 import { requireMember } from "@/lib/auth";
 import { getClock } from "@/lib/time-data";
 import { formatDateTime } from "@/lib/dates";
+import { getMyAccount } from "@/lib/my-account";
+import { teamBlockers } from "@/lib/work";
 import { getBlocker } from "@/lib/work-data";
 import { SettleBlocker, TakeBlocker } from "../../forms";
 
@@ -17,7 +19,7 @@ export const metadata: Metadata = { title: "Blocker" };
 const said = { raised: "raised it", taken: "is on it", released: "is no longer on it", resolved: "resolved it", reopened: "reopened it" } as const;
 
 export default async function BlockerPage({ params, searchParams }: PageProps<"/work/blockers/[blockerId]">) {
-  await requireMember();
+  const profile = await requireMember();
   const { timezone } = await getClock();
   const id = z.uuid().safeParse((await params).blockerId);
   if (!id.success) notFound();
@@ -28,7 +30,10 @@ export default async function BlockerPage({ params, searchParams }: PageProps<"/
   return (
     <div className="max-w-3xl space-y-6">
       {(await searchParams).added === "1" && <ToastFromAddress message="Blocker raised" />}
-      <PageHeader title={blocker.what} crumbs={[{ href: "/work", label: "My work" }]} description={`Raised by ${blocker.raiser} in ${blocker.project}.`} />
+      <PageHeader
+        title={blocker.what}
+        // An employee's team's blockers are on their project's Work tab.
+        crumbs={profile.role === "employee" ? [{ href: "/my/project", label: (await getMyAccount()).project_name }, { href: teamBlockers, label: "Work" }] : [{ href: "/work", label: "My work" }]} description={`Raised by ${blocker.raiser} in ${blocker.project}.`} />
       <Status tone={resolved ? "good" : "warn"}>{resolved ? `Resolved by ${blocker.resolver}` : blocker.taker ? `${blocker.taker} is on it` : "Blocked, nobody on it yet"}</Status>
       <p className="break-words whitespace-pre-line">{blocker.why}</p>
       {blocker.unblocker && <p>Who can unblock it: {blocker.unblocker}</p>}

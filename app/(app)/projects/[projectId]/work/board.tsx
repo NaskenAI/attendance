@@ -1,4 +1,5 @@
 import { ListChecks } from "lucide-react";
+import Link from "next/link";
 import { NewWorkItem, RaiseBlocker } from "@/app/work/forms";
 import { BlockerTable, ItemTable } from "@/app/work/work-tables";
 import { EmptyState } from "@/components/empty-state";
@@ -16,13 +17,15 @@ type Props = {
   path: string;
   /** Whether the history can be downloaded from here. */
   download?: boolean;
+  /** One quiet line above Overdue, such as what an employee sees of it. */
+  note?: string;
 };
 
 /**
  * A project's open and overdue items, its blockers, and the whole history with filters. Each person
  * sees only the items the database lets them see.
  */
-export async function ProjectWorkBoard({ project, filter, path, download = true }: Props) {
+export async function ProjectWorkBoard({ project, filter, path, download = true, note }: Props) {
   const [board, history, people, askable] = await Promise.all([
     getProjectWork(project.id, filter.from, filter.to),
     getWorkHistory(project.id, filter),
@@ -40,19 +43,26 @@ export async function ProjectWorkBoard({ project, filter, path, download = true 
 
   return (
     <>
-      {here.length > 0 && !project.archived && (
-        <div className="flex flex-wrap gap-2">
-          <NewWorkItem projects={here} />
-          <RaiseBlocker projects={here} />
-        </div>
-      )}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {here.length > 0 && !project.archived && (
+          <div className="flex flex-wrap gap-2">
+            <NewWorkItem projects={here} />
+            <RaiseBlocker projects={here} />
+          </div>
+        )}
+        {/* What involves the viewer themselves is on My work; this is the team's board. */}
+        <Link href="/work" className="link ml-auto inline-flex min-h-9 items-center text-sm pointer-coarse:min-h-11">
+          My work
+        </Link>
+      </div>
+      {note && <p className="text-xs text-muted-foreground">{note}</p>}
       <ListPart title={`Overdue (${overdue.length})`} action={<MarkAllRead kind="work_item" ids={unreadIn(overdue)} />}>
         {overdue.length > 0 ? <ItemTable caption="Overdue work items" items={overdue} show="both" unread={unread} /> : <p className="text-muted-foreground">Nothing is overdue. Items not done by their due date show here.</p>}
       </ListPart>
       <ListPart title={`Open (${board.open.length})`} action={<MarkAllRead kind="work_item" ids={unreadIn(board.open)} />}>
         {board.open.length > 0 ? <ItemTable caption="Open work items" items={board.open} show="both" unread={unread} /> : <EmptyState icon={ListChecks} text="No open work items. Press New work item to ask someone on this project for something." />}
       </ListPart>
-      <ListPart title={`Blockers (${board.blockers.length})`} action={<MarkAllRead kind="blocker" ids={unreadIn(board.blockers, unreadBlockers)} />}>
+      <ListPart id="blockers" title={`Blockers (${board.blockers.length})`} action={<MarkAllRead kind="blocker" ids={unreadIn(board.blockers, unreadBlockers)} />}>
         {board.blockers.length > 0 ? <BlockerTable caption="Open blockers" blockers={board.blockers} unread={unreadBlockers} /> : <p className="text-muted-foreground">Nothing is blocked. Press Raise a blocker when something is stuck.</p>}
       </ListPart>
       <ListPart title={`Resolved (${board.resolved.length})`}>

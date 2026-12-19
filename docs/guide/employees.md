@@ -8,7 +8,7 @@ What everyone on a project can do. Start with [Getting started](/knowledge/guide
 | --- | --- |
 | **Home** | What needs you, your next meeting, this week's report and what's waiting on you. |
 | **My project** | Shown with your project's name, straight under Home. Its tabs: **Overview**, **Work**, **Reviews**, **Weekly reports**, **Files** and **Calendar**. |
-| **My work** | Work items: what people asked you for, and what you asked others. Also blockers and your own to-dos. |
+| **My work** | What involves you: **Asked of me**, **I asked** and **My to-dos**. |
 | **My time** | Clock in and out and see your hours. |
 | **Knowledge** | The company's rules, best practices and how-tos, and your project's own pages. |
 | **Send feedback** | Tell the Owner something is broken, or suggest an idea. |
@@ -21,7 +21,9 @@ What everyone on a project can do. Start with [Getting started](/knowledge/guide
 Your project's item in the left panel opens [its page](/my/project). The tabs:
 
 - **Overview**: your next meeting and this week's report, what's waiting on you and what you asked in this project, the team's latest weekly reports, the five newest files, the project's Knowledge pages. A part with nothing in it is left out.
-- **Work**: the project's work items and blockers that you can see, with **New work item** and **Raise a blocker**.
+- **Work**: the team's board: the work items you asked for or were asked to do, and the whole team's blockers, with history, **New work item** and **Raise a blocker**.
+
+**My work** is for what involves you; your project's **Work** tab is for the team's board, with everyone's blockers and the history. Links to a blocker, from the bell, **Needs you** or **Since you last looked**, open the **Work** tab at **Blockers**.
 - **Reviews**: pull requests waiting for your review, your requests, your last 30 days, **Request a review** and **Connect GitHub**.
 - **Weekly reports**: write, submit and look back at yours, and read the team's when your project shares them.
 - **Files**: links to the project's documents.
@@ -94,10 +96,10 @@ A work item asks someone for something and keeps track of it until it is done.
 
 ## Raise a blocker and press "I'm on it"
 
-1. Open [My work](/work) and press **Raise a blocker**.
+1. Open your project's [Work](/my/project/work) tab, or [My work](/work), and press **Raise a blocker**.
 2. Fill in **What is blocked?**, **Why?** and **Who can unblock it? (optional)**.
 3. Press **Raise blocker**. Everyone on the project can see it.
-4. If you can help with someone's blocker, open it and press **I'm on it**. A work item is made for you.
+4. Your team's blockers are under **Blockers** on the [Work](/my/project/work#blockers) tab. If you can help with one, open it and press **I'm on it**. A work item is made for you.
 5. When you mark that item done, the blocker resolves by itself.
 
 ## Since you last looked

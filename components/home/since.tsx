@@ -4,14 +4,15 @@ import { HomeSection } from "@/components/home/home-section";
 import { MarkAllRead, Unread } from "@/components/unread";
 import { getUnread } from "@/lib/attention-data";
 import { formatDateTime, formatDay } from "@/lib/dates";
-import { describeEntry, type CatchUpEntry } from "@/lib/work";
+import { getViewer } from "@/lib/auth";
+import { catchUpAddress, describeEntry, type CatchUpEntry } from "@/lib/work";
 import { getCatchUp } from "@/lib/work-data";
-
-const href = (entry: CatchUpEntry) => (entry.item_id ? `/work/${entry.item_id}` : `/work/blockers/${entry.blocker_id}`);
 
 /** What happened to work items and blockers since the viewer last caught up (or in the days asked for), by day. */
 export async function SinceYouLastLooked({ from, to }: { from?: string; to?: string }) {
   const chosen = Boolean(from || to);
+  const employee = (await getViewer())?.profile?.role === "employee";
+  const href = (entry: CatchUpEntry) => catchUpAddress(entry, employee);
   const data = await getCatchUp(from, to);
   const entries = data.days.flatMap(({ entries: list }) => list);
   const [unread, unreadBlockers] = await Promise.all([

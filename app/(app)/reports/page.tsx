@@ -27,7 +27,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
 
   return (
     <>
-      <PageHeader title="Reports" description={`Across ${role === "super_admin" ? "every project" : "your projects"}. Choose a project to see only its own.`} />
+      <PageHeader help="reports" title="Reports" description={`Across ${role === "super_admin" ? "every project" : "your projects"}. Choose a project to see only its own.`} />
       {projects.length === 0 ? (
         <NoProjects role={role} />
       ) : (

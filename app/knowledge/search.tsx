@@ -19,7 +19,7 @@ export function KnowledgeSearch({ initial }: { initial?: string }) {
       }}
     >
       <div className="flex-1">
-        <Field help="Find pages by words in their title or text." name="q" id="knowledge-search" label="Search titles and text" type="search" maxLength={100} value={term} onChange={(event) => setTerm(event.target.value)} />
+        <Field name="q" id="knowledge-search" label="Search titles and text" type="search" maxLength={100} value={term} onChange={(event) => setTerm(event.target.value)} />
       </div>
       <Button type="submit" variant="outline">
         <Search aria-hidden="true" />

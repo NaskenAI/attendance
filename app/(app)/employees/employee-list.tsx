@@ -57,19 +57,18 @@ export function EmployeeList({ employees, caption, showProject, register, leads,
           { label: "Rate", numeric: true, sort: "asc" as const, help: "The share of meetings attended, out of those they were expected at." },
         ]
       : []),
-    ...(leads ? [{ label: "Tech lead", help: techLeadHelp }] : []),
+    ...(leads ? [{ label: "Tech lead", help: techLeadHelp, phone: true }] : []),
   ];
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div className="w-full max-w-sm">
-          <FieldFrame help="Find someone by part of their name or their employee ID." id="search" label="Search">
+          <FieldFrame id="search" label="Search">
             <Input
               id="search"
               type="search"
               autoComplete="off"
-              aria-describedby="search-help"
               placeholder="Priya or 1024"
               value={search}
               onChange={(event) => setSearch(event.target.value)}

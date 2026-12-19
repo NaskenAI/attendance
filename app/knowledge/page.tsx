@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { z } from "zod";
 import { EmptyState } from "@/components/empty-state";
-import { HowThisPageWorks } from "@/components/how-this-page-works";
 import { MarkAllRead } from "@/components/unread";
 import { getUnread } from "@/lib/attention-data";
 import { PageHeader } from "@/components/page-header";
@@ -15,6 +14,7 @@ import { changes } from "@/lib/knowledge";
 import { guideFor } from "@/lib/guide";
 import { getKnowledgeHome } from "@/lib/knowledge-data";
 import { PageList } from "./page-list";
+import { KnowledgeMenu } from "./knowledge-menu";
 import { KnowledgeSearch } from "./search";
 
 export const metadata: Metadata = { title: "Knowledge" };
@@ -31,32 +31,19 @@ export default async function KnowledgePage({ searchParams }: PageProps<"/knowle
   const updated = [...new Map(everyPage.filter(({ id }) => unread.has(id)).map((page) => [page.id, page])).values()];
   const nothing = sections.every(({ pages }) => pages.length === 0) && home.projects.length === 0;
   return (
-    <div className="space-y-8">
-      <PageHeader
+    <div className="space-y-6">
+      <PageHeader help="knowledge"
         title="Knowledge"
         description="The company's rules, best practices and how-tos, and your project's."
         actions={
-          <div className="flex flex-wrap gap-2">
-            <Button asChild variant="outline">
-              <Link href="/knowledge/drafts">My drafts</Link>
-            </Button>
-            {home.publishes && (
-              <Button asChild variant="outline">
-                <Link href="/knowledge/review">To review ({home.to_review})</Link>
-              </Button>
-            )}
-            {home.manages_sections && (
-              <Button asChild variant="outline">
-                <Link href="/knowledge/sections">Sections</Link>
-              </Button>
-            )}
+          <>
+            <KnowledgeMenu publishes={home.publishes} managesSections={home.manages_sections} toReview={home.to_review} />
             <Button asChild>
               <Link href="/knowledge/new">{home.publishes ? "New page" : "Write a draft"}</Link>
             </Button>
-          </div>
+          </>
         }
       />
-      <HowThisPageWorks part="knowledge" />
       <PageTip id="knowledge" />
       <KnowledgeSearch initial={search} />
       {!search && (
@@ -64,7 +51,7 @@ export default async function KnowledgePage({ searchParams }: PageProps<"/knowle
           <h2 id="using-this-app-title" className="text-base font-medium">
             Using this app
           </h2>
-          <ul className="divide-y rounded-md border">
+          <ul className="divide-y border-y">
             {guide.map((page) => (
               <li key={page.slug} className="px-3 py-2">
                 <Link className="link inline-flex min-h-9 items-center font-medium" href={`/knowledge/guide/${page.slug}`}>
@@ -99,6 +86,7 @@ export default async function KnowledgePage({ searchParams }: PageProps<"/knowle
       {nothing && (
         <EmptyState
           icon={BookOpen}
+          whole={!search}
           text={search ? "No pages match. Try other words, or fewer of them." : home.manages_sections ? "No sections yet. Add one, such as Rules or How-tos." : "Nothing here yet. When managers publish rules and how-tos, they show here."}
           action={!search && home.manages_sections ? <Link className="link" href="/knowledge/sections">Add a section</Link> : undefined}
         />

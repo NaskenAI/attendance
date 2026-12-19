@@ -13,7 +13,7 @@ export function EmployeeRequestForm({ projects, initial }: Props) {
   const { values, errors } = state;
   return (
     <form action={action} className="space-y-4" noValidate>
-      <Field help="Your full name, as your manager knows you."
+      <Field
         name="full_name"
         label="Full name" placeholder="Priya Sharma"
         required

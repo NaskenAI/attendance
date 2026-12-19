@@ -43,7 +43,7 @@ function ApproveForm({ id, projects, initial, onDone }: ApproveProps & { onDone:
   });
   return (
     <form action={action} className="space-y-4" noValidate>
-      <Field help="Enter the person's full name as you want it on reports and letters." {...shared("full_name")} label="Full name" placeholder="Priya Sharma" required maxLength={120} />
+      <Field {...shared("full_name")} label="Full name" placeholder="Priya Sharma" required maxLength={120} />
       <Field help="Optional. Your company's ID for this person, if you use one." {...shared("employee_id")} label="Employee ID (optional)" placeholder="1024" maxLength={40} />
       <ProjectSelect
         id={`${id}-project`}

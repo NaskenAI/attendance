@@ -11,6 +11,7 @@ import { getPeopleToShareWith, getSharing } from "@/lib/sharing-data";
 import { getClock } from "@/lib/time-data";
 import { getCalendarLink, getTimeline } from "@/lib/timeline-data";
 import { CalendarBoard } from "./calendar-board";
+import { PageHelp } from "@/components/page-help";
 import { CalendarHeader } from "./calendar-header";
 import { TeamDay } from "./_team/team-day";
 
@@ -31,6 +32,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
   return (
     <>
       <CalendarHeader
+        help={<PageHelp part="calendar" />}
         // A new event starts on the day being looked at, or today.
         date={choice.view === "day" ? choice.date : today}
         now={now}

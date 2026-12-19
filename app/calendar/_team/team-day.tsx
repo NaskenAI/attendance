@@ -25,7 +25,7 @@ export async function TeamDay({ query }: { query: Record<string, string | string
       .toSorted((a, b) => a.name.localeCompare(b.name));
   return (
     <>
-      <PageHeader title="Calendar" description={`Everyone's day side by side: what you and others share, with your projects' meetings and due dates. Times are in ${zoneName(timezone)}.`} />
+      <PageHeader help="calendar" title="Calendar" description={`Everyone's day side by side: what you and others share, with your projects' meetings and due dates. Times are in ${zoneName(timezone)}.`} />
       <div className="flex flex-wrap items-center gap-3">
         <Tabs
           label="View"

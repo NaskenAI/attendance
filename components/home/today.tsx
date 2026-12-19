@@ -17,7 +17,7 @@ export async function TodayForManagers({ owner }: { owner: boolean }) {
   const none = projects.length === 0 ? (owner ? "No projects yet. Start one from Projects." : "You don't have access to any projects yet. Ask the owner.") : null;
   return (
     <HomeSection id="today" title="Today" empty={none ?? (due.length === 0 ? "No meetings today in your projects." : null)}>
-      <ul className="divide-y rounded-md border">
+      <ul className="divide-y border-y">
         {due.map((project) => (
           <li key={project.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-2">
             <Link href={`/projects/${project.id}`} className="flex min-w-0 items-center gap-3">

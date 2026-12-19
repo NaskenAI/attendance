@@ -24,13 +24,13 @@ export async function ProjectsOverview({ archived = false }: { archived?: boolea
   return (
     <>
       {archived ? (
-        <PageHeader
+        <PageHeader help="projects"
           title="Archived projects"
           crumbs={[await homeCrumb()]}
           description={`Their people, meetings and reports are kept.${role === "super_admin" ? " Restore one from its settings." : ""}`}
         />
       ) : (
-        <PageHeader
+        <PageHeader help="projects"
           title="Projects"
           description="How each project stands today, and over the last 30 days."
           actions={

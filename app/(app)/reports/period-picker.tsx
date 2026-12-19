@@ -27,7 +27,7 @@ export function PeriodPicker({ choice, options = periods, path, keep = {} }: Pro
         <input key={name} type="hidden" name={name} value={value} />
       ))}
       <div className="w-full sm:w-60">
-        <SelectField help="The weeks or months the report covers."
+        <SelectField
           id="period"
           name="period"
           label="Period"
@@ -43,8 +43,8 @@ export function PeriodPicker({ choice, options = periods, path, keep = {} }: Pro
         <>
           {(["from", "to"] as const).map((name) => (
             <div key={name} className="min-w-36 flex-1 sm:flex-none">
-              <FieldFrame help={name === "from" ? "The first day the report covers." : "The last day the report covers."} id={name} label={name === "from" ? "From" : "To"}>
-                <Input id={name} name={name} aria-describedby={`${name}-help`} type="date" defaultValue={choice[name]} />
+              <FieldFrame id={name} label={name === "from" ? "From" : "To"}>
+                <Input id={name} name={name} type="date" defaultValue={choice[name]} />
               </FieldFrame>
             </div>
           ))}

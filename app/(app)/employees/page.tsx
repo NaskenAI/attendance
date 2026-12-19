@@ -2,7 +2,6 @@ import { Users } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { EmptyState } from "@/components/empty-state";
-import { HowThisPageWorks } from "@/components/how-this-page-works";
 import { NoProjects } from "@/components/no-projects";
 import { PageHeader } from "@/components/page-header";
 import { movedToProject } from "@/lib/addresses";
@@ -32,15 +31,14 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/employ
   if (projects.length === 0) {
     return (
       <>
-        <PageHeader title="People" />
-        <HowThisPageWorks part="people" />
+        <PageHeader help="people" title="People" />
         <NoProjects role={role} />
       </>
     );
   }
   return (
     <>
-      <PageHeader
+      <PageHeader help="people"
         title="People"
         description={`Everyone in ${role === "super_admin" ? "every project" : "your projects"}.`}
         actions={addable.length > 0 && <AddPerson projects={addable} />}

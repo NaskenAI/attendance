@@ -1,6 +1,7 @@
 import { StartScheduled } from "@/app/(app)/meetings/scheduled-actions";
 import { ButtonLink } from "@/components/button-link";
 import { PageHeader } from "@/components/page-header";
+import { PageHelp } from "@/components/page-help";
 import { homeCrumb } from "@/lib/access";
 import { requireProjectViewer } from "@/lib/auth";
 import { getProjectOverview, type ProjectOverview } from "@/lib/project-home";
@@ -8,11 +9,12 @@ import { getProject } from "@/lib/projects";
 import { isReportEmailReady } from "@/lib/report-emails";
 import { asSentence, scheduleSentence } from "@/lib/schedule";
 import { isTeamEmailReady } from "@/lib/team-email";
+import { ProjectHelp } from "./project-help";
 import { ProjectTabs } from "./project-tabs";
 
 /** Each page under this one checks access again: a layout check alone is not enough. */
 export default async function ProjectLayout({ params, children }: LayoutProps<"/projects/[projectId]">) {
-  await requireProjectViewer();
+  const profile = await requireProjectViewer();
   const project = await getProject((await params).projectId);
   const overview = await getProjectOverview(project.id);
   const about = [
@@ -24,6 +26,22 @@ export default async function ProjectLayout({ params, children }: LayoutProps<"/
     <>
       <PageHeader
         title={project.name}
+        help={
+          <ProjectHelp
+            projectId={project.id}
+            panels={
+              profile.role === "employee"
+                ? { "": <PageHelp part="leadProject" /> }
+                : {
+                    "": <PageHelp part="projects" />,
+                    people: <PageHelp part="people" />,
+                    work: <PageHelp part="projectWork" />,
+                    reports: <PageHelp part="reports" />,
+                    settings: <PageHelp part="projectSettings" />,
+                  }
+            }
+          />
+        }
         crumbs={[await homeCrumb()]}
         description={about.filter(Boolean).join(" ")}
         actions={!project.archived && overview.people > 0 && <MeetingAction project={overview} />}

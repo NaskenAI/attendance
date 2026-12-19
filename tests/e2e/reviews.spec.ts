@@ -93,13 +93,22 @@ test("ask for a review, and see it as the requester, the reviewer and a manager"
   await expect(exported).toContainText("outside-example approved");
   await expect(exported).toContainText("Merged");
   await expect(pulls.getByRole("row").filter({ hasText: "Show totals" })).toContainText("Ben Example");
+  // A short list keeps its filters behind a button; those in use show as chips that remove them.
+  await page.getByRole("button", { name: "Filters" }).click();
   await page.getByRole("combobox", { name: "State" }).click();
   await page.getByRole("option", { name: "Merged" }).click();
   await expect(page).toHaveURL(/state=merged/);
   await expect(pulls.getByRole("row")).toHaveCount(2);
+  await expect(page.getByRole("list", { name: "Filters in use" }).getByRole("button")).toHaveText(["Merged"]);
+  // Choosing one can leave the filters open; open them again only if they closed.
+  if (!(await page.getByRole("combobox", { name: "Person" }).isVisible())) await page.getByRole("button", { name: /^Filters/ }).click();
   await page.getByRole("combobox", { name: "Person" }).click();
   await page.getByRole("option", { name: "Ben Example" }).click();
   await expect(page.getByText("No pull requests match.")).toBeVisible();
+  await page.getByRole("button", { name: "Remove filter Ben Example" }).click();
+  await expect(page).not.toHaveURL(/person=/);
+  await expect(pulls.getByRole("row")).toHaveCount(2);
+  await page.keyboard.press("Escape");
   const merge = page.getByRole("button", { name: "outside-example merged 1 pull request by Asha Example" });
   await merge.scrollIntoViewIfNeeded();
   await merge.click();

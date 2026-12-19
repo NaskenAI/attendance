@@ -41,14 +41,14 @@ export async function MemberShell({ profile: { role, full_name, email, lead }, c
         </div>
         <div className="min-w-0 flex-1">
           <TimeZonePrompt saved={settings.timezone} shown={clock.timezone} ask={settings.timezone === APP_TIME_ZONE && !attention.dismissed.includes("time-zone")} />
-          <header className="flex items-center justify-between gap-2 border-b px-2 py-1 md:justify-end md:border-b-0 md:px-8 md:pt-3 md:pb-0 print:hidden">
+          <header className="flex items-center justify-between gap-2 border-b px-2 py-1 md:justify-end md:border-b-0 md:px-6 md:pt-3 md:pb-0 print:hidden">
             <MobileMenu {...viewer} />
             <div className="flex shrink-0 items-center gap-1">
               <ClockButton />
               <AttentionBell attention={attention} timeZone={clock.timezone} />
             </div>
           </header>
-          <main id="content" className="px-4 py-6 md:px-8 md:pt-2">
+          <main id="content" className="px-4 py-6 md:px-6 md:pt-2">
             <div className="max-w-[1100px] space-y-6">{children}</div>
           </main>
         </div>

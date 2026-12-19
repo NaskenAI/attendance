@@ -22,8 +22,8 @@ export default async function FeedbackInboxPage({ searchParams }: PageProps<"/fe
   const download = new URLSearchParams(Object.entries(filter).filter((entry): entry is [string, string] => Boolean(entry[1])));
   return (
     <div className="space-y-6">
-      <PageHeader title="Feedback" description={`Bug reports and ideas from everyone using the app. ${fresh} new in this list.`} />
-      <InboxFilters filter={filter} senders={senders} />
+      <PageHeader help="feedbackInbox" title="Feedback" description={`Bug reports and ideas from everyone using the app. ${fresh} new in this list.`} />
+      <InboxFilters filter={filter} senders={senders} count={requests.length} />
       <div className="flex justify-end">
         <a href={`/feedback/inbox/export?${download}`} download className="link flex min-h-9 items-center pointer-coarse:min-h-11">
           Download CSV

@@ -97,7 +97,7 @@ function ToDoForm({ toDo, projects, sharing, onDone }: Omit<Props, "overdue"> & 
       <Field help="What you need to do, in a few words." name="title" label="To-do" maxLength={200} required defaultValue={values?.title ?? toDo.title} error={errors?.title?.[0]} />
       <Field help="Anything that helps you do it later." name="notes" label="Notes (optional)" multiline maxLength={2000} defaultValue={values?.notes ?? toDo.notes ?? ""} error={errors?.notes?.[0]} />
       <Field help="Optional. The day it should be done by." name="due_on" label="Due (optional)" type="date" defaultValue={values?.due_on ?? toDo.due_on ?? ""} error={errors?.due_on?.[0]} />
-      <SelectField help="Optional. Ties the to-do to a project."
+      <SelectField
         id="to-do-project"
         name="project_id"
         label="Project (optional)"

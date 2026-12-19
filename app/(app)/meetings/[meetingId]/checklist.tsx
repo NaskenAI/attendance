@@ -148,7 +148,7 @@ export function AttendanceChecklist({ meetingId, employees, finished, readOnly =
       </div>
 
       <ListHint id="attended" text="Ticked means they attended. It saves as soon as you tick." />
-      <ul className="divide-y divide-row-line rounded-lg border bg-card">
+      <ul className="divide-y divide-row-line border-y">
         {employees.map(({ id, full_name, employee_id }) => {
           const entry = entries[id];
           const locked = readOnly || own.includes(id);

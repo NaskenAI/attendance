@@ -41,8 +41,8 @@ export async function MyProjectHome({ github: result }: { github?: string | stri
   const { attended, expected } = attendance.employees[0];
 
   return (
-    <div className="space-y-8">
-      <PageHeader
+    <div className="space-y-6">
+      <PageHeader help="myProject"
         title={account.project_name}
         description={[
           project.description && asSentence(project.description),

@@ -24,7 +24,7 @@ export default async function ProjectOverviewPage({ params }: PageProps<"/projec
 
   // Each section is left out when it would be empty.
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {!project.archived && (
         <section className="space-y-3">
           <h2 className="text-base font-medium">Today</h2>
@@ -60,7 +60,7 @@ function NeedsAttention({ items }: { items: AttentionItem[] }) {
   return (
     <section className="space-y-3">
       <h2 className="text-base font-medium">Needs attention</h2>
-      <div className="divide-y divide-row-line rounded-lg border bg-card">
+      <div className="divide-y divide-row-line border-y">
         <AttentionList items={items.slice(0, SHOWN)} />
         {rest.length > 0 && (
           <details>

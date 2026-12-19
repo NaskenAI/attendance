@@ -30,7 +30,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   }
   return (
     <MemberShell profile={profile}>
-      <PageHeader title="Home" />
+      <PageHeader help="home" title="Home" />
       <PageTip id="home" />
       {employee && <GitHubResultMessage message={githubMessage(query.github)} />}
       {/* Each part arrives on its own, so a slow one doesn't hold up the others. */}

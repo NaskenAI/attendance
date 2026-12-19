@@ -2,7 +2,6 @@ import { ListChecks } from "lucide-react";
 import type { Metadata } from "next";
 import { NewWorkItem, RaiseBlocker } from "@/app/work/forms";
 import { BlockerTable, ItemTable } from "@/app/work/work-tables";
-import { HowThisPageWorks } from "@/components/how-this-page-works";
 import { ListPart } from "@/components/list-part";
 import { MarkAllRead } from "@/components/unread";
 import { getUnread } from "@/lib/attention-data";
@@ -38,7 +37,6 @@ export default async function ProjectWorkPage({ params, searchParams }: PageProp
 
   return (
     <>
-      <HowThisPageWorks part="work" />
       {here.length > 0 && !project.archived && (
         <div className="flex flex-wrap gap-2">
           <NewWorkItem projects={here} />
@@ -70,6 +68,7 @@ export default async function ProjectWorkPage({ params, searchParams }: PageProp
         </div>
         <WorkFilters
           path={path}
+          count={history.length}
           filter={filter}
           people={people.map(({ id, name }) => ({ value: id, label: name }))}
           states={[...Object.entries(workStates).map(([value, { label }]) => ({ value, label })), { value: "overdue", label: "Overdue" }]}

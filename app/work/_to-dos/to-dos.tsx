@@ -48,7 +48,7 @@ async function Mine({ today, projects, sharing }: Omit<Props, "view">) {
           <h2 className="text-base font-medium">
             {name} <span className="font-normal text-muted-foreground">{items.length}</span>
           </h2>
-          <ul className="divide-y divide-row-line rounded-lg border bg-card">
+          <ul className="divide-y divide-row-line border-y">
             {items.map((toDo) => (
               <ToDoRow key={toDo.id} toDo={toDo} overdue={name === "Overdue"} projects={projects} sharing={{ people: sharing.people, hasTeam: sharing.hasTeam, follows: sharing.usual }} />
             ))}

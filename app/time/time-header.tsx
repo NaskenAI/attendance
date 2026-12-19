@@ -14,7 +14,7 @@ const tabs = [
 export function TimeHeader({ current, clock, query = "" }: { current: (typeof tabs)[number]["key"]; clock: Clock; query?: string }) {
   return (
     <>
-      <PageHeader
+      <PageHeader help="myTime"
         title="My time"
         description={`Breaks never count as work. Days and times are in ${zoneName(clock.timezone)}.`}
         actions={<AddTime clock={clock} />}

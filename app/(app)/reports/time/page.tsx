@@ -41,7 +41,7 @@ export default async function TimeReportPage({ searchParams }: PageProps<"/repor
 
   return (
     <>
-      <PageHeader
+      <PageHeader help="reports"
         title="Reports"
         description="Time people tracked on your projects, by each project's own days. Breaks and personal labels are never shown, and time still running counts once it ends."
       />

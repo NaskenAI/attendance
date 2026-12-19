@@ -62,10 +62,12 @@ The bell at the top of every page shows how many things need you. The same numbe
 
 ## Help on every page
 
-1. Press the ⓘ next to a field for a one-line hint on what to enter. It also opens with the keyboard, and Escape closes it.
-2. Some pages show a tip the first time you open them. Press **Hide this tip** to put it away for good.
-3. Open [Settings](/settings#display) to turn **Show tips** off. Field hints and other help stay.
-4. Under **Notifications** in Settings, tick **Email me a morning summary** to get one email in your morning when something needs you.
+1. Press **?** beside a page's title to read how that page works, in a panel beside it. **Open the whole guide** opens the full page.
+2. Press the ⓘ next to a field for a one-line hint on what to enter. Fields whose label says it all, such as a search box or a date, have none. It also opens with the keyboard, and Escape closes it.
+3. Some pages show a one-line tip the first time you open them. Press **×** (**Hide this tip**) to put it away for good.
+4. A long list has a **Filters** button beside its search. The filters in use show underneath; press one to remove it.
+5. Open [Settings](/settings#display) to turn **Show tips** off. Field hints and other help stay.
+6. Under **Notifications** in Settings, tick **Email me a morning summary** to get one email in your morning when something needs you.
 
 ## Set your time zone
 

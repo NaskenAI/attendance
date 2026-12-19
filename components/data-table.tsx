@@ -31,6 +31,8 @@ export type Column = {
   hideLabel?: boolean;
   /** A one-line explanation behind an ⓘ, for headings whose meaning isn't obvious. */
   help?: string;
+  /** One of the columns a phone shows. When no column is marked, a phone shows the first two; buttons always show. */
+  phone?: boolean;
 };
 export type Row = {
   key: string;
@@ -55,8 +57,8 @@ type Props = {
 };
 
 /**
- * A list as a table. On a phone each row becomes a block with its labels in
- * place. The roles are spelled out because changing how a table is displayed
+ * A list as a table. On a phone each row becomes a block with its two most
+ * important columns, its first two unless others are marked, and its buttons. The roles are spelled out because changing how a table is displayed
  * makes some browsers stop treating it as one.
  */
 export function DataTable({ caption, columns, rows, sorted, footer = [], wide }: Props) {
@@ -81,7 +83,7 @@ export function DataTable({ caption, columns, rows, sorted, footer = [], wide }:
       {sortable.length > 1 && rows.length > 1 && (
         // The headings, which sort on a wide screen, are not shown on a phone.
         <div className="max-w-60 md:hidden">
-          <SelectField help="Choose the column to sort the list by."
+          <SelectField
             id={id}
             label="Sort by"
             placeholder="As listed"
@@ -143,21 +145,22 @@ export function DataTable({ caption, columns, rows, sorted, footer = [], wide }:
 }
 
 function BodyRow({ row: { cells, opens }, columns }: { row: Row; columns: Column[] }) {
+  const marked = columns.some(({ phone }) => phone);
   return (
     <TableRow
       role="row"
       className={cn(
-        "max-md:grid max-md:grid-cols-2 max-md:grid-flow-dense max-md:gap-x-4 max-md:gap-y-3 max-md:px-4 max-md:py-3",
+        "max-md:grid max-md:grid-cols-2 max-md:grid-flow-dense max-md:gap-x-4 max-md:gap-y-1 max-md:py-2",
         // Safari places the link's hit area by the row only when the row is transformed.
         opens && "relative translate-0 hover:bg-muted",
       )}
     >
       {cells.map((cell, index) => {
-        const { key, label, numeric, wide, hideLabel, help } = columns[index];
+        const { key, label, numeric, wide, hideLabel, help, phone } = columns[index];
         const shared = "min-w-0 break-words max-md:p-0";
         if (index === 0) {
           return (
-            <th key={key ?? label} role="rowheader" scope="row" className={cn("px-4 py-3 font-normal max-md:col-span-2", shared)}>
+            <th key={key ?? label} role="rowheader" scope="row" className={cn("px-3 py-2 font-normal max-md:col-span-2", shared)}>
               {cell}
             </th>
           );
@@ -167,7 +170,7 @@ function BodyRow({ row: { cells, opens }, columns }: { row: Row; columns: Column
           <TableCell
             key={key ?? label}
             role="cell"
-            className={cn(shared, numeric && "md:text-right md:whitespace-nowrap", wide && "max-md:col-span-2", isEmpty && "max-md:hidden")}
+            className={cn(shared, numeric && "md:text-right md:whitespace-nowrap", wide && "max-md:col-span-2", (isEmpty || !((index === 1 && !marked) || phone || hideLabel)) && "max-md:hidden")}
           >
             {!hideLabel && (
               <span className="block text-xs font-normal text-muted-foreground md:hidden">

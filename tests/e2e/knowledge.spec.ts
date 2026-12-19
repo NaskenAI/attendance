@@ -18,7 +18,8 @@ test("a manager publishes required reading; an employee confirms it and suggests
   await page.goto("/");
   await openFromMenu(page, "Knowledge");
   await expect(page.getByRole("heading", { name: "Knowledge", exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "Sections" }).click();
+  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitem", { name: "Sections" }).click();
   await page.getByLabel("New section").fill(section);
   await page.getByRole("button", { name: "Add section" }).click();
   await expect(page.getByText("Section added")).toBeVisible();
@@ -102,7 +103,11 @@ test("the guide shows each person the pages for their role and below", async ({ 
     await expect(page.getByRole("heading", { name: title })).toHaveCount(0);
   }
   await page.goto("/my/attendance");
-  await page.getByRole("link", { name: "How this page works" }).click();
+  // The "?" opens the page's part of the guide beside it, with a way to the whole page.
+  await page.getByRole("button", { name: "Help for this page" }).click();
+  const panel = page.getByRole("dialog", { name: "See your attendance" });
+  await expect(panel).toBeVisible();
+  await panel.getByRole("link", { name: "Open the whole guide" }).click();
   await expect(page).toHaveURL(/\/knowledge\/guide\/employees#see-your-attendance$/);
   await expect(page.getByRole("heading", { name: "See your attendance" })).toBeVisible();
 });

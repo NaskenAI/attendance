@@ -15,7 +15,7 @@ export function SelectTrigger({ className, children, ...props }: ComponentProps<
       data-slot="select-trigger"
       className={cn(
         controlClass,
-        "flex h-9 cursor-pointer items-center justify-between gap-2 text-left data-placeholder:text-muted-foreground pointer-coarse:h-11 [&>span]:truncate",
+        "flex h-8 cursor-pointer items-center justify-between gap-2 text-left data-placeholder:text-muted-foreground pointer-coarse:h-11 [&>span]:truncate",
         className,
       )}
       {...props}

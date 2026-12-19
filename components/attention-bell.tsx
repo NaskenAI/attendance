@@ -77,7 +77,7 @@ export function AttentionBell({ attention, timeZone }: { attention: Attention; t
               New for you
             </h2>
             {news.length > 0 ? (
-              <ul className="divide-y rounded-md border">
+              <ul className="divide-y border-y">
                 {news.map((entry) => (
                   <NewsRow key={entry.key} entry={entry} timeZone={timeZone} onOpen={() => setOpen(false)} />
                 ))}
@@ -98,7 +98,7 @@ export function AttentionBell({ attention, timeZone }: { attention: Attention; t
 /** The To do list, in the panel and on Home. */
 export function TodoList({ todo, onOpen }: { todo: TodoEntry[]; onOpen?: () => void }) {
   return (
-    <ul className="divide-y rounded-md border">
+    <ul className="divide-y border-y">
       {todo.map((entry) => (
         <TodoRow key={entry.key} entry={entry} onOpen={onOpen} />
       ))}

@@ -116,7 +116,8 @@
 
   /* For menus, dialogs and toasts only. */
   --shadow-*: initial;
-  --shadow-float: 0 4px 16px rgb(0 0 0 / 0.12);
+  /* No shadows: floating menus and panels have a border instead. */
+  --shadow-float: 0 0 #0000;
 
   --animate-*: initial;
   --animate-appear: appear 150ms ease-out;

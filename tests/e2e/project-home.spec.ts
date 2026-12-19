@@ -37,9 +37,8 @@ test("the projects table leads into every part of a project", async ({ page, con
   await expect(row).toContainText("Not started");
   await expect(row).toContainText("50%");
   await expectNoSidewaysScroll(page);
-  // Anywhere in the row opens the project.
-  // The row's link covers every cell, so the click is sent to that spot rather than to the text.
-  await row.getByText("50%").click({ force: true });
+  // The row opens the project. On a phone it shows only its first two columns.
+  await row.getByRole("link", { name }).click();
   await expect(page).toHaveURL(`/projects/${projectId}`);
   await expect(page.getByText("Today's 9:30 am meeting has not started. 3 people are expected.")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Start meeting/ })).toBeVisible();

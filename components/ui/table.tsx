@@ -1,15 +1,15 @@
 import { cn } from "cn";
 import type { ComponentProps } from "react";
 
-/** The bordered box around a table. */
-export const tablePanelClass = "overflow-hidden rounded-lg border bg-card";
+/** Around a table: flat, between two rules, with dividers between rows. */
+export const tablePanelClass = "overflow-hidden border-y";
 
 export function Table({ className, ...props }: ComponentProps<"table">) {
   return <table data-slot="table" className={cn("w-full text-left text-sm", className)} {...props} />;
 }
 
 export function TableHeader({ className, ...props }: ComponentProps<"thead">) {
-  return <thead data-slot="table-header" className={cn("bg-muted", className)} {...props} />;
+  return <thead data-slot="table-header" className={className} {...props} />;
 }
 
 export function TableBody(props: ComponentProps<"tbody">) {
@@ -17,7 +17,7 @@ export function TableBody(props: ComponentProps<"tbody">) {
 }
 
 export function TableFooter({ className, ...props }: ComponentProps<"tfoot">) {
-  return <tfoot data-slot="table-footer" className={cn("bg-muted font-medium", className)} {...props} />;
+  return <tfoot data-slot="table-footer" className={cn("font-medium", className)} {...props} />;
 }
 
 export function TableRow({ className, ...props }: ComponentProps<"tr">) {
@@ -29,12 +29,12 @@ export function TableHead({ className, ...props }: ComponentProps<"th">) {
     <th
       data-slot="table-head"
       scope="col"
-      className={cn("border-b px-4 py-2 text-xs whitespace-nowrap font-normal text-muted-foreground", className)}
+      className={cn("border-b px-3 py-2 text-xs whitespace-nowrap font-normal text-muted-foreground", className)}
       {...props}
     />
   );
 }
 
 export function TableCell({ className, ...props }: ComponentProps<"td">) {
-  return <td data-slot="table-cell" className={cn("px-4 py-3", className)} {...props} />;
+  return <td data-slot="table-cell" className={cn("px-3 py-2", className)} {...props} />;
 }

@@ -16,6 +16,10 @@ import { Decisions, type Decision } from "./decision-form";
 import { MarkAsLeft } from "../leavers/mark-as-left";
 import { RestoreLeaver } from "../leavers/restore-leaver";
 import { MakeEmployee } from "./make-employee";
+import { AddManager } from "./add-manager";
+import { InviteActions } from "./invite-actions";
+import { getPendingInvites, isInviteEmailReady, linkAddress, type PendingInvite } from "@/lib/manager-invites";
+import { signInInstructions } from "@/lib/sign-in-instructions";
 
 export const metadata: Metadata = { title: "Managers" };
 
@@ -76,12 +80,19 @@ export default async function AdminsPage({ searchParams }: PageProps<"/managers"
   );
 
   const details = selected === "current" ? await loadEmployeeDetails(people) : null;
+  const [invites, address] = selected === "current" ? await Promise.all([getPendingInvites(), linkAddress()]) : [[], ""];
 
   const decided = selected !== "pending";
   return (
     <>
-      <PageHeader help="managers" title="People" description={descriptions[selected]} />
+      <PageHeader
+        help="managers"
+        title="People"
+        description={descriptions[selected]}
+        actions={details && <AddManager projects={details.projects} emailReady={isInviteEmailReady()} />}
+      />
       <AdminTabs role={role} current={selected} />
+      {details && invites.length > 0 && <PendingInvites invites={invites} projects={details.projects} address={address} />}
       {people.length === 0 ? (
         <EmptyState icon={ShieldCheck} text={tabs[selected].empty} />
       ) : (
@@ -183,4 +194,62 @@ async function loadEmployeeDetails(people: { id: string; email: string }[]) {
       (access.data.find((person) => person.id === id)?.access ?? []).map(({ level, project }) => `${accessLevels[level]} on ${project.name}`).toSorted(),
     recordsOf: (email: string) => [...new Set(before.filter((record) => record.email === email).map(({ project }) => project.name))],
   };
+}
+
+/** Invites not used yet: who, with what access, from whom and when, and what can be done. */
+function PendingInvites({ invites, projects, address }: { invites: PendingInvite[]; projects: { id: string; name: string }[]; address: string }) {
+  const now = new Date().toISOString();
+  return (
+    <section className="space-y-3">
+      <h2 className="text-base font-medium">Invited, not signed in yet</h2>
+      <DataTable
+        caption="Pending invites"
+        columns={[
+          { label: "Name", sort: "asc" },
+          { label: "Access", wide: true },
+          { label: "Invited", sort: "desc" },
+          { label: "Expires", sort: "asc" },
+          { label: "Actions", hideLabel: true, wide: true },
+        ]}
+        rows={invites.map((invite) => {
+          const expired = invite.expires_at <= now;
+          return {
+            key: invite.id,
+            values: [invite.full_name, null, invite.invited_at, invite.expires_at, null],
+            cells: [
+              <Person key="name" name={invite.full_name}>
+                <span className="font-medium">{invite.full_name}</span>
+                <span className="block text-xs text-muted-foreground">{invite.email}</span>
+              </Person>,
+              invite.access.length > 0 ? (
+                invite.access.map(({ project, level }) => `${accessLevels[level]} on ${project}`).join(", ")
+              ) : (
+                <span className="text-muted-foreground">No projects yet</span>
+              ),
+              <span key="invited">
+                {formatDate(invite.invited_at, APP_TIME_ZONE)}
+                {invite.invited_by && <span className="block text-xs text-muted-foreground">by {invite.invited_by}</span>}
+              </span>,
+              expired ? (
+                <Status key="expires" tone="warn">
+                  Expired {formatDate(invite.expires_at, APP_TIME_ZONE)}
+                </Status>
+              ) : (
+                formatDate(invite.expires_at, APP_TIME_ZONE)
+              ),
+              <InviteActions
+                key="actions"
+                id={invite.id}
+                email={invite.email}
+                expired={expired}
+                instructions={signInInstructions(address, invite.email)}
+                projects={projects}
+                access={Object.fromEntries(invite.access.map(({ project_id, level }) => [project_id, level]))}
+              />,
+            ],
+          };
+        })}
+      />
+    </section>
+  );
 }

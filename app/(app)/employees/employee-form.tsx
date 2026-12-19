@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { SubmitButton } from "@/components/button";
+import { CopyInstructions } from "@/components/copy-instructions";
 import { Field, FormMessage } from "@/components/field";
 import type { EmployeeFormState } from "./actions";
 
@@ -37,6 +38,19 @@ export function EmployeeForm({ save, submitLabel, initial, isNew, lockEmail }: P
 
   return (
     <form action={action} className="max-w-xl space-y-4" noValidate>
+      {state.signIn && (
+        <div className="space-y-2 border-y py-3" role="status">
+          <p>
+            {state.signIn.emailed
+              ? `We emailed ${state.signIn.name} how to sign in.`
+              : `${state.signIn.name} can sign in now. Send them these instructions:`}
+          </p>
+          {!state.signIn.emailed && <p className="text-sm text-muted-foreground select-all">{state.signIn.instructions}</p>}
+          <div className="flex flex-wrap gap-2">
+            <CopyInstructions text={state.signIn.instructions} label="Copy sign-in instructions" />
+          </div>
+        </div>
+      )}
       {fields.map((field) => (
         <Field
           key={field.name}

@@ -1,7 +1,7 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SyncedPull } from "@/lib/github";
 import { beginPullRefresh, beginPullSync, recordDelivery, savePullRequests, stopPullSync } from "@/lib/privileged";
-import { sendReviewRequests } from "@/lib/review-requests";
+import { requestReviews } from "@/lib/review-requests";
 import { pullReport, reviewReport, reviewSentence, type MyReviews, type ProjectPulls, type ProjectReviews, type ReviewOptions } from "@/lib/reviews";
 import { addEmployeeRow, addProjectRow, createManager, giveAccess } from "../helpers/project-data";
 import { apiClient, createAuthUser, createUserWithRole, db, sql, stack, uniqueEmail } from "../helpers/supabase";
@@ -68,7 +68,7 @@ const review = (by: Coder | { githubId: number }, state: string, submitted_at: s
 const pull = (number: number, author: Coder | { githubId: number }, values: Partial<SyncedPull> = {}): SyncedPull => ({
   number, title: `Change ${number}`, url: `https://github.com/${repo}/pull/${number}`, author_id: author.githubId, author_login: `login-${author.githubId}`,
   state: "open", draft: false, created_at: ago(5), merged_at: null, merged_by_id: null, merged_by_login: null, closed_at: null,
-  files_changed: 12, additions: 240, deletions: 80, updated_at: ago(1), reviews: [], ...values,
+  files_changed: 12, additions: 240, deletions: 80, updated_at: ago(1), reviews: [], requested_reviewers: [], ...values,
 });
 const merged = (at: string, by: Coder | { githubId: number }) => ({
   state: "merged", merged_at: at, closed_at: at, merged_by_id: by.githubId, merged_by_login: `login-${by.githubId}`,
@@ -80,8 +80,8 @@ async function sync(...pulls: SyncedPull[]) {
   await savePullRequests(claim!.run, pulls);
 }
 const pullId = async (number: number) => (await sql<{ id: string }>("select id from public.pull_requests where repo = lower($1) and number = $2", [repo, number]))[0].id;
-const ask = async (who: Coder, number: number, reviewers: { id: string }[], note = "") =>
-  sendReviewRequests({ profileId: who.profileId, pullRequestId: await pullId(number), reviewerIds: reviewers.map(({ id }) => id), note });
+const ask = async (who: Pick<Coder, "profileId" | "api">, number: number, reviewers: { id: string }[], note = "") =>
+  requestReviews(who.api, { profileId: who.profileId, pullRequestId: await pullId(number), reviewerIds: reviewers.map(({ id }) => id), note });
 const numbers = async (period = "30-days") => (await admin.rpc("project_reviews", { p_project_id: projectId, p_period: period })).data as unknown as ProjectReviews;
 const mine = async (who: Coder) => (await who.api.rpc("my_reviews")).data as unknown as MyReviews;
 
@@ -234,7 +234,7 @@ describe("asking for a review", () => {
 
   it("emails each reviewer, with replies going to the requester", async () => {
     const result = await ask(asha, 1, [ben, chitra], "Please look at <script>");
-    expect(result).toMatchObject({ repo, result: { sent: true } });
+    expect(result).toMatchObject({ repo, email: { sent: true } });
     expect(sent.map(({ to }) => to).sort()).toEqual([ben.email, chitra.email].sort());
     for (const email of sent) {
       expect(email).toMatchObject({
@@ -250,7 +250,10 @@ describe("asking for a review", () => {
       expect(email.html).not.toMatch(/<script>|<b>to|email-settings/);
     }
     const saved = await sql("select * from public.review_requests order by resend_id");
-    expect(saved).toMatchObject([{ requester_id: asha.id, email_status: "sent", resend_id: "one" }, { requester_id: asha.id, email_status: "sent", resend_id: "two" }]);
+    expect(saved).toMatchObject([
+      { requester_id: asha.id, email_status: "sent", resend_id: "one", source: "app" },
+      { requester_id: asha.id, email_status: "sent", resend_id: "two", source: "app" },
+    ]);
     expect(JSON.stringify(saved)).not.toContain("Please look");
   });
 
@@ -269,15 +272,19 @@ describe("asking for a review", () => {
     expect(sent).toEqual([]);
   });
 
-  it("takes one to three active teammates with an email address, never themselves", async () => {
+  it("takes one to three active teammates on their project, never themselves", async () => {
     const elsewhere = await addCoder(await addProjectRow("Elsewhere"), "Esha");
     const left = { id: await addEmployeeRow(projectId, "Left", { email: uniqueEmail("left"), archived: "2026-12-01T00:00:00Z" }) };
     const silent = { id: await addEmployeeRow(projectId, "Silent") };
     const more = [await addCoder(projectId, "Dev"), await addCoder(projectId, "Esha")];
-    for (const reviewers of [[], [asha], [elsewhere], [left], [silent], [ben, silent], [ben, chitra, ...more]]) {
+    for (const reviewers of [[], [asha], [elsewhere], [left], [ben, asha], [ben, chitra, ...more]]) {
       expect(await ask(asha, 1, reviewers)).toBe("refused");
     }
     expect(await sql("select 1 from public.review_requests")).toEqual([]);
+    // Someone without an email address can be asked: they see it in the app.
+    expect(await ask(asha, 1, [ben, silent])).toMatchObject({ repo, email: { sent: true } });
+    expect(sent.map(({ to }) => to)).toEqual([ben.email]);
+    expect(await sql("select email_status from public.review_requests where reviewer_id = $1", [silent.id])).toEqual([{ email_status: "skipped" }]);
     const { data } = await asha.api.rpc("my_review_options");
     const { teammates, pulls } = data as unknown as ReviewOptions;
     expect(teammates.map(({ name, has_email }) => [name, has_email])).toEqual([["Ben", true], ["Chitra", true], ["Dev", true], ["Esha", true], ["Silent", false]]);
@@ -287,7 +294,8 @@ describe("asking for a review", () => {
   it("is refused for someone without a GitHub account, an admin, and someone who left", async () => {
     const unknown = await addCoder(projectId, "Unknown", { connect: false });
     expect(await ask(unknown, 1, [ben])).toBe("refused");
-    expect(await ask({ ...asha, profileId: await createManager() }, 1, [ben])).toBe("refused");
+    const manager = await createManager();
+    expect(await ask({ profileId: manager, api: apiClient(manager) }, 1, [ben])).toBe("refused");
     await sql("update public.employees set status = 'archived' where id = $1", [asha.id]);
     expect(await ask(asha, 1, [ben])).toBe("refused");
   });
@@ -321,18 +329,147 @@ describe("asking for a review", () => {
     await ask(asha, 1, [ben, chitra]);
     expect(await left()).toBe(88);
     answer = () => new Response("{}", { status: 422 });
-    expect(await ask(asha, 4, [ben])).toMatchObject({ result: { sent: false, certain: true } });
+    // The request stands, in the app only.
+    expect(await ask(asha, 4, [ben])).toMatchObject({ email: { sent: false, certain: true } });
     expect(await left()).toBe(88);
-    answer = () => Response.json({ data: [{ id: "x" }] });
-    // Trying again at once is fine, because nothing went out.
-    expect(await ask(asha, 4, [ben])).toMatchObject({ result: { sent: true } });
+    expect((await mine(ben)).waiting.map(({ number }) => number)).toEqual([1, 4]);
+    expect(await sql("select email_status from public.review_requests where pull_request_id = $1", [await pullId(4)])).toEqual([{ email_status: "skipped" }]);
 
     await sql(
       `insert into public.review_requests (project_id, pull_request_id, requester_id, reviewer_id)
-       select $1, $2, $3, $4 from generate_series(1, 86)`,
+       select $1, $2, $3, $4 from generate_series(1, 87)`,
       [projectId, await pullId(1), chitra.id, asha.id],
     );
-    expect(await ask(ben, 2, [asha, chitra])).toEqual({ problem: "emails", left: 1 });
+    // With one email left and two people to ask, nobody is emailed, but both are asked.
+    expect(await ask(ben, 2, [asha, chitra])).toMatchObject({ email: { problem: "emails", left: 1 } });
+    // Two went out first, and one the service refused.
+    expect(sent).toHaveLength(3);
+    expect((await mine(chitra)).waiting.map(({ number }) => number)).toEqual([1, 2]);
+  });
+});
+
+describe("asking without email", () => {
+  beforeEach(async () => {
+    vi.stubEnv("RESEND_API_KEY", "");
+    await sync(pull(1, asha), pull(2, asha, { state: "closed", closed_at: ago(1) }), pull(3, ben));
+  });
+  afterEach(() => {
+    vi.stubEnv("RESEND_API_KEY", "test-key");
+  });
+  type Attention = { todo: { key: string; kind: string }[]; news: { key: string }[]; counts: { reviews: number } };
+
+  it("makes the request at once, and the reviewer sees it in Reviews, under Needs you and in the bell, until they open it", async () => {
+    // Ben has used the bell before, so anything after this is new to him.
+    await ben.api.rpc("my_attention");
+    await sql("update public.attention_settings set unread_since = now() - interval '1 minute' where profile_id = $1", [ben.profileId]);
+    expect(await ask(asha, 1, [ben])).toMatchObject({ repo, email: "off" });
+    expect(sent).toEqual([]);
+    const [{ id }] = await sql<{ id: string }>("select id, email_status, source from public.review_requests");
+    expect(await sql("select email_status, source from public.review_requests")).toEqual([{ email_status: "skipped", source: "app" }]);
+    expect((await mine(ben)).waiting).toMatchObject([{ number: 1, from: "Asha", source: "app" }]);
+    expect((await mine(asha)).requests[0].reviewers).toMatchObject([{ name: "Ben", email_status: "skipped", source: "app", state: null }]);
+
+    const attention = (await ben.api.rpc("my_attention")).data as unknown as Attention;
+    expect(attention.todo.filter(({ kind }) => kind === "review")).toHaveLength(1);
+    expect(attention.news.map(({ key }) => key)).toContain(`review_request:${id}`);
+    expect(attention.counts.reviews).toBe(1);
+    expect((await ben.api.rpc("my_waiting_review_requests")).data).toEqual([{ id, url: `https://github.com/${repo}/pull/1` }]);
+    expect((await ben.api.rpc("unread_items", { p_kind: "review_request", p_ids: [id] })).data).toEqual([id]);
+    await ben.api.rpc("mark_read", { p_kind: "review_request", p_ids: [id] });
+    expect((await ben.api.rpc("unread_items", { p_kind: "review_request", p_ids: [id] })).data).toEqual([]);
+    // The requester's own request is never news to them, and nobody's emails were used.
+    expect(((await asha.api.rpc("my_attention")).data as unknown as Attention).counts.reviews).toBe(0);
+    expect((await asha.api.rpc("emails_left_today")).data).toBe(90);
+  });
+
+  it("can't ask someone on another project, themselves, or about a closed pull request or someone else's", async () => {
+    const elsewhere = await addCoder(await addProjectRow("Elsewhere"), "Esha");
+    expect(await ask(asha, 1, [elsewhere])).toBe("refused");
+    expect(await ask(asha, 1, [asha])).toBe("refused");
+    expect(await ask(asha, 2, [ben])).toBe("refused");
+    expect(await ask(asha, 3, [chitra])).toBe("refused");
+    expect(await sql("select 1 from public.review_requests")).toEqual([]);
+  });
+
+  it("is never for someone whose last working day is over", async () => {
+    await sql("update public.employees set left_on = current_date - 1 where id = $1", [ben.id]);
+    expect(await ask(asha, 1, [ben])).toBe("refused");
+    const { teammates } = (await asha.api.rpc("my_review_options")).data as unknown as ReviewOptions;
+    expect(teammates.map(({ name }) => name)).toEqual(["Chitra"]);
+  });
+});
+
+describe("reviewers asked on GitHub", () => {
+  const asked = (...who: Coder[]) => ({ requested_reviewers: who.map(({ githubId }) => ({ id: githubId, login: `login-${githubId}` })) });
+  const rows = () => sql("select reviewer_id, requester_id, source, email_status, cancelled_at is not null as cancelled from public.review_requests order by requested_at, reviewer_id");
+
+  it("count as a request from the author, shown as asked on GitHub, until they are taken off there", async () => {
+    await sync(pull(1, asha, { updated_at: ago(2), ...asked(ben, chitra) }));
+    expect((await mine(ben)).waiting).toMatchObject([{ number: 1, from: "Asha", source: "github" }]);
+    expect((await mine(asha)).requests[0].reviewers).toMatchObject([{ name: "Ben", source: "github" }, { name: "Chitra", source: "github" }]);
+    expect(await rows()).toHaveLength(2);
+    expect((await asha.api.rpc("emails_left_today")).data).toBe(90);
+
+    // Saving the same again makes nothing new.
+    await sync(pull(1, asha, { updated_at: ago(2), ...asked(ben, chitra) }));
+    expect(await rows()).toHaveLength(2);
+
+    await sync(pull(1, asha, { updated_at: ago(1), ...asked(chitra) }));
+    expect((await mine(ben)).waiting).toEqual([]);
+    expect((await mine(chitra)).waiting).toHaveLength(1);
+    expect((await mine(asha)).requests[0].reviewers.map(({ name }) => name)).toEqual(["Chitra"]);
+
+    // An older copy read late changes nothing.
+    await sync(pull(1, asha, { updated_at: ago(3), ...asked(ben) }));
+    expect((await mine(ben)).waiting).toEqual([]);
+  });
+
+  it("end when the pull request closes or merges, and a review ends one as before", async () => {
+    await sync(pull(1, asha, { updated_at: ago(3), ...asked(ben) }), pull(2, ben, { updated_at: ago(3), ...asked(chitra) }));
+    await sync(
+      pull(1, asha, { updated_at: ago(1), ...merged(ago(1), asha), ...asked(ben) }),
+      pull(2, ben, { updated_at: ago(1), reviews: [review(chitra, "approved", ago(-0.001))] }),
+    );
+    expect((await mine(ben)).waiting).toEqual([]);
+    expect((await mine(chitra)).waiting).toEqual([]);
+    // The reviewed one was answered, not taken back.
+    expect(await sql("select cancelled_at is null as open from public.review_requests where reviewer_id = $1", [chitra.id])).toEqual([{ open: true }]);
+    expect((await mine(ben)).requests[0].reviewers).toMatchObject([{ name: "Chitra", state: "approved" }]);
+  });
+
+  it("are only for active people on the project, from an author who is one too, and never teams", async () => {
+    const stranger = { githubId: ++lastNumber };
+    const elsewhere = await addCoder(await addProjectRow("Elsewhere"), "Esha");
+    const left = await addCoder(projectId, "Lena");
+    await sql("update public.employees set left_on = current_date - 1 where id = $1", [left.id]);
+    await sync(
+      pull(1, asha, { requested_reviewers: [stranger, elsewhere, left, ben].map(({ githubId }) => ({ id: githubId, login: "x" })) }),
+      // Written by someone not linked to anyone here: there is nobody to be the requester.
+      pull(2, stranger, asked(chitra)),
+    );
+    expect(await rows()).toMatchObject([{ reviewer_id: ben.id, requester_id: asha.id, source: "github", email_status: "skipped" }]);
+  });
+
+  it("never make a second request for someone asked both here and on GitHub", async () => {
+    await sync(pull(1, asha, { updated_at: ago(3) }), pull(2, asha, { updated_at: ago(3), ...asked(chitra) }));
+    await ask(asha, 1, [ben]);
+    await sync(pull(1, asha, { updated_at: ago(1), ...asked(ben) }));
+    expect(await rows()).toMatchObject([{ reviewer_id: chitra.id, source: "github" }, { reviewer_id: ben.id, source: "app" }]);
+    expect(await ask(asha, 2, [chitra])).toEqual({ problem: "asked", names: ["Chitra"] });
+    const { pulls } = (await asha.api.rpc("my_review_options")).data as unknown as ReviewOptions;
+    expect(pulls.find(({ number }) => number === 2)?.on_github).toEqual([chitra.id]);
+    expect((await mine(ben)).waiting).toHaveLength(1);
+    expect((await mine(chitra)).waiting).toHaveLength(1);
+
+    // Taken off on GitHub: a request made here stays.
+    await sync(pull(1, asha, { updated_at: ago(0.5) }));
+    expect((await mine(ben)).waiting).toMatchObject([{ source: "app" }]);
+  });
+
+  it("don't count towards the author's ten a day", async () => {
+    const many = await Promise.all(Array.from({ length: 10 }, () => addCoder(projectId, "Many")));
+    await sync(pull(1, asha, { requested_reviewers: many.map(({ githubId }) => ({ id: githubId, login: "x" })) }));
+    expect((await asha.api.rpc("my_review_options")).data).toMatchObject({ requests_left: 10 });
   });
 });
 
@@ -472,7 +609,8 @@ describe("who can read what", () => {
       expect((await api.from("pr_reviews").insert(forged)).error?.code).toBe("42501");
       const request = { project_id: projectId, pull_request_id: id, requester_id: asha.id, reviewer_id: chitra.id };
       expect((await api.from("review_requests").insert(request)).error?.code).toBe("42501");
-      expect((await api.rpc("begin_review_requests", { p_profile_id: asha.profileId, p_pull_request_id: id, p_reviewer_ids: [chitra.id] })).error?.code).toBe("42501");
+      expect((await api.rpc("email_review_requests", { p_profile_id: asha.profileId, p_request_ids: [] })).error?.code).toBe("42501");
+      expect((await api.rpc("unclaim_review_emails", { p_request_ids: [] })).error?.code).toBe("42501");
       expect((await api.rpc("begin_pull_sync", { p_repo: repo, p_force: true })).error?.code).toBe("42501");
       expect((await api.rpc("begin_pull_refresh", { p_repo: repo, p_by_button: true })).error?.code).toBe("42501");
       expect((await api.rpc("save_pull_requests", { p_run: id, p_pulls: [] })).error?.code).toBe("42501");

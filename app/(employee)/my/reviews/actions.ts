@@ -5,8 +5,9 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireEmployee } from "@/lib/auth";
 import type { FormState } from "@/lib/forms";
-import { isReviewEmailReady, sendReviewRequests } from "@/lib/review-requests";
-import { MAX_NOTE, MAX_REVIEWERS, type RequestProblem } from "@/lib/reviews";
+import { requestReviews } from "@/lib/review-requests";
+import { type EmailProblem, MAX_NOTE, MAX_REVIEWERS, type RequestProblem } from "@/lib/reviews";
+import { createClient } from "@/lib/supabase/server";
 import { startSync } from "@/lib/sync-reviews";
 
 const schema = z.object({
@@ -19,11 +20,20 @@ const schema = z.object({
 export type RequestFormState = FormState<"pull" | "reviewers" | "note">;
 
 function explain(problem: RequestProblem) {
-  if (problem.problem === "asked") return `Not sent. ${problem.names.join(" and ")} already got a request for this pull request in the last 24 hours.`;
+  if (problem.problem === "asked") {
+    return `Not sent. ${problem.names.join(" and ")} already ${problem.names.length === 1 ? "has" : "have"} a request for this pull request, from the last 24 hours or on GitHub.`;
+  }
   const left = problem.left === 0 ? "no more" : `only ${problem.left} more`;
-  return problem.problem === "requests"
-    ? `Not sent. You can send ${left} requests today. The limit starts again at midnight UTC.`
-    : `Not sent. The site can send ${left} emails today. The limit starts again at midnight UTC.`;
+  return `Not sent. You can send ${left} requests today. The limit starts again at midnight UTC.`;
+}
+
+/** Which email problem to mention after the requests were made, by its code in the address. Null when there is none. */
+function emailProblem(email: Exclude<Awaited<ReturnType<typeof requestReviews>>, "refused" | RequestProblem>["email"]): EmailProblem | null {
+  if (email === "off" || email === "nobody") return null;
+  if ("problem" in email) return "limit";
+  if (email.sent) return null;
+  if (email.limited) return "service-limit";
+  return email.certain ? "refused" : "unsure";
 }
 
 export async function requestReview(_previous: RequestFormState, formData: FormData): Promise<RequestFormState> {
@@ -31,25 +41,15 @@ export async function requestReview(_previous: RequestFormState, formData: FormD
   const values = { note: String(formData.get("note") ?? "") };
   const parsed = schema.safeParse({ pull: formData.get("pull"), reviewers: [...new Set(formData.getAll("reviewers"))], note: values.note });
   if (!parsed.success) return { values, errors: z.flattenError(parsed.error).fieldErrors };
-  if (!isReviewEmailReady()) return { values, message: "Email isn't set up, so requests can't be sent." };
 
   const { pull, reviewers, note } = parsed.data;
-  const outcome = await sendReviewRequests({ profileId: profile.id, pullRequestId: pull, reviewerIds: reviewers, note });
+  const outcome = await requestReviews(await createClient(), { profileId: profile.id, pullRequestId: pull, reviewerIds: reviewers, note });
   if (outcome === "refused") {
     return { values, message: "Not sent. The pull request is no longer open, or someone you chose can't be asked. Reload the page and choose again." };
   }
   if ("problem" in outcome) return { values, message: explain(outcome) };
   revalidatePath("/my/reviews");
-  if (!outcome.result.sent) {
-    return {
-      values,
-      message: outcome.result.limited
-        ? "Not sent. The email service's limit for today is reached. It starts again at midnight UTC."
-        : outcome.result.certain
-          ? "Not sent. The email service refused it. Try again later."
-          : "The email service didn't answer, so it may or may not have been sent. Look under My requests in a few minutes before trying again.",
-    };
-  }
   await startSync([outcome.repo], { force: true });
-  redirect("/my/reviews?sent=1");
+  const problem = emailProblem(outcome.email);
+  redirect(problem ? `/my/reviews?sent=1&email=${problem}` : "/my/reviews?sent=1");
 }

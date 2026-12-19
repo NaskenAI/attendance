@@ -19,7 +19,7 @@ import { formatDateTime } from "@/lib/dates";
 import { isGitHubReady } from "@/lib/github";
 import { githubMessage } from "@/lib/github-return";
 import { getMyReviews, getSyncState } from "@/lib/review-data";
-import { formatWait, type MyReviews, type ReviewState } from "@/lib/reviews";
+import { type EmailProblem, emailProblems, formatWait, type MyReviews, requestSources, type ReviewState } from "@/lib/reviews";
 import { startSync } from "@/lib/sync-reviews";
 
 export const metadata: Metadata = { title: "Reviews" };
@@ -29,7 +29,8 @@ export default async function MyReviewsPage({ searchParams }: PageProps<"/my/rev
   const repositories = (await getMyGitHub())?.repositories ?? [];
   const ready = isGitHubReady();
   await startSync(repositories);
-  const [state, reviews, { sent, github }] = await Promise.all([getSyncState(repositories), getMyReviews(), searchParams]);
+  const [state, reviews, { sent, github, email }] = await Promise.all([getSyncState(repositories), getMyReviews(), searchParams]);
+  const emailProblem = typeof email === "string" && email in emailProblems ? emailProblems[email as EmailProblem] : null;
   const { connected, waiting, requests, given, received, merged } = reviews;
   const requestOf = new Map((await getWaitingRequests()).map(({ id, url }) => [url, id]));
   const unread = await getUnread("review_request", [...requestOf.values()]);
@@ -38,7 +39,7 @@ export default async function MyReviewsPage({ searchParams }: PageProps<"/my/rev
 
   return (
     <div className="space-y-6">
-      {sent === "1" && <ToastFromAddress message="Review request sent" />}
+      {sent === "1" && <ToastFromAddress message={emailProblem ? `Review requested. ${emailProblem}` : "Review requested"} />}
       <PageHeader help="myReviews"
         title="Reviews"
         description="Pull requests that wait for your review, and those you asked others to review. The review itself happens on GitHub."
@@ -74,14 +75,17 @@ export default async function MyReviewsPage({ searchParams }: PageProps<"/my/rev
                 <Unread key="pull" unread={isNew(pull.url)}>
                   <PullLink pull={pull} />
                 </Unread>,
-                pull.from,
+                <span key="from">
+                  {pull.from}
+                  <span className="block text-xs text-muted-foreground">{requestSources[pull.source]}</span>
+                </span>,
                 formatWait(pull.since),
                 <ReviewOnGitHub key="review" href={pull.url} title={pull.title} requestId={requestOf.get(pull.url)} />,
               ],
             }))}
           />
         ) : (
-          <EmptyState icon={GitPullRequest} text="No pull requests are waiting for you. When a teammate asks for your review, it shows here." />
+          <EmptyState icon={GitPullRequest} text="No pull requests are waiting for you. When a teammate asks for your review, here or on GitHub, it shows here." />
         )}
       </section>
       <section className="space-y-3">
@@ -146,7 +150,7 @@ function MyRequests({ requests, timeZone }: { requests: MyReviews["requests"]; t
 
 type AnswerProps = { reviewer: MyReviews["requests"][number]["reviewers"][number]; open: boolean; timeZone: string };
 
-function Answer({ reviewer: { name, state, reviewed_at, requested_at, email_status }, open, timeZone }: AnswerProps) {
+function Answer({ reviewer: { name, state, reviewed_at, requested_at, email_status, source }, open, timeZone }: AnswerProps) {
   if (state && reviewed_at) {
     const { label, tone } = answers[state];
     return (
@@ -165,7 +169,7 @@ function Answer({ reviewer: { name, state, reviewed_at, requested_at, email_stat
         {name}: {problem ? "the email didn't arrive" : open ? "waiting" : "no review"}
       </Status>
       <span className="block pl-[15px] text-xs text-muted-foreground">
-        {open ? `Asked ${formatWait(requested_at)} ago` : `Asked ${formatDateTime(requested_at, timeZone)}`}
+        {requestSources[source]}, {open ? `${formatWait(requested_at)} ago` : formatDateTime(requested_at, timeZone)}
       </span>
     </>
   );

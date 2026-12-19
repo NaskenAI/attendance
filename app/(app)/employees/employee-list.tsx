@@ -19,6 +19,9 @@ type Employee = {
   id: string;
   profile_id: string | null;
   full_name: string;
+  email: string | null;
+  /** Whether any of their records was ever used to sign in. */
+  signed_in: boolean | null;
   employee_id: string | null;
   moved_to: string | null;
   left_on: string | null;
@@ -103,6 +106,7 @@ export function EmployeeList({ employees, caption, showProject, register, leads,
               cells: [
                 <Person key="name" name={employee.full_name}>
                   <RowLink href={`/employees/${employee.id}`}>{shownName({ ...employee, archived: false, moved: employee.moved_to !== null })}</RowLink>
+                  {employee.email && employee.signed_in === false && <span className="block text-xs text-muted-foreground">Not signed in yet</span>}
                 </Person>,
                 ...(ids ? [employee.employee_id ?? <span key="id" className="text-muted-foreground">None</span>] : []),
                 ...(showProject ? [employee.project.name] : []),

@@ -5,26 +5,7 @@ import { Button } from "@/components/ui/button";
 import { notify } from "@/components/ui/sonner";
 import { sendGitHubReminders } from "./actions";
 
-export function CopyInstructions({ text }: { text: string }) {
-  const [problem, setProblem] = useState<string>();
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(text);
-      setProblem(undefined);
-      notify("Instructions copied");
-    } catch {
-      setProblem("The instructions could not be copied. Select them and copy them by hand.");
-    }
-  }
-  return (
-    <>
-      <Button variant="outline" onClick={copy}>
-        Copy instructions
-      </Button>
-      {problem && <p className="w-full text-destructive">{problem}</p>}
-    </>
-  );
-}
+export { CopyInstructions } from "@/components/copy-instructions";
 
 export function SendReminder({ projectId, due }: { projectId: string; due: number }) {
   const [pending, start] = useTransition();

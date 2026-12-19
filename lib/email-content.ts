@@ -1,5 +1,6 @@
 import type { Summary } from "@/lib/activity";
 import { githubInstructions } from "@/lib/github-return";
+import { employeeSignInInstructions, signInInstructions } from "@/lib/sign-in-instructions";
 import { formatDay, formatWeek } from "@/lib/dates";
 import { pullSize, type ReviewRequestEmail } from "@/lib/reviews";
 import { reportBoxes, type ReportText, type WeekStatus } from "@/lib/weekly-reports";
@@ -241,5 +242,31 @@ export function knowledgeRequiredEmail(title: string, { appUrl, id }: Options & 
     `Required reading: ${oneLine(title)}`,
     [{ text: `Please read "${oneLine(title)}" and confirm at the bottom of the page.` }, { link: "Open the page", url: `${appUrl}/knowledge/${id}` }],
     { text: "You get this because the page is required reading for you." },
+  );
+}
+
+/** The Owner added someone as a manager. They become one when they sign in with this Google account. */
+export function managerInviteEmail(email: string, { appUrl }: Options) {
+  return compose(
+    "You've been added as a manager in the attendance app",
+    [
+      { text: "You've been added as a manager in the attendance app." },
+      { text: signInInstructions(appUrl, oneLine(email)) },
+      { link: "Open the app", url: appUrl },
+    ],
+    { text: "The invite lasts 30 days. If you weren't expecting it, you can ignore this email." },
+  );
+}
+
+/** A manager added someone as an employee with this email. */
+export function employeeSignInEmail(projectName: string, email: string, { appUrl }: Options) {
+  return compose(
+    "You've been added to the attendance app",
+    [
+      { text: `You've been added to ${oneLine(projectName)} in the attendance app.` },
+      { text: employeeSignInInstructions(appUrl, oneLine(email)) },
+      { link: "Open the app", url: appUrl },
+    ],
+    { text: `A manager of ${oneLine(projectName)} added you. If you weren't expecting it, you can ignore this email.` },
   );
 }

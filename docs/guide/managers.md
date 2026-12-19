@@ -36,6 +36,8 @@ With **View** access you can see a project; with **Edit** access you can change 
 2. To add one person, press **Add employee**, fill in their name and Google account, and save.
 3. To add many, press **Add many**. Paste them under **Paste employees, one per line**, or **Or choose a CSV file**.
 4. They sign in with Google and the app opens. A person who signs in first waits under [Requests](/managers/requests) for **Approve employee**.
+5. After you add one person with an email, the app emails them how to sign in when email is set up. Otherwise press **Copy sign-in instructions** and send them yourself.
+6. On **People**, **Not signed in yet** under a name means that person has never signed in.
 
 ## Access levels and tech leads
 

@@ -154,6 +154,8 @@ const tables: Record<string, Partial<Record<"select" | "insert" | "update" | "de
   feedback_events: { select: [["superAdmin", "employeeA"], "select 1 from feedback_events where id = :feedbackEvent"] },
   // Knowledge: sections for everyone here, project A's pages for its people; changes go through the functions.
   knowledge_sections: { select: [members, "select 1 from knowledge_sections where id = :kSection"] },
+  manager_invites: { select: [superOnly, "select 1 from manager_invites where id = :invite"] },
+  manager_invite_access: { select: [superOnly, "select 1 from manager_invite_access where invite_id = :invite"] },
   knowledge_pages: { select: [onProject, "select 1 from knowledge_pages where id = :kPage"] },
   knowledge_versions: { select: [onProject, "select 1 from knowledge_versions where page_id = :kPage"] },
   knowledge_drafts: { select: [onProject, "select 1 from knowledge_drafts where id = :kDraft"] },
@@ -280,6 +282,12 @@ const functions: Record<string, Check | Check[]> = {
   my_register: [employee, "select my_register() is not null as ok"],
   my_review_options: [employee, "select my_review_options() is not null as ok"],
   my_reviews: [employee, "select my_reviews() is not null as ok"],
+  invite_manager: [superOnly, "select invite_manager('matrix-' || gen_random_uuid() || '@example.com', 'New', '[]') ? 'status' as ok"],
+  change_manager_invite: [superOnly, "select change_manager_invite(:invite, '[]')"],
+  revoke_manager_invite: [superOnly, "select revoke_manager_invite(:invite)"],
+  renew_manager_invite: [superOnly, "select renew_manager_invite(:invite) is not null as ok"],
+  claim_sign_in_email: [managers, "select claim_sign_in_email(:invitee) is not null as ok"],
+  signed_in: [viewers, "select signed_in(e) is not null as ok from employees e where e.id = :other"],
   // Each employee asks about their own open pull request. Nobody else has one to ask about.
   request_review: [
     employee,
@@ -433,6 +441,9 @@ beforeAll(async () => {
      values ($1, gen_random_uuid(), 'work', $2, now() - interval '10 days 1 hour', now() - interval '10 days')`,
     [ids.employeeA, ids.project],
   );
+  ids.invite = await one("insert into public.manager_invites (email, full_name) values ($1, 'Matrix Invite')", [uniqueEmail("matrix-invite")]);
+  await sql("insert into public.manager_invite_access (invite_id, project_id, level) values ($1, $2, 'view')", [ids.invite, ids.project]);
+  ids.invitee = await addEmployeeRow(ids.project, "Invitee A", { email: uniqueEmail("invitee") });
   ids.leaver = await addEmployeeRow(ids.project, "Leaver A", { code: uniqueCode(), start: "2026-01-01" });
   await sql("update public.employees set left_on = current_date - 1 where id = $1", [ids.leaver]);
   await sql("update public.employees set status = 'archived' where id = $1", [ids.leaver]);

@@ -172,10 +172,10 @@ describe("a tech lead's level", () => {
   const set = (id: string, project: string, level?: "view" | "manage") =>
     asSuper().rpc("set_project_access", { p_profile_id: id, p_project_id: project, p_level: level });
 
-  it("is only for the project they are on", async () => {
+  it("is only for the project they are on: elsewhere the Owner can give View, never Edit", async () => {
     const person = await addPerson();
     expect((await set(person.id, projectId, "manage")).error).toBeNull();
-    expect((await set(person.id, otherProject, "view")).error?.code).toBe("22023");
+    expect((await set(person.id, otherProject, "manage")).error?.code).toBe("22023");
     // Even a row that should not exist gives nothing.
     await giveAccess(person.id, otherProject);
     expect((await person.api.from("projects").select("id")).data).toEqual([{ id: projectId }]);

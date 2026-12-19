@@ -913,9 +913,9 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"decided_at": string | null,"decided_by": string | null,"email": string,"full_name": string | null,"id": string,"left_on": string | null,"organisation": string | null,"request_delivery": string | null,"request_notified_at": string | null,"request_reason": string | null,"role": Database["public"]['Enums']["user_role"],"access_ended_on": string | null
+                    "created_at": string,"decided_at": string | null,"decided_by": string | null,"email": string,"full_name": string | null,"id": string,"left_on": string | null,"organisation": string | null,"request_delivery": string | null,"request_notified_at": string | null,"request_reason": string | null,"role": Database["public"]['Enums']["user_role"],"access_ended_on": string | null,"own_project": string | null
                   }
-                  ComputedFields: "access_ended_on"
+                  ComputedFields: "access_ended_on" | "own_project"
                   Insert: {
                     "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"email": string,"full_name"?: string | null,"id": string,"left_on"?: string | null,"organisation"?: string | null,"request_delivery"?: string | null,"request_notified_at"?: string | null,"request_reason"?: string | null,"role"?: Database["public"]['Enums']["user_role"]
                   }
@@ -1710,6 +1710,9 @@ isOneToOne: false
 "open_feedback":
 { Args: { "p_feedback_id": string }; Returns: Json
                            },
+"own_project":
+{ Args: { "p": Omit<Database["public"]['Tables']["profiles"]['Row'], Database["public"]['Tables']["profiles"]['ComputedFields']> }; Returns: string
+                           },
 "people_to_share_with":
 { Args: Record<PropertyKey, never>; Returns: {
               "id": string,"name": string
@@ -1725,6 +1728,11 @@ isOneToOne: false
                            },
 "project_meetings":
 { Args: { "p_limit"?: number,"p_project_id": string }; Returns: Json
+                           },
+"project_people":
+{ Args: { "p_project_id": string }; Returns: {
+              "full_name": string,"id": string,"left_on": string,"moved_to": string,"status": Database["public"]['Enums']["employee_status"]
+            }[]
                            },
 "project_pull_requests":
 { Args: { "p_from"?: string,"p_period": string,"p_project_id": string,"p_to"?: string }; Returns: Json

@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Database } from "@/lib/database.types";
 import { emailPattern, tidy } from "@/lib/employee-import";
 import { todayIn } from "@/lib/dates";
+import { getViewer } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 const PAGE_SIZE = 1000; // The most rows the API returns at once.
@@ -23,6 +24,41 @@ export async function listEmployees(projectId?: string) {
     employees.push(...data);
     if (data.length < PAGE_SIZE) return employees;
   }
+}
+
+/**
+ * A project's people by name only, for a tech lead who may view it but not see its
+ * people's details. Shaped like listEmployees, with nothing personal.
+ */
+export async function listNames(project: { id: string; name: string; timezone: string }) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("project_people", { p_project_id: project.id });
+  if (error) throw new Error("Could not load the project's people", { cause: error });
+  return data.map((person) => ({
+    ...person,
+    employee_id: null,
+    email: null,
+    profile_id: null,
+    // Whether they signed in is not for them to know either.
+    signed_in: null,
+    project: { id: project.id, name: project.name, timezone: project.timezone },
+  }));
+}
+
+/**
+ * Someone on a project the viewer sees only as a tech lead with View: their name and
+ * project, nothing more. Null when they aren't on one of those projects.
+ */
+export async function findViewedPerson(employeeId: string) {
+  const views = (await getViewer())?.profile?.views ?? [];
+  const supabase = await createClient();
+  for (const project of views) {
+    const { data, error } = await supabase.rpc("project_people", { p_project_id: project.id });
+    if (error) throw new Error("Could not load the project's people", { cause: error });
+    const person = data.find(({ id }) => id === employeeId);
+    if (person) return { full_name: person.full_name, project_id: project.id };
+  }
+  return null;
 }
 
 /** On the Archived list: archived, or past their last working day even before the daily job archives them. */

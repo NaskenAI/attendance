@@ -15,7 +15,7 @@ The Owner sees every project and is the only one who manages managers. Everythin
 1. Open [People](/employees). While someone waits, **Requests** shows a count: choose **Managers** or **Employees** there, and press **Approve** or **Reject**. **Rejected and revoked** lists earlier decisions.
 2. Under **Managers**, choose **Current** and press **Revoke** to remove access, or **Mark as left**.
 3. Under **Managers**, choose **Project access** to give each manager **None**, **View** or **Edit** for each project. A project's **People** tab has its own **Access** list too.
-5. The [Audit log](/settings/audit), which lists who changed what, is under **Organisation** in Settings.
+4. The [Audit log](/settings/audit), which lists who changed what, is under **Organisation** in Settings.
 
 ## Add a manager by email
 
@@ -36,7 +36,9 @@ Only you can do this. Managers can't add other managers.
 1. Press **New project** on [Projects](/projects) to add one.
 2. On a project's **People** tab, choose a tech lead's access in the **Tech lead** column.
 3. On a project's **People** tab, **Access** shows who else can see or change it.
-4. Under **Settings**, press **Archive project** to close a project. Its records stay.
+4. To let a tech lead view other projects, open [People](/managers/access), choose **Managers**, then **Project access**. In their row, choose **View** for each other project. On projects other than their own, they can have only **None** or **View**, and **Edit all current projects** doesn't apply to them.
+5. There they see what a manager with **View** sees, with names only: no email, phone, notes, employee ID or **Email** tab. They can't change anything. This access ends by itself when they stop being a tech lead, move project or leave, and the [Audit log](/settings/audit) records it.
+6. Under **Settings**, press **Archive project** to close a project. Its records stay.
 
 ## The feedback inbox
 

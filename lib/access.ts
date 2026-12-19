@@ -49,7 +49,17 @@ export const getOwnRecords = cache(async () => {
 
 /** The first crumb above a project's pages, named as "/" is in this viewer's menu. */
 export async function homeCrumb() {
-  return (await getViewer())?.profile?.lead ? { href: "/my/project", label: "My project" } : { href: "/projects", label: "Projects" };
+  const profile = (await getViewer())?.profile;
+  return profile?.lead && profile.views.length === 0 ? { href: "/my/project", label: "My project" } : { href: "/projects", label: "Projects" };
+}
+
+/**
+ * Whether the viewer sees this project only through a tech lead's View on other
+ * projects: names only, nothing to change. Mirrors the SQL function is_guest_project.
+ */
+export async function isViewOnlyGuest(projectId: string) {
+  const profile = (await getViewer())?.profile;
+  return Boolean(profile?.lead && profile.lead.project_id !== projectId && profile.views.some(({ id }) => id === projectId));
 }
 
 /** The pages above anything about one person in a project. */

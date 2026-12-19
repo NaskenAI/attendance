@@ -7,6 +7,7 @@ A tech lead is an employee who also helps run their own project. The Owner choos
 | Item | What it's for |
 | --- | --- |
 | **Manage project** | Your project's pages: overview, meetings, people, reports, reviews, files and work. |
+| **Projects** | In place of **Manage project** once the Owner lets you view other projects: yours first, marked **Tech lead**, then the others, marked **View only**. |
 
 It sits in the left panel after your own items from [For employees](/knowledge/guide/employees).
 
@@ -27,9 +28,19 @@ With **Edit** access you can also:
 4. Change the project's **Settings**.
 5. Create, edit, publish and archive your project's Knowledge pages, and review suggestions for them on [To review](/knowledge/review).
 
+## Other projects you can view
+
+The Owner can let you view other projects too. Only the Owner can give or remove this, and only **View**.
+
+1. Open **Projects** in the left panel and choose a project marked **View only**. The same label shows beside its name.
+2. You can read its **Overview**, **Meetings**, **People**, **Reports** and **Files**, as a manager with **View** access can.
+3. Its **People** tab shows names only. You don't see their email, phone, notes or employee ID, and there is no **Email** tab.
+4. You can't change anything there: no buttons to start meetings, take attendance, reopen reports or edit people. Its **Work** tab and Knowledge pages are for its own team.
+5. This access ends by itself when you stop being a tech lead, move to another project, or leave.
+
 ## What you can't change
 
-1. You can't see other projects.
+1. You can't see other projects, unless the Owner lets you view them.
 2. You can't choose tech leads or change anyone's access. Only the Owner can.
 3. You can't approve new managers or see the Owner's pages.
 4. Company-wide Knowledge pages are published by managers and the Owner.

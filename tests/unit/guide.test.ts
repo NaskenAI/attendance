@@ -100,6 +100,7 @@ describe("every sidebar item is in the guide", () => {
   const labelsFor = (viewer: MenuViewer) => [...menuFor(viewer).flat().map(({ label }) => label), ...bottomLabels(viewer.role), ...accountLabels];
   const employee = labelsFor({ role: "employee", waiting: 0, manages: false });
   const lead = labelsFor({ role: "employee", waiting: 0, manages: false, leads: "a-project" });
+  const viewingLead = labelsFor({ role: "employee", waiting: 0, manages: false, leads: "a-project", views: 2 });
   const manager = labelsFor({ role: "admin", waiting: 0, manages: true });
   const owner = labelsFor({ role: "super_admin", waiting: 0, manages: true });
   const read = (...slugs: string[]) => slugs.map((slug) => guide[slug]).join("\n");
@@ -107,6 +108,8 @@ describe("every sidebar item is in the guide", () => {
   it("finds the labels", () => {
     expect(employee).toEqual(["Home", "My work", "Calendar", "My time", "Weekly reports", "Reviews", "Knowledge", "Send feedback", "Help", "Settings", "Sign out"]);
     expect(lead).toEqual([...employee.slice(0, 7), "Manage project", ...employee.slice(7)]);
+    // A tech lead with View on other projects gets them all under Projects.
+    expect(viewingLead).toEqual([...employee.slice(0, 7), "Projects", ...employee.slice(7)]);
     expect(manager).toEqual(["Home", "My work", "Calendar", "My time", "Projects", "People", "Reports", "Knowledge", "Send feedback", "Help", "Settings", "Sign out"]);
     expect(owner).toEqual([...manager.slice(0, 8), "Feedback", "Help", "Settings", "Sign out"]);
   });
@@ -117,6 +120,7 @@ describe("every sidebar item is in the guide", () => {
     };
     check(employee, read("getting-started", "employees"), "Employee");
     check(lead, read("getting-started", "employees", "tech-leads"), "Tech lead");
+    check(viewingLead, read("getting-started", "employees", "tech-leads"), "Tech lead with other projects");
     check(manager, read("getting-started", "managers"), "Manager");
     check(owner, read("getting-started", "managers", "owner"), "Owner");
   });

@@ -1,3 +1,6 @@
+import { findViewedPerson } from "@/lib/employees";
+import { getProject } from "@/lib/projects";
+import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { GitHubActivity } from "@/components/github-activity";
 import { PageHeader } from "@/components/page-header";
@@ -17,12 +20,16 @@ export default async function WeeklyReportPage({ params }: PageProps<"/reports/w
   await requireProjectViewer();
   const report = await getWeeklyReport((await params).reportId);
   const supabase = await createClient();
-  const { data: employee, error } = await supabase
+  const { data: found, error } = await supabase
     .from("employees")
     .select("full_name, project:projects!inner(id, name, timezone)")
     .eq("id", report.employee_id)
-    .single();
+    .maybeSingle();
   if (error) throw new Error("Could not load the employee", { cause: error });
+  // A tech lead viewing another project can't read its people's rows, only their names.
+  const viewed = found ? null : await findViewedPerson(report.employee_id);
+  const employee = found ?? (viewed && { full_name: viewed.full_name, project: await getProject(viewed.project_id) });
+  if (!employee) notFound();
   const { project } = employee;
   const manages = await canManage(project.id);
   const isOwn = (await getOwnRecords()).includes(report.employee_id);

@@ -27,7 +27,7 @@ export default async function ProjectAccessPage() {
     <>
       <PageHeader help="managers"
         title="People"
-        description="Managers see only the projects you give them. View is read only. Edit lets them change everything except access and archiving. A tech lead is an employee, so they can have only the project they are on. Choose them on its People tab."
+        description="Managers see only the projects you give them. View is read only. Edit lets them change everything except access and archiving. A tech lead is an employee: choose them on their project's People tab. Here you can also give them View on other projects, never Edit."
       />
       <AdminTabs role={role} current="access" />
       {projects.data.length === 0 ? (
@@ -52,21 +52,17 @@ export default async function ProjectAccessPage() {
                 {person.name !== person.email && <span className="block text-xs text-muted-foreground">{person.email}</span>}
                 {person.leads && <span className="block text-xs text-muted-foreground">Tech lead</span>}
               </Person>,
-              ...projects.data.map((project) =>
-                person.leads && person.leads !== project.id ? (
-                  <span key={project.id} className="text-muted-foreground">
-                    None
-                  </span>
-                ) : (
-                  <AccessSelect
-                    key={project.id}
-                    profileId={person.id}
-                    projectId={project.id}
-                    level={person.levelIn(project.id)}
-                    label={`${person.name}, ${project.name}`}
-                  />
-                ),
-              ),
+              ...projects.data.map((project) => (
+                <AccessSelect
+                  key={project.id}
+                  profileId={person.id}
+                  projectId={project.id}
+                  level={person.levelIn(project.id)}
+                  label={`${person.name}, ${project.name}`}
+                  // On other projects a tech lead can only view.
+                  choices={person.leads && person.leads !== project.id ? ["none", "view"] : undefined}
+                />
+              )),
               person.leads ? null : <ManageAll key="all" profileId={person.id} name={person.name} />,
             ],
           }))}

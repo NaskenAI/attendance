@@ -90,6 +90,8 @@ export async function setAccess(profileId: string, projectId: string, level: Acc
     p_level: parsed.data.level === "none" ? undefined : parsed.data.level,
   });
   revalidatePath("/", "layout");
+  if (error?.message === "a tech lead can only view other projects") return { error: "A tech lead can have only View on other projects." };
+  if (error?.message === "only a tech lead can view other projects") return { error: "Only a tech lead can view other projects. Make them tech lead of their own project first." };
   return error ? accessNotSaved : {};
 }
 

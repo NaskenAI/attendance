@@ -18,7 +18,7 @@ export async function listAccess(projectId?: string) {
   // Employees only where they have a level, which makes them a tech lead.
   const leads = supabase
     .from("profiles")
-    .select("id, email, employee:employees!inner(full_name), access:project_access!project_access_profile_id_fkey!inner(project_id, level, project:projects!inner(archived))")
+    .select("id, email, own_project, employee:employees!inner(full_name), access:project_access!project_access_profile_id_fkey!inner(project_id, level, project:projects!inner(archived))")
     .eq("role", "employee")
     .order("email");
   const [foundAdmins, foundLeads] = await Promise.all([
@@ -34,10 +34,10 @@ export async function listAccess(projectId?: string) {
   };
   return [
     ...foundAdmins.data.map(({ id, email, full_name, access }) => ({ ...withLevels(id, email, full_name, access), leads: null })),
-    // Theirs is the only project a tech lead can have a level in.
-    ...foundLeads.data.map(({ id, email, employee, access }) => ({
+    // A tech lead leads the project they are on; any other level is View on another project.
+    ...foundLeads.data.map(({ id, email, own_project, employee, access }) => ({
       ...withLevels(id, email, employee?.full_name ?? null, access),
-      leads: access[0].project_id,
+      leads: own_project ?? access[0].project_id,
     })),
   ];
 }

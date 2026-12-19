@@ -37,10 +37,12 @@ type Props = {
   leads?: { projectId: string; levels: Record<string, AccessChoice> };
   /** On Archived: when each one left. */
   showLeft?: boolean;
+  /** A tech lead viewing another project sees names only, with no page for each person. */
+  namesOnly?: boolean;
 };
 
 /** Searches in the browser, so names never appear in addresses or server logs. */
-export function EmployeeList({ employees, caption, showProject, register, leads, showLeft }: Props) {
+export function EmployeeList({ employees, caption, showProject, register, leads, showLeft, namesOnly }: Props) {
   const [search, setSearch] = useState("");
   const showRegister = register !== undefined && register.meetings.length > 0;
   const key = matchKey(search);
@@ -94,7 +96,7 @@ export function EmployeeList({ employees, caption, showProject, register, leads,
             const person = register?.people.find(({ id }) => id === employee.id);
             return {
               key: employee.id,
-              opens: true,
+              opens: !namesOnly,
               values: [
                 employee.full_name,
                 ...(ids ? [employee.employee_id] : []),
@@ -105,7 +107,11 @@ export function EmployeeList({ employees, caption, showProject, register, leads,
               ],
               cells: [
                 <Person key="name" name={employee.full_name}>
-                  <RowLink href={`/employees/${employee.id}`}>{shownName({ ...employee, archived: false, moved: employee.moved_to !== null })}</RowLink>
+                  {namesOnly ? (
+                    <span>{shownName({ ...employee, archived: false, moved: employee.moved_to !== null })}</span>
+                  ) : (
+                    <RowLink href={`/employees/${employee.id}`}>{shownName({ ...employee, archived: false, moved: employee.moved_to !== null })}</RowLink>
+                  )}
                   {employee.email && employee.signed_in === false && <span className="block text-xs text-muted-foreground">Not signed in yet</span>}
                 </Person>,
                 ...(ids ? [employee.employee_id ?? <span key="id" className="text-muted-foreground">None</span>] : []),

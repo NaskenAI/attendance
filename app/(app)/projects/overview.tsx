@@ -18,8 +18,11 @@ import { TodayStatusLine } from "../meetings/today";
 
 /** The projects list at /projects. Everything on it comes from one call. People waiting for approval are under Needs you and People. */
 export async function ProjectsOverview({ archived = false }: { archived?: boolean }) {
-  const { role } = await requireProjectViewer();
-  const { projects } = await getProjectsOverview(archived);
+  const { role, lead, views } = await requireProjectViewer();
+  const { projects: found } = await getProjectsOverview(archived);
+  // A tech lead with View on other projects: their own first, then the others.
+  const marks = new Map<string, string>(lead && views.length > 0 ? [[lead.project_id, "Tech lead"], ...views.map(({ id }): [string, string] => [id, "View only"])] : []);
+  const projects = marks.size > 0 ? [...found].sort((a, b) => Number(b.id === lead?.project_id) - Number(a.id === lead?.project_id)) : found;
 
   return (
     <>
@@ -45,7 +48,7 @@ export async function ProjectsOverview({ archived = false }: { archived?: boolea
       {projects.length > 0 ? (
         <DataTable
           caption={archived ? "Archived projects" : "Projects"}
-          sorted={0}
+          sorted={marks.size > 0 ? undefined : 0}
           columns={[
             { label: "Project", sort: "asc" },
             { label: "Today" },
@@ -53,7 +56,7 @@ export async function ProjectsOverview({ archived = false }: { archived?: boolea
             { label: "Reports this week", numeric: true, sort: "desc" },
             { label: "People", numeric: true, sort: "desc" },
           ]}
-          rows={projects.map((project) => projectRow(project, archived))}
+          rows={projects.map((project) => projectRow(project, archived, marks.get(project.id)))}
         />
       ) : archived ? (
         <EmptyState icon={Archive} text="No archived projects" />
@@ -69,7 +72,7 @@ export async function ProjectsOverview({ archived = false }: { archived?: boolea
   );
 }
 
-function projectRow(project: ProjectOverview, archived: boolean): Row {
+function projectRow(project: ProjectOverview, archived: boolean, mark?: string): Row {
   const { id, name, percent, people } = project;
   return {
     key: id,
@@ -80,6 +83,7 @@ function projectRow(project: ProjectOverview, archived: boolean): Row {
         <ProjectMark name={name} className="mt-1" />
         <span className="min-w-0">
           <RowLink href={`/projects/${id}`}>{name}</RowLink>
+          {mark && <span className="block text-xs font-medium text-muted-foreground">{mark}</span>}
           <span className="block text-xs text-muted-foreground">
             {describeSchedule(project.weekdays, project.start_time, project.timezone)}
           </span>

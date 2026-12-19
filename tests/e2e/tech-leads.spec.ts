@@ -82,12 +82,13 @@ test("the owner sets a tech lead on the People tab", async ({ page, context }) =
   expect(await levelOf(lead.id)).toEqual(["manage"]);
   await expectNoSidewaysScroll(page);
 
-  // With the admins, but only their own project can be changed.
+  // With the admins: their own project at its level, and the others at None or View only.
   await page.goto("/managers/access");
   const row = page.getByRole("row").filter({ hasText: lead.email });
   await expect(row).toContainText("Tech lead");
-  await expect(row.getByRole("combobox")).toHaveCount(1);
+  await expect(row.getByRole("combobox")).toHaveCount(2);
   await expect(row.getByLabel(`Lee Example, ${name}`)).toHaveText("Edit");
+  await expect(row.getByLabel(`Lee Example, ${elsewhere}`)).toHaveText("None");
   await expect(row.getByRole("button", { name: /Edit all/ })).toHaveCount(0);
 
   const manager = await createUserWithRole("admin");

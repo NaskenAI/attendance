@@ -21,17 +21,19 @@ type Props = {
   canManage: boolean;
   /** The Email tab shows only once some email is set up. */
   email: boolean;
+  /** Work is for the project's own people: not for a tech lead viewing another project. */
+  work?: boolean;
 };
 
 /** A layout is not rendered again when its page changes, so the current tab is worked out here. */
-export function ProjectTabs({ projectId, canManage, email }: Props) {
+export function ProjectTabs({ projectId, canManage, email, work = true }: Props) {
   const pathname = usePathname();
   const home = `/projects/${projectId}`;
   return (
     <Tabs
       label="Project pages"
       tabs={Object.entries(tabs)
-        .filter(([path]) => (canManage || !forManagers.includes(path)) && (email || path !== "/email"))
+        .filter(([path]) => (canManage || !forManagers.includes(path)) && (email || path !== "/email") && (work || path !== "/work"))
         .map(([path, label]) => ({
           href: home + path,
           label,

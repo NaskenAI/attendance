@@ -1,4 +1,6 @@
+import { notFound } from "next/navigation";
 import type { NextRequest } from "next/server";
+import { isViewOnlyGuest } from "@/lib/access";
 import { requireProjectViewer } from "@/lib/auth";
 import { download } from "@/lib/download";
 import { getProject } from "@/lib/projects";
@@ -9,6 +11,8 @@ import { getWorkHistory } from "@/lib/work-data";
 export async function GET(request: NextRequest, { params }: RouteContext<"/projects/[projectId]/work/export">) {
   await requireProjectViewer();
   const project = await getProject((await params).projectId);
+  // Work is the project's own team's: not for a tech lead viewing it.
+  if (await isViewOnlyGuest(project.id)) notFound();
   const filter = parseWorkFilter(Object.fromEntries(request.nextUrl.searchParams));
   const items = await getWorkHistory(project.id, filter);
   return download(workTable(items), `${project.name} work items`, "csv");

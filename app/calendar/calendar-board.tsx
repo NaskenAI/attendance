@@ -18,10 +18,10 @@ import { EventForm, timesOf, type EventFormProps } from "./event-form";
 /** More than this in one day and the rest waits on the day's own page. */
 const SHOWN = 4;
 
-function MonthView({ date, now, items, onOpen }: { date: string; now: string; items: Item[]; onOpen: (item: Item) => void }) {
+function MonthView({ date, now, items, onOpen, base }: { date: string; now: string; items: Item[]; onOpen: (item: Item) => void; base: string }) {
   const today = now.slice(0, 10);
   const days = monthDays(date);
-  const dayLink = (day: string) => withParams("/calendar", { view: "day", date: day });
+  const dayLink = (day: string) => withParams(base, { view: "day", date: day });
   return (
     <div role="region" aria-label="Month" className="rounded-lg border bg-card">
       <div aria-hidden="true" className="grid grid-cols-7 border-b text-xs text-muted-foreground">
@@ -76,14 +76,15 @@ function MonthView({ date, now, items, onOpen }: { date: string; now: string; it
   );
 }
 
-export function CalendarBoard({ choice, now, items, form }: { choice: CalendarChoice; now: string; items: Item[]; form: EventFormProps }) {
+/** base is the page the calendar is on: /calendar, or an employee's project tab. */
+export function CalendarBoard({ choice, now, items, form, base = "/calendar" }: { choice: CalendarChoice; now: string; items: Item[]; form: EventFormProps; base?: string }) {
   const [opened, setOpened] = useState<Item>();
   const [editing, setEditing] = useState<Item>();
   const lanes = toLanes(items, {});
   return (
     <>
       {choice.view === "month" ? (
-        <MonthView date={choice.date} now={now} items={items} onOpen={setOpened} />
+        <MonthView date={choice.date} now={now} items={items} onOpen={setOpened} base={base} />
       ) : choice.view === "week" ? (
         <WeekView date={choice.date} now={now} lanes={lanes} onOpen={setOpened} />
       ) : (

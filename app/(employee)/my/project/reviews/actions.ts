@@ -48,8 +48,8 @@ export async function requestReview(_previous: RequestFormState, formData: FormD
     return { values, message: "Not sent. The pull request is no longer open, or someone you chose can't be asked. Reload the page and choose again." };
   }
   if ("problem" in outcome) return { values, message: explain(outcome) };
-  revalidatePath("/my/reviews");
+  revalidatePath("/my/project/reviews");
   await startSync([outcome.repo], { force: true });
   const problem = emailProblem(outcome.email);
-  redirect(problem ? `/my/reviews?sent=1&email=${problem}` : "/my/reviews?sent=1");
+  redirect(problem ? `/my/project/reviews?sent=1&email=${problem}` : "/my/project/reviews?sent=1");
 }

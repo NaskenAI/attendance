@@ -19,11 +19,13 @@ type Props = {
   linkMade: string | null;
   timezone: string;
   zone: string;
+  level?: 1 | 2;
 };
 
-export function CalendarHeader({ date, now, form, usual, linkMade, timezone, zone, help }: Props & { help: ReactNode }) {
+export function CalendarHeader({ date, now, form, usual, linkMade, timezone, zone, help, level }: Props & { help: ReactNode }) {
   return (
     <PageHeaderView help={help}
+      level={level}
       title="Calendar"
       description={`Your events, those others share with you, your projects' meetings and your to-do dates. Times are in ${zone}.`}
       actions={

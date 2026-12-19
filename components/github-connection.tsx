@@ -2,24 +2,31 @@ import { SubmitButton } from "@/components/button";
 import { DisconnectGitHub } from "@/components/disconnect-github";
 import { getMyGitHub } from "@/lib/activity-data";
 import { isGitHubReady } from "@/lib/github";
-import { githubMessage } from "@/lib/github-return";
-import { connectMyGitHub } from "../github/actions";
+import type { GitHubReturnPage } from "@/lib/github-return";
+import { connectMyGitHub } from "@/app/(employee)/my/github/actions";
 
+/**
+ * An employee's GitHub connection: connect, who it is, and disconnect. On their project's Reviews tab and
+ * under Connected accounts in Settings; connecting comes back to the page it started from. The page shows
+ * the result of connecting.
+ */
+type Props = {
+  back: GitHubReturnPage;
+  /** Inside a section of its own, as in Settings: a smaller heading and no rule above. */
+  nested?: boolean;
+  /** What to say when there is nothing to connect to yet. Without it, nothing shows. */
+  empty?: string;
+};
 
-export async function GitHubSection({ result }: { result: string | string[] | undefined }) {
+export async function GitHubConnection({ back, nested = false, empty }: Props) {
   const github = await getMyGitHub();
   const ready = isGitHubReady();
-  if (!github || (!github.login && github.repositories.length === 0)) return null;
-  const message = githubMessage(result);
+  if (!github || (!github.login && github.repositories.length === 0)) return empty ? <p className="text-muted-foreground">{empty}</p> : null;
+  const Heading = nested ? "h3" : "h2";
 
   return (
-    <section id="github" className="max-w-xl space-y-3 border-t pt-6">
-      <h2 className="text-base font-medium">GitHub</h2>
-      {message && (
-        <p role="status" className="font-medium">
-          {message}
-        </p>
-      )}
+    <section id="github" className={nested ? "scroll-mt-4 space-y-3" : "max-w-xl scroll-mt-4 space-y-3 border-t pt-6"}>
+      <Heading className="text-base font-medium">GitHub</Heading>
       {github.login ? (
         <>
           <p className="break-words">
@@ -44,7 +51,7 @@ export async function GitHubSection({ result }: { result: string | string[] | un
         </>
       ) : ready ? (
         <form action={connectMyGitHub} className="space-y-2">
-          <input type="hidden" name="return" value="/my/attendance" />
+          <input type="hidden" name="return" value={back} />
           <p className="text-muted-foreground">
             Connect your account to add your commits, pull requests and reviews to your weekly reports. GitHub tells this
             app your username and account number, and nothing is posted for you.

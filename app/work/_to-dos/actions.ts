@@ -20,6 +20,7 @@ const failed = "Not saved. Check your connection and try again.";
 function finish(error: { code: string } | null, done: string, values?: ToDoState["values"]): ToDoState {
   revalidatePath("/work");
   revalidatePath("/calendar");
+  revalidatePath("/my/project/calendar");
   if (!error) return { saved: done };
   return error.code === "42501" ? { values, errors: { project_id: ["You are not on this project any more"] } } : { values, message: failed };
 }

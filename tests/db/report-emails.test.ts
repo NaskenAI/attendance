@@ -232,7 +232,7 @@ describe("a reminder", () => {
     await sendReportEmails(url);
     expect(recipients()).toEqual([ben.email, chen.email].sort());
     expect(sent[0].subject).toMatch(/^Reminder: your weekly report for Email project is due /);
-    expect(sent[0].text).toContain(`${url}/my/reports/${due}`);
+    expect(sent[0].text).toContain(`${url}/my/project/reports/${due}`);
   });
 
   it("is dropped if they submit before it leaves", async () => {

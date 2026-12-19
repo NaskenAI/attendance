@@ -137,7 +137,9 @@ test("the timeline shows lanes, opens items and filters them", async ({ page, co
   await sql("insert into public.to_dos (profile_id, title, due_on) values ($1, 'Print the maps', $2)", [people.self, day]);
   await signInAs(context, people.self);
   await page.goto("/");
-  await openFromMenu(page, "Calendar");
+  // An employee's calendar is a tab of their project.
+  await page.goto("/my/project");
+  await page.getByRole("navigation", { name: "Project pages" }).getByRole("link", { name: "Calendar" }).click();
   await page.getByRole("link", { name: "Team day" }).click();
   await expect(page.getByText(/Times are in Kolkata time/)).toBeVisible();
   await page.getByRole("link", { name: "The day before" }).click();

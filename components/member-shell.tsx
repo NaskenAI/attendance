@@ -10,6 +10,7 @@ import type { requireMember } from "@/lib/auth";
 import { getTheme } from "@/lib/theme-cookie";
 import { getClock, getTimeSettings } from "@/lib/time-data";
 import { getFeedbackBadges } from "@/lib/feedback-data";
+import { getMyAccount } from "@/lib/my-account";
 import { countWaiting } from "@/lib/waiting";
 
 type Props = { profile: Awaited<ReturnType<typeof requireMember>>; children: ReactNode };
@@ -25,7 +26,8 @@ export async function MemberShell({ profile: { role, full_name, email, lead, vie
     getAttention(),
     getTimeSettings(),
   ]);
-  const viewer = { role, name: full_name ?? email, email, waiting, manages, theme, leads: lead?.project_id, views: views.length, feedback, unread: attention.counts };
+  const project = role === "employee" ? (await getMyAccount()).project_name : undefined;
+  const viewer = { role, name: full_name ?? email, email, waiting, manages, theme, leads: lead?.project_id, project, views, feedback, unread: attention.counts };
   return (
     <ClockProvider clock={clock}>
       <div className="md:flex">

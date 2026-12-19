@@ -11,11 +11,7 @@ export default async function MyFilesPage() {
   const account = await getMyAccount();
   return (
     <>
-      <PageHeader
-        title="Files"
-        crumbs={[{ href: "/my/project", label: account.project_name }]}
-        description="Links to documents for this project."
-      />
+      <PageHeader level={2} title="Files" description="Links to documents for this project." />
       <ProjectFiles projectId={account.project_id} timeZone={account.timezone} canAdd />
     </>
   );

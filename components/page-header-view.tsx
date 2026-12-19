@@ -15,10 +15,13 @@ type Props = {
   help?: ReactNode;
   /** A small word beside the title, such as "View only". */
   label?: string;
+  /** 2 for a tab of a page that has its own title above, such as a project's Reviews tab. */
+  level?: 1 | 2;
 };
 
 /** The top of a page: where it is, what it is called, and what can be done there. Safe in a client component; PageHeader adds the guide. */
-export function PageHeaderView({ title, crumbs = [], description, actions, help, label }: Props) {
+export function PageHeaderView({ title, crumbs = [], description, actions, help, label, level = 1 }: Props) {
+  const Heading = level === 1 ? "h1" : "h2";
   return (
     <header className="space-y-1">
       {crumbs.length > 0 && (
@@ -40,7 +43,7 @@ export function PageHeaderView({ title, crumbs = [], description, actions, help,
       )}
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <div className="flex min-w-0 items-center gap-1">
-          <h1 className="text-xl font-medium break-words">{title}</h1>
+          <Heading className={level === 1 ? "text-xl font-medium break-words" : "text-base font-medium break-words"}>{title}</Heading>
           {label && <span className="ml-1 shrink-0 rounded-md border px-1.5 py-0.5 text-xs text-muted-foreground">{label}</span>}
           {help}
         </div>

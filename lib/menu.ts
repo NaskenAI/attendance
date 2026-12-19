@@ -8,6 +8,8 @@ export type MenuItem = {
   also?: string[];
   /** People waiting for an answer there. */
   waiting?: number;
+  /** Smaller entries under it, such as the projects a tech lead may view. */
+  sub?: { href: string; label: string; note: string }[];
 };
 
 export type MenuViewer = {
@@ -15,8 +17,10 @@ export type MenuViewer = {
   waiting: number;
   manages: boolean;
   leads?: string;
-  /** How many other projects a tech lead may view. */
-  views?: number;
+  /** An employee's own project's name: their second item. */
+  project?: string;
+  /** The other projects a tech lead may view. */
+  views?: { id: string; name: string }[];
 };
 
 /** The first group, for everyone. */
@@ -28,22 +32,23 @@ const daily: MenuItem[] = [
 ];
 
 /** The left panel's groups, each shown with a gap before the next. */
-export function menuFor({ role, waiting, manages, leads, views = 0 }: MenuViewer): MenuItem[][] {
+export function menuFor({ role, waiting, manages, leads, project, views = [] }: MenuViewer): MenuItem[][] {
   if (role === "employee") {
+    // Their project is the centre: its tabs hold reviews, weekly reports, files and the calendar.
+    // A tech lead's own project pages are tabs there too, and the projects they may view hang under it.
+    const own: MenuItem = {
+      href: "/my/project",
+      label: project ?? "My project",
+      also: ["/calendar", ...(leads ? [`/projects/${leads}`, "/meetings", "/employees", "/reports"] : [])],
+      ...(views.length > 0 && { sub: views.map(({ id, name }) => ({ href: `/projects/${id}`, label: name, note: "View only" })) }),
+    };
     return [
       [
-        ...daily,
-        { href: "/my/reports", label: "Weekly reports" },
-        { href: "/my/reviews", label: "Reviews" },
+        { href: "/", label: "Home" },
+        own,
+        { href: "/work", label: "My work", also: ["/to-dos", "/catch-up"] },
+        { href: "/time", label: "My time" },
         { href: "/knowledge", label: "Knowledge" },
-        // A tech lead also runs their own project, and may view others.
-        ...(leads
-          ? [
-              views > 0
-                ? { href: "/projects", label: "Projects", also: ["/meetings", "/employees", "/reports"] }
-                : { href: `/projects/${leads}`, label: "Manage project", also: ["/meetings", "/employees", "/reports"] },
-            ]
-          : []),
       ],
     ];
   }

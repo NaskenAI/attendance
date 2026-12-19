@@ -13,22 +13,24 @@ type Props = {
   table: ReportRows;
   /** Where rows lead: an id from the table goes on the end. */
   link?: string;
+  /** An employee's own view: plain grey words, no warnings. */
+  quiet?: boolean;
 };
 
 /** Columns that are in date order when sorted by `when`. */
 const dated = ["Meeting", "Date", "Week", "Month"];
 const named = ["Employee", "Employee ID", "Project"];
 
-function show(cell: Cell): ReactNode {
+function show(cell: Cell, quiet = false): ReactNode {
   switch (cell) {
     case "Attended":
-      return <Status tone="good">Attended</Status>;
+      return <Status tone={quiet ? "neutral" : "good"}>Attended</Status>;
     case "Missed":
-      return <Status tone="danger">Missed</Status>;
+      return <Status tone={quiet ? "neutral" : "danger"}>Missed</Status>;
     case "Not recorded":
-      return <Status tone="danger">Not recorded</Status>;
+      return <Status tone={quiet ? "neutral" : "danger"}>Not recorded</Status>;
     case "Low":
-      return <span className="text-destructive">Low</span>;
+      return quiet ? "Low" : <span className="text-destructive">Low</span>;
     default:
       // React escapes the text, so nothing in a note can run.
       return cell;
@@ -36,7 +38,7 @@ function show(cell: Cell): ReactNode {
 }
 
 /** A report on the page. Its rows are the same ones that the downloads have. */
-export function ReportTable({ caption, table: full, link }: Props) {
+export function ReportTable({ caption, table: full, link, quiet }: Props) {
   const table = withoutRepeats(full);
   const isDated = (label: string) => dated.some((start) => label.startsWith(start));
   const isNumeric = (index: number) =>
@@ -53,7 +55,7 @@ export function ReportTable({ caption, table: full, link }: Props) {
     <DataTable
       caption={caption}
       columns={columns}
-      footer={table.footer?.map((row) => row.map(show))}
+      footer={table.footer?.map((row) => row.map((cell) => show(cell, quiet)))}
       rows={table.rows.map((row, rowIndex) => {
         const id = table.ids?.[rowIndex];
         const opens = Boolean(link && id);
@@ -67,7 +69,7 @@ export function ReportTable({ caption, table: full, link }: Props) {
                 {cell}
               </RowLink>
             ) : (
-              show(cell)
+              show(cell, quiet)
             ),
           ),
         };
@@ -77,7 +79,7 @@ export function ReportTable({ caption, table: full, link }: Props) {
 }
 
 /** People by every meeting in a period. It scrolls inside its own box, with the names fixed. */
-export function RegisterReport({ caption, table, link }: Required<Props>) {
+export function RegisterReport({ caption, table, link }: Required<Omit<Props, "quiet">>) {
   const firstCell = "sticky left-0 z-1 max-w-36 min-w-28 break-words sm:max-w-64";
   return (
     <div role="region" aria-label={caption} tabIndex={0} className={cn(tablePanelClass, "relative max-w-full overflow-x-auto")}>

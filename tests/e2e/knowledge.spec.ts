@@ -5,7 +5,7 @@ import { createAuthUser, createUserWithRole, uniqueEmail } from "../helpers/supa
 
 test("a manager publishes required reading; an employee confirms it and suggests an edit", async ({ page, context }) => {
   const run = Math.random().toString(36).slice(2, 7);
-  const project = await addProjectRow(`Knowledge ${run}`);
+  const project = await addProjectRow(`Handbook ${run}`);
   const email = uniqueEmail("knowledge");
   await addEmployeeRow(project, `Priya Example ${run}`, { email, start: "2026-01-01" });
   const priya = await createAuthUser(email);
@@ -25,7 +25,7 @@ test("a manager publishes required reading; an employee confirms it and suggests
   await expect(page.getByText("Section added")).toBeVisible();
 
   await page.goto("/knowledge/new");
-  await choose(page, "Who it's for", `Knowledge ${run}`);
+  await choose(page, "Who it's for", `Handbook ${run}`);
   await choose(page, "Section", section);
   await page.getByLabel("Title").fill(title);
   // Anything that looks like HTML or a script link stays text.
@@ -45,7 +45,8 @@ test("a manager publishes required reading; an employee confirms it and suggests
 
   await signInAs(context, priya);
   await page.goto("/my/project");
-  await expect(page.getByRole("link", { name: "Knowledge for this project" })).toBeVisible();
+  // The project's Overview lists its Knowledge pages.
+  await expect(page.getByRole("region", { name: "Knowledge" }).getByRole("link", { name: title })).toBeVisible();
   await openFromMenu(page, "Knowledge");
   const required = page.getByRole("region", { name: /Required reading/ });
   await required.getByRole("link", { name: title }).click();

@@ -45,12 +45,12 @@ export function titleWithCount(title: string, total: number) {
 
 /** Which sidebar addresses show which unread count. */
 export function unreadFor(href: string, counts: Attention["counts"], role: string) {
-  if (href === "/my/reviews") return counts.reviews;
+  // An employee's reviews, team reports and (for a tech lead) team email are all tabs of their project.
+  if (href === "/my/project") return counts.reviews + counts.reports + counts.email;
   if (href === "/work") return counts.work;
   if (href === "/knowledge") return counts.knowledge;
   if (href === "/feedback/inbox") return counts.inbox;
-  // Team reports live under Weekly reports; team email under the project, so under Projects or Manage project.
-  if (href === "/my/reports") return counts.reports;
-  if (href === "/projects" || (role === "employee" && href.startsWith("/projects/"))) return counts.email;
+  // Team email lives under the project, so under Projects.
+  if (href === "/projects" && role !== "employee") return counts.email;
   return 0;
 }

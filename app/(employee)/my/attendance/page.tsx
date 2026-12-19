@@ -1,5 +1,6 @@
 import { CalendarCheck } from "lucide-react";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { PeriodPicker } from "@/app/(app)/reports/period-picker";
 import { AttendanceBars } from "@/components/attendance-bars";
 import { EmptyState } from "@/components/empty-state";
@@ -11,7 +12,7 @@ import { formatDay } from "@/lib/dates";
 import { getMyAccount, getMyAttendance } from "@/lib/my-account";
 import { parsePeriod } from "@/lib/periods";
 import { describePeriod, historyTable } from "@/lib/report-tables";
-import { GitHubSection } from "./github-section";
+import { GitHubMoved } from "./github-moved";
 import { NameForm } from "./name-form";
 
 export const metadata: Metadata = { title: "My attendance" };
@@ -19,6 +20,8 @@ export const metadata: Metadata = { title: "My attendance" };
 export default async function MyAttendancePage({ searchParams }: PageProps<"/my/attendance">) {
   await requireEmployee();
   const params = await searchParams;
+  // GitHub moved to the project's Reviews tab: a connection that started here before comes back there.
+  if (typeof params.github === "string") redirect(`/my/project/reviews?github=${encodeURIComponent(params.github)}#github`);
   const choice = parsePeriod({ period: "all", ...params });
   const [account, report] = await Promise.all([getMyAccount(), getMyAttendance(choice)]);
   const [employee] = report.employees;
@@ -47,11 +50,11 @@ export default async function MyAttendancePage({ searchParams }: PageProps<"/my/
       ) : (
         <>
           <p>{employee.percent}% attendance</p>
-          <AttendanceBars employees={report.employees} />
-          <WeeklyChart weeks={report.weeks} threshold={report.project?.threshold} />
+          <AttendanceBars employees={report.employees} quiet />
+          <WeeklyChart weeks={report.weeks} />
           <section className="space-y-3">
             <h2 className="text-base font-medium">Meeting history</h2>
-            <ReportTable caption="Your meeting history" table={historyTable(report)} />
+            <ReportTable caption="Your meeting history" table={historyTable(report)} quiet />
           </section>
         </>
       )}
@@ -68,7 +71,7 @@ export default async function MyAttendancePage({ searchParams }: PageProps<"/my/
         <p className="text-xs text-muted-foreground">If any of these are wrong, ask a manager to change them.</p>
         <NameForm name={account.full_name} />
       </section>
-      <GitHubSection result={params.github} />
+      <GitHubMoved />
     </div>
   );
 }

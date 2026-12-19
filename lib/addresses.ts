@@ -22,3 +22,11 @@ export function movedToProject({ project, ...rest }: Params, tab: string) {
 export function singleParams(params: Params): Record<string, string> {
   return Object.fromEntries(Object.entries(params).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
 }
+
+/**
+ * An employee's reviews and weekly reports are tabs of their project now. Links the database still
+ * makes with the old addresses are moved here, so nobody goes through a redirect for them.
+ */
+export function movedAddress(href: string) {
+  return href.replace(/^\/my\/(reviews|reports)(?=$|[/?#])/, "/my/project/$1");
+}

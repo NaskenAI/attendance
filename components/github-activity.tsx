@@ -35,7 +35,7 @@ export async function GitHubActivity({ reportId, employeeId, viewer, timeZone, c
           ) : (
             <>
               Your GitHub account is not connected.{" "}
-              <Link href="/my/attendance#github" className="link">
+              <Link href="/my/project/reviews#github" className="link">
                 Connect it
               </Link>{" "}
               to add your activity to this report.

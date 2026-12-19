@@ -17,9 +17,9 @@ test("share reports with the team, and change email settings", async ({ page, co
   await writer.rpc("save_my_report", { p_week_start: week, p_done: "Built the form", p_next_steps: "", p_blockers: "", p_submit: true });
 
   await signInAs(context, reader);
-  await page.goto("/my/reports");
-  await expect(page.getByRole("link", { name: "Read the team's reports" })).toHaveCount(0);
-  await page.goto("/my/reports/team");
+  await page.goto("/my/project/reports");
+  await expect(page.getByRole("heading", { name: "Team reports" })).toHaveCount(0);
+  await page.goto("/my/project/reports/team");
   await expect(page.getByText("Your project does not share reports")).toBeVisible();
 
   await signInAs(context, await createManager());
@@ -45,8 +45,9 @@ test("share reports with the team, and change email settings", async ({ page, co
   await expectNoSidewaysScroll(page);
 
   await signInAs(context, reader);
-  await page.goto("/my/reports");
-  await page.getByRole("link", { name: "Read the team's reports" }).click();
+  await page.goto("/my/project/reports");
+  // The team's reports are under the reader's own, on the same tab.
+  await page.getByRole("link", { name: "All team reports" }).click();
   await page.getByRole("link", { name: "<b>Writer</b>" }).click();
   await expect(page.getByRole("heading", { name: "<b>Writer</b>" })).toBeVisible();
   await expect(page.getByText("Built the form")).toBeVisible();

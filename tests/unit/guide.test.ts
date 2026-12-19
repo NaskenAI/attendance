@@ -100,16 +100,32 @@ describe("every sidebar item is in the guide", () => {
   const labelsFor = (viewer: MenuViewer) => [...menuFor(viewer).flat().map(({ label }) => label), ...bottomLabels(viewer.role), ...accountLabels];
   const employee = labelsFor({ role: "employee", waiting: 0, manages: false });
   const lead = labelsFor({ role: "employee", waiting: 0, manages: false, leads: "a-project" });
-  const viewingLead = labelsFor({ role: "employee", waiting: 0, manages: false, leads: "a-project", views: 2 });
+  const views = [{ id: "b", name: "Beta" }, { id: "c", name: "Gamma" }];
+  const viewingLead = labelsFor({ role: "employee", waiting: 0, manages: false, leads: "a-project", views });
   const manager = labelsFor({ role: "admin", waiting: 0, manages: true });
   const owner = labelsFor({ role: "super_admin", waiting: 0, manages: true });
   const read = (...slugs: string[]) => slugs.map((slug) => guide[slug]).join("\n");
 
   it("finds the labels", () => {
-    expect(employee).toEqual(["Home", "My work", "Calendar", "My time", "Weekly reports", "Reviews", "Knowledge", "Send feedback", "Help", "Settings", "Sign out"]);
-    expect(lead).toEqual([...employee.slice(0, 7), "Manage project", ...employee.slice(7)]);
-    // A tech lead with View on other projects gets them all under Projects.
-    expect(viewingLead).toEqual([...employee.slice(0, 7), "Projects", ...employee.slice(7)]);
+    // Without the project's name, the project item says "My project": the guide's name for it.
+    expect(employee).toEqual(["Home", "My project", "My work", "My time", "Knowledge", "Send feedback", "Help", "Settings", "Sign out"]);
+    // A tech lead's project pages are tabs of the same item: no separate one.
+    expect(lead).toEqual(employee);
+    expect(viewingLead).toEqual(employee);
+  });
+
+  it("names the employee's project item after the project, with the projects a tech lead may view under it", () => {
+    const items = (viewer: MenuViewer) => menuFor(viewer).flat();
+    const plain = items({ role: "employee", waiting: 0, manages: false, project: "thoughtlog" });
+    expect(plain.map(({ label }) => label)).toEqual(["Home", "thoughtlog", "My work", "My time", "Knowledge"]);
+    expect(plain[1]).toMatchObject({ href: "/my/project" });
+    expect(plain[1].sub).toBeUndefined();
+    const viewing = items({ role: "employee", waiting: 0, manages: false, project: "thoughtlog", leads: "a-project", views });
+    expect(viewing[1].also).toContain("/projects/a-project");
+    expect(viewing[1].sub).toEqual([
+      { href: "/projects/b", label: "Beta", note: "View only" },
+      { href: "/projects/c", label: "Gamma", note: "View only" },
+    ]);
     expect(manager).toEqual(["Home", "My work", "Calendar", "My time", "Projects", "People", "Reports", "Knowledge", "Send feedback", "Help", "Settings", "Sign out"]);
     expect(owner).toEqual([...manager.slice(0, 8), "Feedback", "Help", "Settings", "Sign out"]);
   });

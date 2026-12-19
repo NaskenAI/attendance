@@ -5,13 +5,14 @@ import { ReportTextView } from "@/components/report-text";
 import { WeekStatus } from "@/components/week-status";
 import { markOpened } from "@/lib/attention-data";
 import { requireEmployee } from "@/lib/auth";
+import { getMyAccount } from "@/lib/my-account";
 import { formatWeek } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 import { getWeeklyReport } from "@/lib/weekly-report-data";
 
 export const metadata: Metadata = { title: "Team report" };
 
-export default async function TeamReportPage({ params }: PageProps<"/my/reports/team/[reportId]">) {
+export default async function TeamReportPage({ params }: PageProps<"/my/project/reports/team/[reportId]">) {
   await requireEmployee();
   const report = await getWeeklyReport((await params).reportId);
   const supabase = await createClient();
@@ -25,8 +26,9 @@ export default async function TeamReportPage({ params }: PageProps<"/my/reports/
       <PageHeader
         title={author}
         crumbs={[
-          { href: "/my/reports", label: "Weekly reports" },
-          { href: "/my/reports/team", label: "Team reports" },
+          { href: "/my/project", label: (await getMyAccount()).project_name },
+          { href: "/my/project/reports", label: "Weekly reports" },
+          { href: "/my/project/reports/team", label: "Team reports" },
         ]}
         description={`Report for ${formatWeek(report.week_start)}.`}
       />

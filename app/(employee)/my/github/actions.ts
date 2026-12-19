@@ -9,7 +9,7 @@ import { githubResultAddress, githubReturnPage } from "@/lib/github-return";
 /** Sends the employee to GitHub to say who they are, and remembers which of their pages to come back to. */
 export async function connectMyGitHub(formData?: FormData) {
   const profile = await requireEmployee();
-  // Only a page from the fixed list. Anything else, or nothing, means My attendance.
+  // Only a page from the fixed list. Anything else, or nothing, means their project's Reviews tab.
   const back = githubReturnPage(formData?.get("return"));
   // Next.js has already checked that Origin matches the host. GitHub checks it against the app's callback URL.
   const origin = (await headers()).get("origin");

@@ -35,7 +35,7 @@ it("leaves the GitHub summary and reopened reports out for employees", () => {
   for (const part of [text, html]) {
     expect(part).not.toContain("GitHub");
     expect(part).not.toContain("reopened");
-    expect(part).toContain(`${appUrl}/my/reports/team/id-Asha`);
+    expect(part).toContain(`${appUrl}/my/project/reports/team/id-Asha`);
     expect(part).not.toContain("/reports/weekly/");
   }
 });

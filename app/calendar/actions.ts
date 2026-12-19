@@ -25,6 +25,7 @@ const failed = "Not saved. Check your connection and try again.";
 
 function refresh() {
   revalidatePath("/calendar");
+  revalidatePath("/my/project/calendar");
 }
 
 export async function saveEvent(id: string | null, _previous: EventState, formData: FormData): Promise<EventState> {
@@ -75,6 +76,7 @@ export async function makeCalendarLink(): Promise<{ link?: string; message?: str
   if (!origin || !hasSecretKey()) return { message: "Calendar links aren't set up on this site yet." };
   const { data, error } = await (await createClient()).rpc("new_calendar_link");
   revalidatePath("/calendar");
+  revalidatePath("/my/project/calendar");
   return error ? { message: "No link was made. Check your connection and try again." } : { link: `${origin}/api/calendar/${data}.ics` };
 }
 
@@ -82,5 +84,6 @@ export async function stopCalendarLink(): Promise<{ message?: string }> {
   await requireMember();
   const { error } = await (await createClient()).rpc("stop_calendar_link");
   revalidatePath("/calendar");
+  revalidatePath("/my/project/calendar");
   return error ? { message: "Not turned off. Check your connection and try again." } : {};
 }

@@ -1,7 +1,8 @@
 import { GitPullRequest } from "lucide-react";
 import type { Metadata } from "next";
 import { ButtonLink } from "@/components/button-link";
-import { ConnectFirst, GitHubResultMessage } from "@/components/connect-first";
+import { GitHubResultMessage } from "@/components/connect-first";
+import { GitHubConnection } from "@/components/github-connection";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
@@ -24,7 +25,7 @@ import { startSync } from "@/lib/sync-reviews";
 
 export const metadata: Metadata = { title: "Reviews" };
 
-export default async function MyReviewsPage({ searchParams }: PageProps<"/my/reviews">) {
+export default async function MyReviewsPage({ searchParams }: PageProps<"/my/project/reviews">) {
   await requireEmployee();
   const repositories = (await getMyGitHub())?.repositories ?? [];
   const ready = isGitHubReady();
@@ -41,11 +42,12 @@ export default async function MyReviewsPage({ searchParams }: PageProps<"/my/rev
     <div className="space-y-6">
       {sent === "1" && <ToastFromAddress message={emailProblem ? `Review requested. ${emailProblem}` : "Review requested"} />}
       <PageHeader help="myReviews"
+        level={2}
         title="Reviews"
         description="Pull requests that wait for your review, and those you asked others to review. The review itself happens on GitHub."
         actions={
           usable && (
-            <ButtonLink href="/my/reviews/request" variant="default">
+            <ButtonLink href="/my/project/reviews/request" variant="default">
               Request a review
             </ButtonLink>
           )
@@ -58,7 +60,8 @@ export default async function MyReviewsPage({ searchParams }: PageProps<"/my/rev
           {ready ? "Your project has no GitHub repositories yet. A manager can add them." : "GitHub isn't connected. A manager has to set it up for this app first."}
         </p>
       )}
-      {usable && !connected && <ConnectFirst back="/my/reviews" why="Until then, your reviews can't be matched to you." />}
+      {/* Until they connect, the connection comes first; after, it waits at the bottom. */}
+      {!connected && <GitHubConnection back="/my/project/reviews" />}
       {usable && <SyncLine state={state} />}
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -105,6 +108,7 @@ export default async function MyReviewsPage({ searchParams }: PageProps<"/my/rev
           </p>
         </section>
       )}
+      {connected && <GitHubConnection back="/my/project/reviews" />}
     </div>
   );
 }

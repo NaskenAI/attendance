@@ -32,6 +32,9 @@ const nextConfig: NextConfig = {
     // Temporary, so a browser never keeps the answer for good.
     return [
       { source: "/my/files", destination: "/my/project/files", permanent: false },
+      // An employee's reviews and weekly reports moved into their project. Old links and emails still work.
+      { source: "/my/reviews/:path*", destination: "/my/project/reviews/:path*", permanent: false },
+      { source: "/my/reports/:path*", destination: "/my/project/reports/:path*", permanent: false },
       { source: "/admins/:path*", destination: "/managers/:path*", permanent: false },
     ];
   },

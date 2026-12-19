@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { addDays, formatWeekday, todayIn } from "@/lib/dates";
-import { choose, expectNoSidewaysScroll, openFromMenu, signInAs } from "../helpers/browser-session";
+import { choose, expectNoSidewaysScroll, signInAs } from "../helpers/browser-session";
 import { addEmployeeRow, addProjectRow, giveAccess } from "../helpers/project-data";
 import { createAuthUser, createUserWithRole, sql, uniqueEmail } from "../helpers/supabase";
 
@@ -42,7 +42,9 @@ test("add, see in every view, change and delete an event on a phone", async ({ p
   const { self } = await makeTeam();
   await signInAs(context, self);
   await page.goto("/");
-  await openFromMenu(page, "Calendar");
+  // An employee's calendar is a tab of their project.
+  await page.goto("/my/project");
+  await page.getByRole("navigation", { name: "Project pages" }).getByRole("link", { name: "Calendar" }).click();
   await expect(page.getByText(/Times are in Kolkata time/)).toBeVisible();
   await expectNoSidewaysScroll(page);
 

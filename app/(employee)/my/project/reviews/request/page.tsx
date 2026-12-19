@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/page-header";
 import { SyncLine } from "@/components/sync-line";
 import { getMyGitHub } from "@/lib/activity-data";
 import { requireEmployee } from "@/lib/auth";
+import { getMyAccount } from "@/lib/my-account";
 import { getEmailsLeft } from "@/lib/email-data";
 import { isGitHubReady } from "@/lib/github";
 import { githubMessage } from "@/lib/github-return";
@@ -16,7 +17,7 @@ import { RequestForm } from "./request-form";
 
 export const metadata: Metadata = { title: "Request a review" };
 
-export default async function RequestReviewPage({ searchParams }: PageProps<"/my/reviews/request">) {
+export default async function RequestReviewPage({ searchParams }: PageProps<"/my/project/reviews/request">) {
   await requireEmployee();
   const repositories = (await getMyGitHub())?.repositories ?? [];
   const usable = isGitHubReady() && repositories.length > 0;
@@ -27,7 +28,7 @@ export default async function RequestReviewPage({ searchParams }: PageProps<"/my
     <div className="max-w-xl space-y-6">
       <PageHeader
         title="Request a review"
-        crumbs={[{ href: "/my/reviews", label: "Reviews" }]}
+        crumbs={[{ href: "/my/project", label: (await getMyAccount()).project_name }, { href: "/my/project/reviews", label: "Reviews" }]}
         description="Asks teammates to review your pull request. They see it in the app, and by email once email is set up. Nothing changes on GitHub."
       />
       <GitHubResultMessage message={githubMessage((await searchParams).github)} />
@@ -36,7 +37,7 @@ export default async function RequestReviewPage({ searchParams }: PageProps<"/my
           {isGitHubReady() ? "Your project has no GitHub repositories yet. A manager can add them." : "GitHub isn't connected. A manager has to set it up for this app first."}
         </p>
       ) : !options.connected ? (
-        <ConnectFirst back="/my/reviews/request" why="Then your open pull requests are listed here." />
+        <ConnectFirst back="/my/project/reviews/request" why="Then your open pull requests are listed here." />
       ) : (
         <>
           <SyncLine state={state} />

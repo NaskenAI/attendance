@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, BookOpen, CalendarDays, ChevronsUpDown, CircleHelp, Clock, FileText, FolderKanban, GitPullRequest, House, Inbox, LayoutGrid, ListChecks, LogOut, Menu, MessageSquarePlus, Settings, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, BookOpen, CalendarDays, ChevronsUpDown, CircleHelp, Clock, FolderKanban, House, Inbox, LayoutGrid, ListChecks, LogOut, Menu, MessageSquarePlus, Settings, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -29,8 +29,7 @@ const icons: Record<string, LucideIcon> = {
   "/work": ListChecks,
   "/calendar": CalendarDays,
   "/time": Clock,
-  "/my/reports": FileText,
-  "/my/reviews": GitPullRequest,
+  "/my/project": FolderKanban,
   "/knowledge": BookOpen,
   "/projects": LayoutGrid,
   "/employees": Users,
@@ -50,6 +49,10 @@ type Props = {
   manages: boolean;
   /** The project this employee is the tech lead of. */
   leads?: string;
+  /** An employee's own project's name. */
+  project?: string;
+  /** The other projects a tech lead may view. */
+  views?: { id: string; name: string }[];
   theme: Theme;
   /** Requests with news for their sender, and for the owner, new requests. */
   feedback: { unseen: number; new: number };
@@ -103,7 +106,7 @@ function SidebarContent({ onNavigate, ...props }: Props & { onNavigate?: () => v
       <nav aria-label="Main" className="flex-1 space-y-5">
         {menuFor(props).map((items, index) => (
           <ul key={index} className="space-y-0.5">
-            {items.map(({ href, label, also = [], waiting }) => {
+            {items.map(({ href, label, also = [], waiting, sub = [] }) => {
               const unread = unreadFor(href, props.unread, props.role);
               const Icon = icons[href] ?? FolderKanban;
               return (
@@ -123,6 +126,23 @@ function SidebarContent({ onNavigate, ...props }: Props & { onNavigate?: () => v
                       </span>
                     ) : null}
                   </Link>
+                  {sub.length > 0 && (
+                    <ul aria-label="Other projects you can view" className="mt-0.5 ml-6 space-y-0.5">
+                      {sub.map((entry) => (
+                        <li key={entry.href}>
+                          <Link
+                            href={entry.href}
+                            onClick={onNavigate}
+                            aria-current={isWithin(entry.href) ? "page" : undefined}
+                            className="flex min-h-8 items-center gap-2 rounded-md px-2 text-xs text-muted-foreground hover:bg-accent hover:text-foreground aria-[current=page]:bg-accent aria-[current=page]:text-foreground pointer-coarse:min-h-11"
+                          >
+                            <span className="min-w-0 truncate">{entry.label}</span>
+                            <span className="ml-auto shrink-0">{entry.note}</span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </li>
               );
             })}

@@ -14,7 +14,6 @@ let lead: { record: string; id: string };
 type Summary = {
   person: { name: string; last_day: string; note: string | null; erased: boolean };
   records: { project: string; attendance: { expected: number; attended: number } }[];
-  hours: { project: string; month: string; hours: number }[];
   weekly_reports: unknown[];
   emails: unknown[];
   files: unknown[];
@@ -215,7 +214,8 @@ describe("the leaver summary", () => {
     };
     expect(summary.records[0].attendance).toMatchObject({ expected: report.figures.expected, attended: report.figures.attended });
     expect(summary.records[0].attendance.attended).toBe(1);
-    expect(summary.hours).toEqual([{ project: "Leaving", month: addDays(today, -5).slice(0, 7), hours: 1.5 }]);
+    // Their time is private to them, even when they leave.
+    expect(summary).not.toHaveProperty("hours");
     for (const who of [lead.id, person.id]) expect((await apiClient(who).rpc("leaver_summary", { p_employee_id: person.record })).data).toBeNull();
   });
 

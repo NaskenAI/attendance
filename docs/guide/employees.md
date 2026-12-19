@@ -9,7 +9,7 @@ What everyone on a project can do. Start with [Getting started](/knowledge/guide
 | **Home** | What needs you, your next meeting, this week's report and what's waiting on you. |
 | **My project** | Shown with your project's name, straight under Home. Its tabs: **Overview**, **Work**, **Reviews**, **Weekly reports**, **Files** and **Calendar**. |
 | **My work** | Work items: what people asked you for, and what you asked others. Also blockers and your own to-dos. |
-| **My time** | Clock in and out and see your hours. |
+| **My time** | Clock in and out and see your hours. Private to you. |
 | **Knowledge** | The company's rules, best practices and how-tos, and your project's own pages. |
 | **Send feedback** | Tell the Owner something is broken, or suggest an idea. |
 | **Help** | This guide. |
@@ -36,7 +36,15 @@ Old links to Calendar, Reviews and Weekly reports still work: they open the same
 3. Press **Clock in**. The button now shows the time you've worked today and the project.
 4. Press it again for **Start break** and **End break**, **Switch project**, or **Clock out**.
 5. If you forgot to stop, the button says **Still running**. Press it, then **Say when you stopped** and enter the time.
-6. Your hours are on [My time](/time).
+6. Your hours are on [My time](/time). Only you can see them: see [Your time is private](#your-time-is-private).
+
+## Your time is private
+
+1. Only you can see your time. Nobody else in Nasken AI can, not even your manager, your tech lead or the Owner.
+2. Reports, project pages and weekly reports show no one's hours. Breaks never count as work, and are never shown to anyone.
+3. To share your work time and notes, open [Settings](/settings#sharing-time), or **Share** on one entry in [My time](/time/entries). **Who can see it** starts at **Private (only you)**.
+4. Before you save, the form says exactly who will see it. **My project team** is your tech lead and teammates on your project. **Chosen people** is only the people you tick.
+5. Time others share with you is under **Shared with me** in [My time](/time/shared).
 
 ## See your attendance
 

@@ -317,6 +317,7 @@ function ClockControls({ onDone }: { onDone: () => void }) {
           </div>
         </>
       )}
+      <p className="text-xs text-muted-foreground">Your time is private to you.</p>
     </section>
   );
 }

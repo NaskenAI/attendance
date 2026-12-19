@@ -10,7 +10,7 @@ This page is for everyone. The examples use made-up people and projects, such as
 | **My project** | Employees only, shown with your project's name: your project's overview, work, reviews, weekly reports, files and calendar, as tabs. |
 | **My work** | Work items, blockers and your own to-dos. |
 | **Calendar** | Your events, your projects' meetings, and **Team day** for everyone's day side by side. For employees it is a tab of their project. |
-| **My time** | Your hours, and the time you shared or others shared with you. |
+| **My time** | Your hours, private to you, and time others chose to share with you. |
 | **Help** | This guide, opened at the page for your role. |
 | **Settings** | In the account menu: your time zone, emails, theme, tips and sharing. |
 

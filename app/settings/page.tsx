@@ -8,6 +8,7 @@ import { GitHubConnection } from "@/components/github-connection";
 import { PageHeader } from "@/components/page-header";
 import { PrivacyNotice } from "@/components/privacy-notice";
 import { SharingForm } from "@/components/sharing-form";
+import { getMyAccount } from "@/lib/my-account";
 import { Status } from "@/components/status";
 import { getAttention } from "@/lib/attention-data";
 import { requireMember } from "@/lib/auth";
@@ -117,9 +118,10 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
         </Group>
         <Group id="sharing-time" title="Time">
           <p className="text-muted-foreground">
-            The Owner, and a project&apos;s managers and tech lead, always see time on that project. Breaks and the names of your labels are never shown to anyone.
+            Your time is private to you. Nobody else in Nasken AI sees it, not even your manager or the Owner, unless you share it here. Breaks
+            and the names of your labels are never shown to anyone.
           </p>
-          <SharingForm kind="time" idPrefix="time-" people={people} hasTeam={hasTeam} initial={time} />
+          <SharingForm kind="time" idPrefix="time-" people={people} hasTeam={hasTeam} initial={time} time={{ project: hasTeam ? (await getMyAccount()).project_name : null }} />
         </Group>
       </Section>
 

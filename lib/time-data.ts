@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { addDays, todayIn } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
-import { mondayOf, previousRange, type Clock, type MyTime, type ProjectEntry, type ProjectTime, type Range, type SharedEntry } from "@/lib/time";
+import { mondayOf, previousRange, type Clock, type MyTime, type Range, type SharedEntry } from "@/lib/time";
 
 /** The viewer's clock, for the control on every page. */
 export const getClock = cache(async () => {
@@ -47,25 +47,6 @@ export async function getSharedTime({ from, to }: Range) {
   const { data, error } = await supabase.rpc("shared_time", { p_from: from, p_to: to });
   if (error) throw new Error("Could not load shared time", { cause: error });
   return data as unknown as SharedEntry[];
-}
-
-export async function getProjectTime({ from, to }: Range, projectId?: string) {
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("project_time", { p_from: from, p_to: to, p_project_id: projectId });
-  if (error) throw new Error("Could not load project time", { cause: error });
-  return data as unknown as ProjectTime;
-}
-
-export async function getProjectEntries({ from, to }: Range, projectId?: string, personId?: string) {
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("project_time_entries", {
-    p_from: from,
-    p_to: to,
-    p_project_id: projectId,
-    p_person_id: personId,
-  });
-  if (error) throw new Error("Could not load time entries", { cause: error });
-  return data as unknown as ProjectEntry[];
 }
 
 /** One person's time on the project in the week of a report. Null for someone who may not see it. */

@@ -1,3 +1,4 @@
+import { LockIcon } from "lucide-react";
 import { Tabs } from "@/components/tabs";
 import { PageHeader } from "@/components/page-header";
 import { zoneName } from "@/lib/dates";
@@ -16,7 +17,13 @@ export function TimeHeader({ current, clock, query = "" }: { current: (typeof ta
     <>
       <PageHeader help="myTime"
         title="My time"
-        description={`Breaks never count as work. Days and times are in ${zoneName(clock.timezone)}.`}
+        label={
+          <>
+            <LockIcon aria-hidden="true" className="size-3" />
+            Private
+          </>
+        }
+        description={`Only you can see your time. Nobody else in Nasken AI can, not even your manager, unless you share it. Breaks never count as work. Days and times are in ${zoneName(clock.timezone)}.`}
         actions={<AddTime clock={clock} />}
       />
       <Tabs

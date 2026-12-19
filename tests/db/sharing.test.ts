@@ -73,7 +73,7 @@ const kinds = {
     ],
   },
   time: {
-    // On a label: time on a project is always seen by its managers, which the time tests check.
+    // On a label. Time on a project is just as private, which the time tests check.
     async add(sharing: string | null, people: string[]) {
       await sql("delete from public.time_entries where profile_id = $1", [ids.self]);
       const [{ id }] = await sql<{ id: string }>(
@@ -122,7 +122,8 @@ describe.each(Object.entries({ ...kinds, event: eventKind }))("who sees a shared
       await usual(own ? (sharing === "everyone" ? "private" : "everyone") : sharing, own ? [] : people);
       const id = await add(own ? sharing : null, own ? people : []);
       for (const who of viewers) {
-        const expected = allowed[sharing].includes(who);
+        // For time, the team is the people on the project, its tech lead among them, and not its managers or the Owner.
+        const expected = (kind === "time" && sharing === "team" ? ["self", "teammate", "lead"] : allowed[sharing]).includes(who);
         expect({ who, own, seen: await read(who, id) }).toEqual({ who, own, seen: [expected, expected, expected] });
       }
     }
@@ -201,7 +202,7 @@ describe("the timeline", () => {
     expect((await api("signedOut").rpc("timeline", { p_from: from, p_to: to })).error?.code).toBe("42501");
   });
 
-  it("shows project time to managers, breaks only to the person, and a label's name to nobody else", async () => {
+  it("shows time only when it is shared, never a break, and a label's name to nobody else", async () => {
     await sql("delete from public.time_entries where profile_id = $1", [ids.self]);
     await sql("update public.sharing_settings set sharing = 'everyone', shared_with = '{}' where profile_id = $1", [ids.self]);
     const add = (kind: string, projectId: string | null, labelId: string | null, from: string, to: string) =>
@@ -221,8 +222,8 @@ describe("the timeline", () => {
       [null, true, "Sana Self"], [null, false, "Sana Self"],
     ]);
     await sql("update public.sharing_settings set sharing = 'private' where profile_id = $1", [ids.self]);
-    expect(await times("outsider")).toHaveLength(0);
-    expect(await times("viewer")).toHaveLength(1);
+    // Not even the project's managers, its tech lead or the Owner see it now.
+    for (const who of ["outsider", "teammate", "lead", "viewer", "editor", "owner"] as const) expect(await times(who)).toHaveLength(0);
   });
 
   it("draws a clock someone forgot only up to where it stops counting, and only for them", async () => {
@@ -238,6 +239,9 @@ describe("the timeline", () => {
 
   it("gives times in the viewer's timezone, and refuses a range that is too long", async () => {
     await sql("insert into public.time_settings (profile_id, timezone) values ($1, 'America/New_York') on conflict (profile_id) do update set timezone = excluded.timezone", [ids.viewer]);
+    // Their time is the viewer's to see only because it is shared with them.
+    await sql(`insert into public.sharing_settings (profile_id, kind, sharing, shared_with) values ($1, 'time', 'people', array[$2::uuid])
+       on conflict (profile_id, kind) do update set sharing = excluded.sharing, shared_with = excluded.shared_with`, [ids.self, ids.viewer]);
     const items = await timeline("viewer", addDays(day, -1), day);
     expect(items.find(({ kind }) => kind === "time")?.start?.slice(0, 10)).toBe(addDays(day, -1));
     expect(await timeline("self", today, addDays(today, 60))).toEqual([]);

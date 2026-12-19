@@ -5,7 +5,6 @@ import type { Metadata } from "next";
 import { GitHubActivity } from "@/components/github-activity";
 import { PageHeader } from "@/components/page-header";
 import { ReportTextView } from "@/components/report-text";
-import { TrackedTime } from "@/components/tracked-time";
 import { WeekStatus } from "@/components/week-status";
 import { canManage, getOwnRecords, homeCrumb } from "@/lib/access";
 import { requireProjectViewer } from "@/lib/auth";
@@ -55,7 +54,6 @@ export default async function WeeklyReportPage({ params }: PageProps<"/reports/w
         )}
       </div>
       {reopened && <p>The employee is changing this report. What is below may not be finished.</p>}
-      <TrackedTime employeeId={report.employee_id} week={report.week_start} />
       <ReportTextView report={report} />
       {!reopened && <GitHubActivity reportId={report.id} employeeId={report.employee_id} viewer="admin" timeZone={project.timezone} canRetry={manages} />}
       {!reopened &&

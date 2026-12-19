@@ -10,7 +10,8 @@ import { formatWeekday } from "@/lib/dates";
 import { formatMinutes, formatSpan, myRanges, parseRange, targetKey, type MyEntry } from "@/lib/time";
 import { getClock, getMyTime, getMyToday } from "@/lib/time-data";
 import { getPeopleToShareWith, getSharing } from "@/lib/sharing-data";
-import { sharingLevels } from "@/lib/sharing";
+import { levelName } from "@/lib/sharing";
+import { getMyAccount } from "@/lib/my-account";
 import { entryName } from "@/lib/time-tables";
 import { EntryActions } from "../entry-actions";
 import { TimeHeader } from "../time-header";
@@ -23,12 +24,10 @@ export default async function EntriesPage({ searchParams }: PageProps<"/time/ent
   const choice = parseRange(await searchParams, myRanges, today);
   const [clock, time, settings, people] = await Promise.all([getClock(), getMyTime(choice), getSharing("time"), getPeopleToShareWith()]);
   const names = new Map(time.things.map((thing) => [targetKey(thing), thing.name]));
-  const sharing = { people, hasTeam: profile.role === "employee", follows: settings.sharing };
-  const seenBy = (entry: MyEntry) => {
-    if (entry.kind === "break") return "Only me";
-    const level = sharingLevels[entry.sharing ?? settings.sharing];
-    return entry.project_id ? (level === sharingLevels.private ? "Project managers" : `Project managers, ${level.toLowerCase()}`) : level;
-  };
+  const hasTeam = profile.role === "employee";
+  const sharing = { people, hasTeam, follows: settings.sharing, time: { project: hasTeam ? (await getMyAccount()).project_name : null } };
+  // Nobody else sees time unless its owner shares it, and breaks never.
+  const seenBy = (entry: MyEntry) => (entry.kind === "break" ? "Only me" : levelName(entry.sharing ?? settings.sharing, true));
   const total = (entry: MyEntry) => entry.days.reduce((sum, { minutes }) => sum + minutes, 0);
 
   return (

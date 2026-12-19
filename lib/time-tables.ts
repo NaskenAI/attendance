@@ -1,9 +1,6 @@
 import { formatDay } from "@/lib/dates";
 import type { Table } from "@/lib/report-tables";
-import {
-  breakdown, describeRange, formatClock, mySlices, targetKey, teamGrid, timeOf, toHours, toSeries, units, wholeWeeks,
-  type MyTime, type ProjectEntry, type ProjectTime, type Range, type Summary, type Unit,
-} from "@/lib/time";
+import { breakdown, describeRange, formatClock, mySlices, targetKey, timeOf, toHours, toSeries, type MyTime, type Range, type Summary } from "@/lib/time";
 
 // Time as rows for the downloads. Hours are numbers, such as 7.5, so that a spreadsheet can add them up.
 
@@ -54,30 +51,6 @@ export function mySummaryTable(time: MyTime, range: Range, summary: Summary): Ta
     ],
   };
 }
-
-const averages: Record<Unit, string> = { day: "Average per day worked", week: "Average per whole week", month: "Average per whole month" };
-
-export function teamTable(data: ProjectTime, range: Range, unit: Unit, today: string): Table {
-  const grid = teamGrid(data, range, unit, today);
-  return {
-    columns: ["Person", "Total", averages[unit], ...grid.columns.map((column) => (unit === "month" ? column.slice(0, 7) : column))],
-    rows: grid.rows.map(({ name, total, average, cells }) => [name, toHours(total), hours(average), ...cells.map(toHours)]),
-  };
-}
-
-export const averageLabel = (unit: Unit, range: Range, today: string) =>
-  unit === "week" && wholeWeeks(range, today).length === 0 ? `${averages.week} (none yet)` : averages[unit];
-
-export function teamEntriesTable(entries: ProjectEntry[]): Table {
-  return {
-    columns: ["Person", "Project", "Start", "End", "Timezone", "Hours", "Note", "Marked"],
-    rows: entries.map((entry) => [
-      entry.person, entry.project, asMoment(entry.start), asMoment(entry.end), entry.timezone, toHours(entry.minutes), entry.note, marks(entry) || null,
-    ]),
-  };
-}
-
-export const parseUnit = (value: unknown): Unit => (typeof value === "string" && Object.hasOwn(units, value) ? (value as Unit) : "day");
 
 /** The day and time of an entry, for names that screen readers say. */
 export const entryName = ({ start }: { start: string }) => `${formatDay(start.slice(0, 10))}, ${timeOf(start)}`;

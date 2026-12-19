@@ -83,7 +83,7 @@ async function addEntry(start: string, end: string | null, more: { label?: strin
   );
   return row.id;
 }
-const audit = (id: string) => sql("select action, before, after from public.audit_log where actor_id = $1 and entity = 'time' order by id", [id]);
+const audit = (id: string) => sql("select action, before, after, related_id from public.audit_log where actor_id = $1 and entity = 'time' order by id", [id]);
 
 describe("the clock", () => {
   beforeEach(daytime);
@@ -199,7 +199,8 @@ describe("a forgotten clock-out", () => {
     await refused(me.api.rpc("answer_forgotten_clock", { p_stopped: at(27 * 60) }), "PT422");
     await ok(me.api.rpc("answer_forgotten_clock", { p_stopped: at(95) }));
     expect(await rows()).toMatchObject([{ minutes: 95, edited: true }]);
-    expect(await audit(me.id)).toMatchObject([{ action: "time.edited", after: { project: "Alpha", start, end: at(95) } }]);
+    // Only that it changed: when, and on which project, is theirs alone.
+    expect(await audit(me.id)).toMatchObject([{ action: "time.edited", before: null, after: null }]);
     await refused(me.api.rpc("answer_forgotten_clock", { p_stopped: at(95) }), "PT409");
   });
 
@@ -248,7 +249,7 @@ describe("days and timezones", () => {
 });
 
 describe("entries added and changed by hand", () => {
-  it("marks them and writes them to the audit log, without details of label time", async () => {
+  it("marks them and writes to the audit log only that they changed, never when or where", async () => {
     const label = await addLabel();
     await ok(save([entry(`${day(-1)}T09:00`, `${day(-1)}T10:00`), { kind: "work", label_id: label, start: `${day(-1)}T11:00`, end: `${day(-1)}T12:00` }]));
     const { entries } = await myTime(day(-1), day(-1));
@@ -261,8 +262,8 @@ describe("entries added and changed by hand", () => {
     await ok(me.api.rpc("delete_time", { p_entry_id: entries[1].id }));
     const log = await audit(me.id);
     expect(log.map(({ action }) => action)).toEqual(["time.added", "time.added", "time.edited", "time.edited", "time.deleted"]);
-    expect(log[0].after).toEqual({ project: "Alpha", start: `${day(-1)}T09:00`, end: `${day(-1)}T10:00`, timezone: zone });
-    expect([log[1].after, log[3].before, log[3].after, log[4].before]).toEqual(Array(4).fill({ personal: true }));
+    // The Owner reads the audit log, and time is private.
+    expect(log.map(({ before, after, related_id }) => [before, after, related_id])).toEqual(Array(5).fill([null, null, null]));
   });
 
   it("refuses overlaps, and saves all or nothing", async () => {
@@ -303,7 +304,7 @@ describe("entries added and changed by hand", () => {
 
 describe("the lock after seven days", () => {
   const old = day(-10);
-  it("stops changes until someone who can edit the project unlocks it", async () => {
+  it("stops changes for good: nobody can unlock someone else's time", async () => {
     const id = await addEntry(`${old}T09:00+05:30`, `${old}T10:00+05:30`);
     const change = [entry(`${old}T09:00`, `${old}T09:30`, { id })];
     expect((await myTime(old, old)).entries[0].locked).toBe(true);
@@ -312,35 +313,24 @@ describe("the lock after seven days", () => {
     await refused(save([entry(`${old}T12:00`, `${old}T13:00`)]), "PT423");
     // Six days is still open.
     await ok(save([entry(`${day(-6)}T12:00`, `${day(-6)}T13:00`)]));
-
-    for (const who of [me.id, viewer, stranger]) await refused(apiClient(who).rpc("unlock_time", { p_entry_id: id }), "42501");
-    await ok(apiClient(manager).rpc("unlock_time", { p_entry_id: id }));
-    expect(await sql("select after from public.audit_log where entity_id = $1 and action = 'time.unlocked' and actor_id = $2", [id, manager])).toMatchObject([{ after: { person: "Cleo Clock", project: "Alpha" } }]);
-    await ok(save(change));
-    await sql("update public.time_entries set unlocked_until = now() - interval '1 minute' where id = $1", [id]);
-    await refused(save([{ ...change[0], end: `${old}T09:45` }]), "PT423");
-  });
-
-  it("never opens for label time, and a tech lead cannot unlock their own", async () => {
-    const id = await addEntry(`${old}T09:00+05:30`, `${old}T10:00+05:30`, { label: await addLabel(), sharing: "everyone" });
-    await refused(apiClient(owner).rpc("unlock_time", { p_entry_id: id }), "42501");
-    const lead = await addPerson(project, "manage");
-    const own = await addEntry(`${old}T09:00+05:30`, `${old}T10:00+05:30`, { person: lead.id });
-    await refused(lead.api.rpc("unlock_time", { p_entry_id: own }), "42501");
-    await ok(lead.api.rpc("unlock_time", { p_entry_id: await addEntry(`${old}T11:00+05:30`, `${old}T12:00+05:30`) }));
+    // Unlocking was for managers, who no longer see anyone's time.
+    for (const who of [me.id, manager, owner]) await refused(apiClient(who).rpc("unlock_time" as never, { p_entry_id: id } as never), "PGRST202");
   });
 });
 
 describe("who sees time", () => {
-  const who = ["self", "teammate", "outsider", "viewer", "manager", "lead", "owner", "signedOut", "left"] as const;
+  // "lead" is the tech lead of the person's project; "visitor" a tech lead elsewhere with View on it.
+  const who = ["self", "teammate", "outsider", "viewer", "manager", "lead", "visitor", "owner", "signedOut", "left"] as const;
   const people: Partial<Record<(typeof who)[number], string>> = {};
   beforeAll(async () => {
     const teammate = await addPerson();
     const left = await addPerson();
     await sql("update public.employees set status = 'archived' where id = $1", [left.employeeId]);
+    const visitor = await addPerson(second, "view");
+    await giveAccess(visitor.id, project, "view");
     Object.assign(people, {
       teammate: teammate.id, outsider: (await addPerson(other)).id, viewer, manager,
-      lead: (await addPerson(project, "view")).id, owner, left: left.id,
+      lead: (await addPerson(project, "view")).id, visitor: visitor.id, owner, left: left.id,
     });
   });
   const readers = async (id: string) => {
@@ -351,57 +341,72 @@ describe("who sees time", () => {
     }
     return seen;
   };
-  const sharedWith = async (id: string) => {
+  /** Everyone who finds it through a function: shared time, the calendar's team day, or the hours on a weekly report. */
+  const throughFunctions = async (id: string) => {
     const seen = [];
     for (const name of who.slice(1)) {
-      const { data } = await apiClient(people[name]).rpc("shared_time", { p_from: day(-2), p_to: day(0) });
-      if ((data as { id: string }[] | null)?.some((item) => item.id === id)) seen.push(name);
+      const api = apiClient(people[name]);
+      const shared = ((await api.rpc("shared_time", { p_from: day(-2), p_to: day(0) })).data ?? []) as { id: string }[];
+      const timeline = ((await api.rpc("timeline", { p_from: day(-2), p_to: day(0) })).data as { items: { id: string }[] } | null)?.items ?? [];
+      if (shared.some((item) => item.id === id) || timeline.some((item) => item.id === id)) seen.push(name);
     }
     return seen;
   };
-  const managers = ["viewer", "manager", "lead", "owner"];
+  const everyone = ["teammate", "outsider", "viewer", "manager", "lead", "visitor", "owner"];
 
   it.each([
     ["private", []],
-    ["team", ["teammate", ...managers]],
+    // The people on the project, its tech lead among them; not managers, visiting tech leads or the Owner.
+    ["team", ["teammate", "lead"]],
     ["people", ["outsider"]],
-    ["everyone", ["teammate", "outsider", ...managers]],
-  ])("label time set to %s", async (sharing, expected) => {
+    ["everyone", everyone],
+  ])("time set to %s", async (sharing, expected) => {
     const label = await addLabel();
     const times = [`${day(-1)}T09:00+05:30`, `${day(-1)}T10:00+05:30`] as const;
     const chosen = sharing === "people" ? [people.outsider!, people.left!] : [];
-    const own = await addEntry(...times, { label, sharing, people: chosen });
-    expect(await readers(own)).toEqual(["self", ...expected]);
-    expect(await sharedWith(own)).toEqual(expected);
+    // On a project and on a label alike.
+    const later = [`${day(-1)}T11:00+05:30`, `${day(-1)}T12:00+05:30`] as const;
+    for (const own of [await addEntry(...times, { sharing, people: chosen }), await addEntry(...later, { label, sharing, people: chosen })]) {
+      expect(await readers(own)).toEqual(["self", ...expected]);
+      expect(await throughFunctions(own)).toEqual(expected);
 
-    // The same through the person's setting, which applies at once to what has none of its own.
-    await sql("update public.time_entries set sharing = null, shared_with = '{}' where id = $1", [own]);
-    expect(await readers(own)).toEqual(["self"]);
-    await ok(me.api.from("sharing_settings").upsert({ kind: "time", sharing: sharing as "team", shared_with: chosen }));
-    expect(await readers(own)).toEqual(["self", ...expected]);
-    // An entry's own setting wins over it.
-    await ok(me.api.rpc("share_time", { p_entry_id: own, p_sharing: "private" }));
-    expect(await readers(own)).toEqual(["self"]);
+      // The same through the person's setting, which applies at once to what has none of its own.
+      await sql("update public.time_entries set sharing = null, shared_with = '{}' where id = $1", [own]);
+      await sql("delete from public.sharing_settings where profile_id = $1", [me.id]);
+      expect(await readers(own)).toEqual(["self"]);
+      expect(await throughFunctions(own)).toEqual([]);
+      await ok(me.api.from("sharing_settings").upsert({ kind: "time", sharing: sharing as "team", shared_with: chosen }));
+      expect(await readers(own)).toEqual(["self", ...expected]);
+      // An entry's own setting wins over it.
+      await ok(me.api.rpc("share_time", { p_entry_id: own, p_sharing: "private" }));
+      expect(await readers(own)).toEqual(["self"]);
+      expect(await throughFunctions(own)).toEqual([]);
+    }
     for (const name of who.slice(1)) {
       expect((await apiClient(people[name]).from("time_labels").select("name").eq("id", label)).data ?? []).toEqual([]);
     }
   });
 
-  it("always shows project time to the project's managers and tech lead, and their breaks to nobody", async () => {
+  it("is private by default, even on a project, to its managers, tech leads and the Owner", async () => {
     const id = await addEntry(`${day(-1)}T09:00+05:30`, `${day(-1)}T10:00+05:30`);
-    expect(await readers(id)).toEqual(["self", ...managers]);
-    expect(await sharedWith(id)).toEqual([]);
+    expect(await readers(id)).toEqual(["self"]);
+    expect(await throughFunctions(id)).toEqual([]);
+  });
+
+  it("never shows a break to anyone else, whatever is shared", async () => {
     await ok(me.api.from("sharing_settings").upsert({ kind: "time", sharing: "everyone" }));
     await ok(save([{ kind: "break", start: `${day(-1)}T10:00`, end: `${day(-1)}T10:30` }]));
     const [pause] = await sql<{ id: string }>("select id from public.time_entries where profile_id = $1 and kind = 'break'", [me.id]);
+    await sql("update public.time_entries set sharing = 'everyone' where id = $1", [pause.id]);
     expect(await readers(pause.id)).toEqual(["self"]);
+    expect(await throughFunctions(pause.id)).toEqual([]);
   });
 
   it("means the team of today: moving or leaving ends it", async () => {
     const id = await addEntry(`${day(-1)}T09:00+05:30`, `${day(-1)}T10:00+05:30`, { label: await addLabel(), sharing: "team" });
-    expect(await readers(id)).toContain("teammate");
+    expect(await readers(id)).toEqual(["self", "teammate", "lead"]);
     const { data: moved } = await apiClient(owner).rpc("move_employee", { p_employee_id: me.employeeId, p_project_id: other });
-    expect(await readers(id)).toEqual(["self", "outsider", "owner"]);
+    expect(await readers(id)).toEqual(["self", "outsider"]);
     await sql("update public.employees set status = 'archived' where id = $1", [moved]);
     expect(await readers(id)).toEqual([]);
   });
@@ -423,38 +428,28 @@ describe("who sees time", () => {
   });
 });
 
-describe("managers' totals", () => {
-  type Totals = { people: { id: string; name: string }[]; days: { person: string; project: string; day: string; minutes: number }[] };
-  const totals = async (by: string, projectId?: string) =>
-    (await apiClient(by).rpc("project_time", { p_from: "2026-12-14", p_to: "2026-12-16", p_project_id: projectId })).data as unknown as Totals;
-
-  it("have project time only, never labels, and split days by the project's timezone", async () => {
-    const label = await addLabel();
+describe("time for managers", () => {
+  it("has no functions any more: the totals and entries of Reports > Time are gone", async () => {
     await addEntry("2026-12-15T16:30:00Z", "2026-12-15T20:30:00Z");
-    await addEntry("2026-12-14T03:30:00Z", "2026-12-14T04:30:00Z", { label, sharing: "everyone" });
-    await addEntry("2026-12-14T05:30:00Z", "2026-12-14T06:00:00Z", { project: second });
-    const mine = ({ days }: Totals) => days.filter(({ person }) => person === me.id).map(({ day: on, project: of, minutes }) => [on, of, minutes]);
-    const alpha = [["2026-12-15", project, 120], ["2026-12-16", project, 120]];
-    expect(mine(await totals(manager))).toEqual(alpha);
-    expect(mine(await totals(viewer, project))).toEqual(alpha);
-    expect(mine(await totals(owner))).toEqual([["2026-12-14", second, 30], ...alpha]);
-    expect(mine(await totals(stranger))).toEqual([]);
-    expect(await totals(me.id)).toMatchObject({ people: [], days: [] });
-    const { data } = await apiClient(manager).rpc("project_time_entries", { p_from: "2026-12-14", p_to: "2026-12-16", p_person_id: me.id });
-    expect(data).toMatchObject([{ person: "Cleo Clock", project: "Alpha", minutes: 240, note: "A note" }]);
-    expect((await me.api.rpc("project_time_entries", { p_from: "2026-12-14", p_to: "2026-12-16" })).data).toEqual([]);
+    for (const name of ["project_time", "project_time_entries"]) {
+      const { error } = await apiClient(manager).rpc(name as never, { p_from: "2026-12-14", p_to: "2026-12-16" } as never);
+      expect(error?.code).toBe("PGRST202");
+    }
   });
 
-  it("show a week's time on the person's report, to them and to whoever can view the project", async () => {
+  it("shows a week's time on a weekly report only to its writer, or to whom they share it with", async () => {
     await addEntry("2026-12-15T16:30:00Z", "2026-12-15T20:30:00Z");
     const minutes = async (id: string) => (await apiClient(id).rpc("report_minutes", { p_employee_id: me.employeeId, p_week: "2026-12-14" })).data;
+    const lead = (await addPerson(project, "view")).id;
     expect(await minutes(me.id)).toBe(240);
-    expect(await minutes(viewer)).toBe(240);
-    expect(await minutes((await addPerson()).id)).toBeNull();
+    for (const id of [viewer, manager, lead, owner]) expect(await minutes(id)).toBe(0);
     expect(await minutes(stranger)).toBeNull();
-    // Also after they left, when the account is no longer tied to the record.
-    await sql("update public.employees set status = 'archived' where id = $1", [me.employeeId]);
+    await ok(me.api.from("sharing_settings").upsert({ kind: "time", sharing: "team" }));
+    expect(await minutes(lead)).toBe(240);
+    expect(await minutes(manager)).toBe(0);
+    await ok(me.api.from("sharing_settings").upsert({ kind: "time", sharing: "people", shared_with: [manager] }));
     expect(await minutes(manager)).toBe(240);
+    expect(await minutes(owner)).toBe(0);
   });
 });
 

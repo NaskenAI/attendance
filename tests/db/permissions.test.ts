@@ -132,7 +132,8 @@ const tables: Record<string, Partial<Record<"select" | "insert" | "update" | "de
     select: [["employeeA"], "select 1 from events where id = :event"],
     delete: [["employeeA"], "delete from events where id = :event"],
   },
-  time_entries: { select: [onProject, "select 1 from time_entries where id = :entry"] },
+  // Time is private: only its owner, unless they share it.
+  time_entries: { select: [["employeeA"], "select 1 from time_entries where id = :entry"] },
   // Why someone left: the owner and managers, never tech leads or the person.
   leaver_notes: { select: [[...admins, "viewerA"], "select 1 from leaver_notes where employee_id = :leaver"] },
   // Changed only through functions, and never deleted.
@@ -178,8 +179,6 @@ const functions: Record<string, Check | Check[]> = {
   my_clock: [members, "select my_clock() is not null as ok"],
   my_time: [members, "select my_time(current_date, current_date) is not null as ok"],
   people_to_share_with: [members, "select 1 from people_to_share_with()"],
-  project_time: [viewers, "select jsonb_array_length(project_time(current_date - 12, current_date, :project) -> 'days') > 0 as ok"],
-  project_time_entries: [viewers, "select jsonb_array_length(project_time_entries(current_date - 12, current_date, :project)) > 0 as ok"],
   report_minutes: [onProject, "select report_minutes(:employee, '2026-11-30') is not null as ok"],
   save_time: [
     onProject,
@@ -256,7 +255,6 @@ const functions: Record<string, Check | Check[]> = {
   new_calendar_link: [members, "select new_calendar_link() is not null as ok"],
   stop_calendar_link: [members, "select stop_calendar_link()"],
   switch_work: [onProject, "select switch_work(:project)", running("work")],
-  unlock_time: [managers, "select unlock_time(:entry)"],
   app_emails: [managers, "select jsonb_array_length(app_emails(:project)) > 0 as ok"],
   approve_employee_request: [admins, "select approve_employee_request(:pending, 'Joiner', :project)"],
   attendance_report: [viewers, "select attendance_report(:project) is not null as ok"],
@@ -561,7 +559,7 @@ describe("the lists above are complete", () => {
     expect(uses.map(({ name }) => name).toSorted()).toEqual([
       "attention_counts", "attention_todo", "blocker", "can_decide_requests", "can_see_work_item", "is_member", "leaver_summary", "leaver_work",
       "managers read notes about people who left", "mark_as_left", "people manage their own email settings", "publishes_knowledge", "reopen_blocker",
-      "resolve_blocker", "restore_leaver", "sees_projects", "send_feedback", "unlock_time",
+      "resolve_blocker", "restore_leaver", "sees_projects", "send_feedback",
     ]);
   });
 });

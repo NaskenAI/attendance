@@ -15,6 +15,9 @@ export const sharingLevels = {
 } as const;
 export type Sharing = keyof typeof sharingLevels;
 
+/** The words for each choice. For time, the default says plainly that it is private. */
+export const levelName = (level: Sharing, time: boolean) => (time && level === "private" ? "Private (only you)" : sharingLevels[level]);
+
 export type SharingState = FormState<"people">;
 export const nobodyChosen: SharingState = { errors: { people: ["Choose between 1 and 50 people"] } };
 

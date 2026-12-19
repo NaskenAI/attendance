@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { addDays, formatWeekday, todayIn } from "@/lib/dates";
 import { expectNoSidewaysScroll, openFromMenu, openMenu, signInAs } from "../helpers/browser-session";
 import { addEmployeeRow, addProjectRow, giveAccess } from "../helpers/project-data";
-import { createAuthUser, createUserWithRole, sql, uniqueEmail } from "../helpers/supabase";
+import { createAuthUser, createUserWithRole, ensureSuperAdmin, sql, uniqueEmail } from "../helpers/supabase";
 
 /** A timezone where it is daytime now, so that a short shift does not run past midnight or 3 am. */
 const zone = ["Asia/Kolkata", "America/New_York", "Pacific/Auckland"].find((timeZone) => {
@@ -19,7 +19,7 @@ async function makeTeam() {
   const join = async (name: string, on = project) => {
     const email = uniqueEmail("time");
     const employee = await addEmployeeRow(on, name, { email, start: "2026-01-01" });
-    return { employee, user: await createAuthUser(email) };
+    return { employee, email, user: await createAuthUser(email) };
   };
   const worker = await join("Mala Example");
   const teammate = await join("Nikhil Example");
@@ -182,51 +182,39 @@ test("two tabs can't both clock in, and overlapping time is refused", async ({ p
   await expect(dialog.getByText(/overlap/)).toBeVisible();
 });
 
-test("a manager sees project time only, and can unlock it", async ({ page, context }) => {
-  const { project, name, worker, manager, viewer } = await makeTeam();
+test("time is private: no manager, tech lead or Owner sees it, and old Time links go to Reports", async ({ page, context }) => {
+  const { project, worker, manager, viewer } = await makeTeam();
   const today = todayIn(zone);
   const old = addDays(today, -10);
-  const [{ id: label }] = await sql<{ id: string }>("insert into public.time_labels (profile_id, name) values ($1, 'Private planning') returning id", [worker.user]);
   await addEntry(worker.user, project, null, `${old} 09:00`, 90);
-  await addEntry(worker.user, null, label, `${old} 11:00`, 45);
 
   await signInAs(context, worker.user);
   const range = `period=custom&from=${old}&to=${today}`;
   await page.goto(`/time/entries?${range}`);
-  await expect(page.getByText("Locked", { exact: true })).toHaveCount(2);
-  await expect(page.getByRole("button", { name: /^Change/ })).toHaveCount(0);
+  await expect(page.getByText("Only you can see your time. Nobody else in Nasken AI can, not even your manager, unless you share it.")).toBeVisible();
+  await expect(page.getByText("Private", { exact: true })).toBeVisible();
+  // Nobody can unlock it now, so it stays locked.
+  await expect(page.getByText("Locked", { exact: true })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /^(Change|Unlock)/ })).toHaveCount(0);
+  await expect(page.getByRole("row", { name: /Clocked/ })).toContainText("Private (only you)");
+  await expect((await clock(page)).getByText("Your time is private to you.")).toBeVisible();
 
-  await signInAs(context, viewer);
-  await page.goto(`/reports/time?${range}&project=${project}`);
-  await page.getByRole("link", { name: "Mala Example" }).click();
-  await expect(page.getByRole("table", { name: "Time entries of Mala Example" })).toContainText("1 h 30 min");
-  await expect(page.getByRole("button", { name: /^Unlock/ })).toHaveCount(0);
-
-  await signInAs(context, manager);
-  await page.goto(`/reports/time?${range}&project=${project}`);
-  await expect(page.getByRole("table")).toContainText("1 h 30 min");
-  await expect(page.getByText("Private planning")).toHaveCount(0);
-  await expectNoSidewaysScroll(page);
-  const saved = page.waitForEvent("download");
-  await page.getByRole("link", { name: "CSV", exact: false }).last().click();
-  const csv = await readFile(await (await saved).path(), "utf8");
-  expect(csv).toContain(name);
-  expect(csv).toContain("1.5");
-  expect(csv).not.toContain("Private planning");
-  await page.getByRole("link", { name: "Mala Example" }).click();
-  await expect(page.getByRole("heading", { name: "Mala Example" })).toBeVisible();
-  await page.getByRole("button", { name: /^Unlock/ }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Unlock entry" }).click();
-  await expect(page.getByText("Unlocked for changes")).toBeVisible();
-
-  await signInAs(context, worker.user);
-  await page.goto(`/time/entries?${range}`);
-  await page.getByRole("button", { name: /^Change/ }).click();
-  const dialog = page.getByRole("dialog", { name: "Change time" });
-  await dialog.getByLabel("End").fill(`${old}T10:00`);
-  await dialog.getByRole("button", { name: "Save" }).click();
-  await expect(dialog).toBeHidden();
-  await expect(page.getByText(/^Edited/)).toBeVisible();
+  for (const user of [viewer, manager, await ensureSuperAdmin()]) {
+    await signInAs(context, user);
+    await page.goto("/reports?view=time");
+    await expect(page).toHaveURL(/\/reports$/);
+    await expect(page.getByRole("link", { name: "Attendance", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Time", exact: true })).toHaveCount(0);
+    for (const old of ["/reports/time", `/reports/time/${worker.employee}?${range}`]) {
+      await page.goto(old);
+      // The period in the address comes along.
+      await expect(page).toHaveURL(/\/reports(\?[^/]*)?$/);
+    }
+    await page.goto(`/projects/${project}/reports`);
+    await expect(page.getByRole("link", { name: "Weekly reports", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Time", exact: true })).toHaveCount(0);
+    expect((await context.request.get(`/reports/export?report=time&format=csv&project=${project}&${range}`)).status()).toBe(404);
+  }
 });
 
 test("label time follows the sharing setting, and never shows the label's name", async ({ page, context }) => {
@@ -243,7 +231,8 @@ test("label time follows the sharing setting, and never shows the label's name",
     await expect(page.getByText("Private planning")).toHaveCount(0);
     return (await page.getByRole("row", { name: /Mala Example/ }).count()) > 0;
   };
-  const share = async (option: string, person?: string) => {
+  /** Chooses who can see it, checks that the form says exactly who will, and saves. */
+  const share = async (option: string, person?: string, audience?: string | RegExp) => {
     await signInAs(context, worker.user);
     await page.goto("/settings#sharing");
     // Settings has one sharing form each for to-dos, events and time.
@@ -251,19 +240,26 @@ test("label time follows the sharing setting, and never shows the label's name",
     await time.getByLabel("Who can see it", { exact: true }).click();
     await page.getByRole("option", { name: option, exact: true }).click();
     if (person) {
-      await time.getByPlaceholder("Find a person").fill(person);
+      // The search box is there only for a long list.
+      const find = time.getByPlaceholder("Find a person");
+      if (await find.count()) await find.fill(person);
       await time.getByRole("checkbox", { name: new RegExp(person) }).first().click();
     }
+    if (audience) await expect(time.getByText(audience)).toBeVisible();
     await time.getByRole("button", { name: "Save sharing" }).click();
     await expect(page.getByText("Sharing saved").first()).toBeVisible();
   };
 
   expect([await sees(teammate.user), await sees(outsider.user), await sees(manager)]).toEqual([false, false, false]);
-  await share("My project team");
-  expect([await sees(teammate.user), await sees(outsider.user), await sees(manager)]).toEqual([true, false, true]);
-  await share("Everyone at Nasken");
+  // The team is the people on the project, its tech lead among them: not its managers.
+  await share("My project team", undefined, "Your tech lead and teammates on Clocked");
+  expect([await sees(teammate.user), await sees(outsider.user), await sees(manager)]).toEqual([true, false, false]);
+  // Names can repeat, so the list adds each one's email.
+  await share("Chosen people", outsider.email, new RegExp(`^Ojas Example \\(${outsider.email}\\) will see your work time and notes\\.`));
+  expect([await sees(teammate.user), await sees(outsider.user), await sees(manager)]).toEqual([false, true, false]);
+  await share("Everyone at Nasken", undefined, "Everyone in Nasken AI will see your work time and notes.");
   expect([await sees(teammate.user), await sees(outsider.user), await sees(manager)]).toEqual([true, true, true]);
-  await share("Only me");
+  await share("Private (only you)", undefined, "Only you can see your time.");
   expect([await sees(teammate.user), await sees(outsider.user), await sees(manager)]).toEqual([false, false, false]);
 });
 

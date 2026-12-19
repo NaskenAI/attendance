@@ -25,7 +25,6 @@ export type LeaverSummary = {
     attendance: { expected: number | null; attended: number | null; percent: number | null };
   }[];
   roles: { action: string; at: string; project: string | null; level: string | null }[];
-  hours: { project: string; month: string; hours: number }[];
   weekly_reports: { project: string; week_start: string; status: string; submitted_at: string | null; late: boolean | null }[];
   pull_requests: {
     repo: string;
@@ -80,7 +79,6 @@ export function describeRole({ action, project, level }: LeaverSummary["roles"][
 /** Each part of the summary as a table, in the order of the page. The CSV files are named after them. */
 export function summaryTables(summary: LeaverSummary): { name: string; title: string; table: Table }[] {
   const { person } = summary;
-  const totalHours = Math.round(summary.hours.reduce((total, { hours }) => total + hours, 0) * 100) / 100;
   return [
     {
       name: "person",
@@ -104,15 +102,6 @@ export function summaryTables(summary: LeaverSummary): { name: string; title: st
       table: {
         columns: ["Date", "Change", "Project"],
         rows: summary.roles.map((role) => [day(role.at), describeRole(role), role.project]),
-      },
-    },
-    {
-      name: "hours",
-      title: "Hours by project and month",
-      table: {
-        columns: ["Month", "Project", "Hours"],
-        rows: summary.hours.map(({ month, project, hours }) => [month, project, hours]),
-        footer: summary.hours.length > 1 ? [["Total", null, totalHours]] : undefined,
       },
     },
     {

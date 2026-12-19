@@ -7,6 +7,8 @@ import { requireAdmin, requireProjectViewer, requireSuperAdmin } from "@/lib/aut
 import { readFields, type FormState } from "@/lib/forms";
 import { MAX_IMPORT_ROWS, matchKey, type EmployeeRow } from "@/lib/employee-import";
 import { asksAdmin, duplicateErrors, emailTaken, employeeCode, employeeEmail, employeeName, newEmployee } from "@/lib/employees";
+import { isInviteEmailReady, linkAddress, sendEmployeeSignIn } from "@/lib/manager-invites";
+import { employeeSignInInstructions } from "@/lib/sign-in-instructions";
 import { createClient } from "@/lib/supabase/server";
 
 const optionalText = (max: number) =>
@@ -31,7 +33,10 @@ const employeeSchema = z.object({
 });
 
 const fields = ["full_name", "employee_id", "email", "start_date", "phone", "notes"] as const;
-export type EmployeeFormState = FormState<(typeof fields)[number]>;
+export type EmployeeFormState = FormState<(typeof fields)[number]> & {
+  /** After adding someone with an email: how they sign in, and whether they were emailed it. */
+  signIn?: { name: string; instructions: string; emailed: boolean };
+};
 
 const notSaved = "The employee was not saved. Check your connection and try again.";
 
@@ -54,12 +59,23 @@ export async function addEmployee(
   if (!(await isOpenProject(project_id))) return { values, message: "This project is archived. Restore it first." };
 
   const supabase = await createClient();
-  const { error } = await supabase.from("employees").insert(newEmployee({ project_id, ...parsed.data }));
+  const { data, error } = await supabase.from("employees").insert(newEmployee({ project_id, ...parsed.data })).select("id").single();
   const duplicate = duplicateErrors(error);
   if (duplicate) return { values, errors: duplicate };
   if (error) return { values, message: asksAdmin(error) ?? notSaved };
   revalidatePath("/", "layout");
-  return { saved: `${parsed.data.full_name} added` };
+  const { full_name, email } = parsed.data;
+  if (!email) return { saved: `${full_name} added` };
+  return { saved: `${full_name} added`, signIn: { name: full_name, instructions: employeeSignInInstructions(await linkAddress(), email), emailed: await emailSignIn(data.id) } };
+}
+
+/** Emails a new employee how to sign in, when email is set up and the day's emails allow. Says whether it went. */
+async function emailSignIn(employeeId: string) {
+  if (!isInviteEmailReady()) return false;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("claim_sign_in_email", { p_employee_id: employeeId });
+  if (error || !data) return false;
+  return sendEmployeeSignIn(employeeId, data as unknown as { email: string; project: string });
 }
 
 export async function updateEmployee(

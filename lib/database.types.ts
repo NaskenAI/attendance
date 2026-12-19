@@ -415,9 +415,9 @@ isOneToOne: false
                   ]
                 },"employees": {
                   Row: {
-                    "archived_at": string | null,"created_at": string,"email": string | null,"employee_id": string | null,"erased_at": string | null,"full_name": string,"id": string,"left_on": string | null,"moved_on": string | null,"moved_to": string | null,"notes": string | null,"person_id": string,"phone": string | null,"profile_id": string | null,"project_id": string,"start_date": string,"status": Database["public"]['Enums']["employee_status"],"updated_at": string
+                    "archived_at": string | null,"created_at": string,"email": string | null,"employee_id": string | null,"erased_at": string | null,"full_name": string,"id": string,"left_on": string | null,"moved_on": string | null,"moved_to": string | null,"notes": string | null,"person_id": string,"phone": string | null,"profile_id": string | null,"project_id": string,"start_date": string,"status": Database["public"]['Enums']["employee_status"],"updated_at": string,"signed_in": boolean | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "signed_in"
                   Insert: {
                     "archived_at"?: string | null,"created_at"?: string,"email"?: string | null,"employee_id"?: string | null,"erased_at"?: string | null,"full_name": string,"id"?: string,"left_on"?: string | null,"moved_on"?: string | null,"moved_to"?: string | null,"notes"?: string | null,"person_id"?: string,"phone"?: string | null,"profile_id"?: string | null,"project_id": string,"start_date": string,"status"?: Database["public"]['Enums']["employee_status"],"updated_at"?: string
                   }
@@ -813,6 +813,58 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"manager_invite_access": {
+                  Row: {
+                    "invite_id": string,"level": Database["public"]['Enums']["access_level"],"project_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "invite_id": string,"level": Database["public"]['Enums']["access_level"],"project_id": string
+                  }
+                  Update: {
+                    "invite_id"?: string,"level"?: Database["public"]['Enums']["access_level"],"project_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "manager_invite_access_invite_id_fkey"
+      columns: ["invite_id"]
+isOneToOne: false
+      referencedRelation: "manager_invites"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "manager_invite_access_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"manager_invites": {
+                  Row: {
+                    "email": string,"expires_at": string,"full_name": string,"id": string,"invited_at": string,"invited_by": string | null,"revoked_at": string | null,"used_at": string | null,"used_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "email": string,"expires_at"?: string,"full_name": string,"id"?: string,"invited_at"?: string,"invited_by"?: string | null,"revoked_at"?: string | null,"used_at"?: string | null,"used_by"?: string | null
+                  }
+                  Update: {
+                    "email"?: string,"expires_at"?: string,"full_name"?: string,"id"?: string,"invited_at"?: string,"invited_by"?: string | null,"revoked_at"?: string | null,"used_at"?: string | null,"used_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "manager_invites_invited_by_fkey"
+      columns: ["invited_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "manager_invites_used_by_fkey"
+      columns: ["used_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"meetings": {
                   Row: {
                     "cancel_reason": string | null,"created_at": string,"created_by": string | null,"finished_at": string | null,"id": string,"meeting_date": string,"name": string,"notes": string | null,"notes_version": number,"project_id": string,"scheduled_for": string | null,"start_time": string,"status": Database["public"]['Enums']["meeting_status"]
@@ -1093,14 +1145,14 @@ isOneToOne: false
                   ]
                 },"review_requests": {
                   Row: {
-                    "cancelled_at": string | null,"email_status": string,"id": string,"project_id": string,"pull_request_id": string,"requested_at": string,"requester_id": string,"resend_id": string | null,"reviewer_id": string
+                    "cancelled_at": string | null,"email_status": string,"id": string,"project_id": string,"pull_request_id": string,"requested_at": string,"requester_id": string,"resend_id": string | null,"reviewer_id": string,"source": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cancelled_at"?: string | null,"email_status"?: string,"id"?: string,"project_id": string,"pull_request_id": string,"requested_at"?: string,"requester_id": string,"resend_id"?: string | null,"reviewer_id": string
+                    "cancelled_at"?: string | null,"email_status"?: string,"id"?: string,"project_id": string,"pull_request_id": string,"requested_at"?: string,"requester_id": string,"resend_id"?: string | null,"reviewer_id": string,"source"?: string
                   }
                   Update: {
-                    "cancelled_at"?: string | null,"email_status"?: string,"id"?: string,"project_id"?: string,"pull_request_id"?: string,"requested_at"?: string,"requester_id"?: string,"resend_id"?: string | null,"reviewer_id"?: string
+                    "cancelled_at"?: string | null,"email_status"?: string,"id"?: string,"project_id"?: string,"pull_request_id"?: string,"requested_at"?: string,"requester_id"?: string,"resend_id"?: string | null,"reviewer_id"?: string,"source"?: string
                   }
                   Relationships: [
                     {
@@ -1385,9 +1437,6 @@ isOneToOne: false
 "begin_pull_sync":
 { Args: { "p_force": boolean,"p_repo": string }; Returns: Json
                            },
-"begin_review_requests":
-{ Args: { "p_profile_id": string,"p_pull_request_id": string,"p_reviewer_ids": (string)[] }; Returns: Json
-                           },
 "begin_team_email":
 { Args: { "p_employee_ids": (string)[],"p_project_id": string,"p_sender_id": string,"p_subject": string }; Returns: Json
                            },
@@ -1409,6 +1458,9 @@ isOneToOne: false
 "catch_up":
 { Args: { "p_from"?: string,"p_to"?: string }; Returns: Json
                            },
+"change_manager_invite":
+{ Args: { "p_access": Json,"p_invite_id": string }; Returns: undefined
+                           },
 "claim_email":
 { Args: { "p_now"?: string,"p_report_id"?: string }; Returns: Json
                            },
@@ -1425,6 +1477,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "recipient": string,"requester_email": string,"requester_name": string
             }[]
+                           },
+"claim_sign_in_email":
+{ Args: { "p_employee_id": string }; Returns: Json
                            },
 "clock_in":
 { Args: { "p_label_id"?: string,"p_project_id"?: string }; Returns: undefined
@@ -1464,6 +1519,9 @@ isOneToOne: false
                            },
 "email_list":
 { Args: { "p_conversation_id"?: string,"p_employee_id"?: string }; Returns: Json
+                           },
+"email_review_requests":
+{ Args: { "p_profile_id": string,"p_request_ids": (string)[] }; Returns: Json
                            },
 "emails_left_today":
 { Args: Record<PropertyKey, never>; Returns: number
@@ -1512,6 +1570,9 @@ isOneToOne: false
                            },
 "hold_email":
 { Args: { "p_recipient_id": string }; Returns: undefined
+                           },
+"invite_manager":
+{ Args: { "p_access": Json,"p_confirm"?: boolean,"p_email": string,"p_email_them"?: boolean,"p_full_name": string }; Returns: Json
                            },
 "knowledge_draft":
 { Args: { "p_draft_id": string }; Returns: Json
@@ -1726,6 +1787,9 @@ isOneToOne: false
 "release_held_email":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"renew_manager_invite":
+{ Args: { "p_email_them"?: boolean,"p_invite_id": string }; Returns: boolean
+                           },
 "reopen_blocker":
 { Args: { "p_blocker_id": string,"p_note": string }; Returns: undefined
                            },
@@ -1744,6 +1808,9 @@ isOneToOne: false
 "repositories_to_sync":
 { Args: Record<PropertyKey, never>; Returns: string[]
                            },
+"request_review":
+{ Args: { "p_pull_request_id": string,"p_reviewer_ids": (string)[] }; Returns: Json
+                           },
 "resolve_blocker":
 { Args: { "p_blocker_id": string,"p_note": string }; Returns: undefined
                            },
@@ -1758,6 +1825,9 @@ isOneToOne: false
                            },
 "review_knowledge_draft":
 { Args: { "p_anyway"?: boolean,"p_change"?: string,"p_decision": string,"p_draft_id": string,"p_note"?: string }; Returns: string
+                           },
+"revoke_manager_invite":
+{ Args: { "p_invite_id": string }; Returns: undefined
                            },
 "save_attention_settings":
 { Args: { "p_morning_email": boolean,"p_show_tips": boolean }; Returns: undefined
@@ -1834,6 +1904,9 @@ isOneToOne: false
 "shared_to_dos":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"signed_in":
+{ Args: { "p": Omit<Database["public"]['Tables']["employees"]['Row'], Database["public"]['Tables']["employees"]['ComputedFields']> }; Returns: boolean
+                           },
 "start_break":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -1871,6 +1944,9 @@ isOneToOne: false
                            },
 "today_meetings":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"unclaim_review_emails":
+{ Args: { "p_request_ids": (string)[] }; Returns: undefined
                            },
 "unlock_time":
 { Args: { "p_entry_id": string }; Returns: undefined

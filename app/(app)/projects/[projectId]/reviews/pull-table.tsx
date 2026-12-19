@@ -3,7 +3,7 @@ import { PullLink } from "@/components/pull-link";
 import { Status, type StatusTone } from "@/components/status";
 import { formatMoment } from "@/lib/dates";
 import { deliveryLabels, isProblem } from "@/lib/email-record";
-import { pullStates, type ListedPull, type PullState, type ReviewState } from "@/lib/reviews";
+import { pullStates, requestSources, type ListedPull, type PullState, type ReviewState } from "@/lib/reviews";
 
 const stateTones: Record<PullState, StatusTone> = { open: "neutral", merged: "good", closed: "neutral" };
 const answers: Record<ReviewState, { label: string; tone: StatusTone }> = {
@@ -51,11 +51,13 @@ export function PullTable({ pulls, timeZone }: { pulls: ListedPull[]; timeZone: 
           ),
           pull.requests.length > 0 ? (
             <ul key="requests" className="space-y-1">
-              {pull.requests.map(({ who, requested_at, email_status }) => (
+              {pull.requests.map(({ who, requested_at, email_status, source }) => (
                 <li key={who.key}>
-                  <WithTime time={formatMoment(requested_at, timeZone)}>
+                  <WithTime time={`${requestSources[source]}, ${formatMoment(requested_at, timeZone)}`}>
                     {who.name}
-                    {isProblem(email_status) && <span className="text-destructive">: {deliveryLabels[email_status].label.toLowerCase()}</span>}
+                    {email_status !== "skipped" && isProblem(email_status) && (
+                      <span className="text-destructive">: {deliveryLabels[email_status].label.toLowerCase()}</span>
+                    )}
                   </WithTime>
                 </li>
               ))}

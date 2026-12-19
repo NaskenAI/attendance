@@ -6,7 +6,7 @@ The Owner sees every project and is the only one who manages managers. Everythin
 
 | Item | What it's for |
 | --- | --- |
-| **People** | Its **Managers** tab removes and organises managers and their project access; **Requests** approves people waiting. |
+| **People** | Its **Managers** tab adds managers by email and organises them and their project access; **Requests** approves people waiting. |
 | **Feedback** | Every bug report and idea people sent, with a count of new ones. |
 | **Settings** | In the account menu. **Organisation** shows whether email is set up, how long records of former employees are kept, and the audit log. |
 
@@ -15,7 +15,21 @@ The Owner sees every project and is the only one who manages managers. Everythin
 1. Open [People](/employees). While someone waits, **Requests** shows a count: choose **Managers** or **Employees** there, and press **Approve** or **Reject**. **Rejected and revoked** lists earlier decisions.
 2. Under **Managers**, choose **Current** and press **Revoke** to remove access, or **Mark as left**.
 3. Under **Managers**, choose **Project access** to give each manager **None**, **View** or **Edit** for each project. A project's **People** tab has its own **Access** list too.
-5. The [Audit log](/settings/audit), which lists who changed what, is under **Organisation** in Settings.
+4. The [Audit log](/settings/audit), which lists who changed what, is under **Organisation** in Settings.
+
+## Add a manager by email
+
+Only you can do this. Managers can't add other managers.
+
+1. Open [People](/managers?tab=current), choose **Managers**, then **Current**, and press **Add manager**.
+2. Fill in **Full name** and **Google email**, and choose **None**, **View** or **Edit** under **Project access** for each project.
+3. Press **Add manager**. When they sign in with Google using that email, they become a manager at once with exactly that access. There is no request to approve. Capital letters don't matter, but it must be the email Google confirms for that account.
+4. If they had already signed in and are waiting under **Requests**, they become a manager straight away.
+5. If the email was rejected or revoked before, you're asked first. Press **Yes, add them anyway** to go ahead.
+6. An employee's email can't be a manager too. Use **Make manager** on their page instead.
+7. When email is set up, they get an email with the app's address. Otherwise press **Copy sign-in instructions** and send them yourself.
+8. Invites not used yet are listed under **Invited, not signed in yet**, with their access, who invited them and when. Press **Change access**, **Revoke** or **Copy sign-in instructions**. An invite lasts 30 days; after that, press **Renew**.
+9. The [Audit log](/settings/audit) records each invite, change, renewal, revocation and use.
 
 ## Projects and tech leads
 

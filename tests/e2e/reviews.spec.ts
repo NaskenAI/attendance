@@ -37,8 +37,9 @@ test("ask for a review, and see it as the requester, the reviewer and a manager"
   const form = page.getByRole("main");
   await expect(form.getByText("NaskenAI/demo#8, 12 files, 240 added, 80 removed")).toBeVisible({ timeout: 15_000 });
   await expect(form.getByText("Export to CSV")).toHaveCount(0);
-  await expect(form.getByRole("checkbox", { name: /Chetan Example/ })).toBeDisabled();
-  await expect(form.getByText("Hasn't connected GitHub")).toBeVisible();
+  // Without an email address they can still be asked: they see it in the app.
+  await expect(form.getByRole("checkbox", { name: /Chetan Example/ })).toBeEnabled();
+  await expect(form.getByText("Hasn't connected GitHub")).toHaveCount(2);
   const send = page.getByRole("button", { name: "Send review request" });
   await expect(send).toBeDisabled();
   await form.getByRole("checkbox", { name: /Ben Example/ }).check();
@@ -47,7 +48,7 @@ test("ask for a review, and see it as the requester, the reviewer and a manager"
   await send.click();
 
   await expect(page).toHaveURL("/my/reviews");
-  await expect(page.getByText("Review request sent")).toBeVisible();
+  await expect(page.getByText("Review requested", { exact: true })).toBeVisible();
   const mine = page.getByRole("table", { name: "Reviews I asked for" });
   await expect(mine.getByRole("row").filter({ hasText: "Show totals under the table" })).toContainText("Ben Example: waiting");
   await expect(page.getByText("You gave 0 reviews, received 1, and 1 of your pull requests was merged.")).toBeVisible();
@@ -66,6 +67,7 @@ test("ask for a review, and see it as the requester, the reviewer and a manager"
   await openFromMenu(page, "Reviews");
   const waiting = page.getByRole("table", { name: "Waiting for my review" });
   await expect(waiting).toContainText("Asha Example");
+  await expect(waiting).toContainText("Asked here");
   await expect(waiting.getByRole("link", { name: "Review Show totals under the table on GitHub" })).toHaveAttribute("href", "https://github.com/NaskenAI/demo/pull/8");
   // The numbers for everyone are not for employees.
   expect((await page.request.get(`/projects/${projectId}/reviews`, { maxRedirects: 0 })).status()).not.toBe(200);

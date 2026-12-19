@@ -15,7 +15,7 @@ export async function listEmployees(projectId?: string) {
   for (;;) {
     let query = supabase
       .from("employees")
-      .select("id, full_name, employee_id, email, status, profile_id, moved_to, left_on, project:projects!inner(id, name, timezone)")
+      .select("id, full_name, employee_id, email, status, profile_id, moved_to, left_on, signed_in, project:projects!inner(id, name, timezone)")
       .order("id")
       .range(employees.length, employees.length + PAGE_SIZE - 1);
     if (projectId) query = query.eq("project_id", projectId);
@@ -39,6 +39,8 @@ export async function listNames(project: { id: string; name: string; timezone: s
     employee_id: null,
     email: null,
     profile_id: null,
+    // Whether they signed in is not for them to know either.
+    signed_in: null,
     project: { id: project.id, name: project.name, timezone: project.timezone },
   }));
 }

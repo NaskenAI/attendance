@@ -15,7 +15,7 @@ It sits in the left panel after your own items from [For employees](/knowledge/g
 
 1. Open **Manage project** in the left panel.
 2. With **View** access you can see the **Overview**, **Meetings**, **People**, **Work**, **Reports** and **Files** tabs.
-3. The **Reports** tab has your project's attendance, weekly reports and code reviews, to read and download.
+3. The **Reports** tab has your project's attendance, weekly reports and code reviews, to read and download. **Code reviews** counts requests made in the app and reviewers asked on GitHub alike; the pull request list says which with **Asked here** or **Asked on GitHub**.
 4. The **People** tab shows who is on your project.
 
 ## What you can change

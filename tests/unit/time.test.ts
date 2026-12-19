@@ -8,7 +8,7 @@ const A = "00000000-0000-4000-8000-00000000000a";
 const B = "00000000-0000-4000-8000-00000000000b";
 const entry = (kind: MyEntry["kind"], target: string, days: [string, number][]): MyEntry => ({
   id: "x", kind, project_id: target === A ? A : null, label_id: target === B ? B : null, start: "", end: "", note: null,
-  manual: false, edited: false, locked: false, sharing: null, shared_with: [], days: days.map(([day, minutes]) => ({ day, minutes })),
+  manual: false, edited: false, sharing: null, shared_with: [], days: days.map(([day, minutes]) => ({ day, minutes })),
 });
 
 /*

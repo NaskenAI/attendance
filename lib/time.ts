@@ -19,7 +19,6 @@ export type MyEntry = Target & {
   note: string | null;
   manual: boolean;
   edited: boolean;
-  locked: boolean;
   sharing: Sharing | null;
   shared_with: string[];
   days: DayMinutes[];

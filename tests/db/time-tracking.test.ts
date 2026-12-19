@@ -302,17 +302,26 @@ describe("entries added and changed by hand", () => {
   });
 });
 
-describe("the lock after seven days", () => {
-  const old = day(-10);
-  it("stops changes for good: nobody can unlock someone else's time", async () => {
+describe("old entries", () => {
+  const old = day(-30);
+  it("can be changed and deleted by their owner at any time, and still by nobody else", async () => {
     const id = await addEntry(`${old}T09:00+05:30`, `${old}T10:00+05:30`);
-    const change = [entry(`${old}T09:00`, `${old}T09:30`, { id })];
-    expect((await myTime(old, old)).entries[0].locked).toBe(true);
-    await refused(save(change), "PT423");
-    await refused(me.api.rpc("delete_time", { p_entry_id: id }), "PT423");
-    await refused(save([entry(`${old}T12:00`, `${old}T13:00`)]), "PT423");
-    // Six days is still open.
-    await ok(save([entry(`${day(-6)}T12:00`, `${day(-6)}T13:00`)]));
+    const other = await addPerson();
+    // Nobody else can change, delete or share it, however old it is.
+    await refused(save([entry(`${old}T09:00`, `${old}T09:15`, { id })], other), "42501");
+    for (const who of [other.id, manager, owner]) {
+      await refused(apiClient(who).rpc("delete_time", { p_entry_id: id }), "42501");
+      await refused(apiClient(who).rpc("share_time", { p_entry_id: id, p_sharing: "everyone" }), "42501");
+      expect((await apiClient(who).from("time_entries").update({ note: "Changed" }).eq("id", id).select("id")).data ?? []).toEqual([]);
+    }
+    expect(await rows()).toMatchObject([{ minutes: 60, edited: false }]);
+
+    // Its owner can, and can add time that far back by hand.
+    await ok(save([entry(`${old}T09:00`, `${old}T09:30`, { id })]));
+    expect(await rows()).toMatchObject([{ minutes: 30, edited: true }]);
+    await ok(save([entry(`${old}T12:00`, `${old}T13:00`)]));
+    await ok(me.api.rpc("delete_time", { p_entry_id: id }));
+    expect(await rows()).toMatchObject([{ minutes: 60, manual: true }]);
     // Unlocking was for managers, who no longer see anyone's time.
     for (const who of [me.id, manager, owner]) await refused(apiClient(who).rpc("unlock_time" as never, { p_entry_id: id } as never), "PGRST202");
   });

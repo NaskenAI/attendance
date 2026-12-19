@@ -185,7 +185,7 @@ test("two tabs can't both clock in, and overlapping time is refused", async ({ p
 test("time is private: no manager, tech lead or Owner sees it, and old Time links go to Reports", async ({ page, context }) => {
   const { project, worker, manager, viewer } = await makeTeam();
   const today = todayIn(zone);
-  const old = addDays(today, -10);
+  const old = addDays(today, -30);
   await addEntry(worker.user, project, null, `${old} 09:00`, 90);
 
   await signInAs(context, worker.user);
@@ -193,9 +193,11 @@ test("time is private: no manager, tech lead or Owner sees it, and old Time link
   await page.goto(`/time/entries?${range}`);
   await expect(page.getByText("Only you can see your time. Nobody else in Nasken AI can, not even your manager, unless you share it.")).toBeVisible();
   await expect(page.getByText("Private", { exact: true })).toBeVisible();
-  // Nobody can unlock it now, so it stays locked.
-  await expect(page.getByText("Locked", { exact: true })).toHaveCount(1);
-  await expect(page.getByRole("button", { name: /^(Change|Unlock)/ })).toHaveCount(0);
+  // Nothing locks: a month-old entry can still be changed or deleted by its owner.
+  await expect(page.getByText(/locked/i)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Unlock/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Change/ })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /^Delete/ })).toHaveCount(1);
   await expect(page.getByRole("row", { name: /Clocked/ })).toContainText("Private (only you)");
   await expect((await clock(page)).getByText("Your time is private to you.")).toBeVisible();
 

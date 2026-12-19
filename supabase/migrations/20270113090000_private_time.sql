@@ -19,7 +19,10 @@
 --    - private.timeline_items (the calendar's team day): others' time only when shared.
 --    - private.audit_time: the audit log, which the Owner reads, keeps that someone changed
 --      their time but no longer when or on which project; earlier entries are cleared alike.
--- 4. private.still_waiting and private.is_working are only used inside security-definer
+-- 4. The 7-day lock is gone: private.is_time_locked always answers false. Time is private,
+--    so nothing needs protecting from later edits, and with unlock_time gone nobody could
+--    fix an old entry. The unlocked_until column stays, unused, so no data changes.
+-- 5. private.still_waiting and private.is_working are only used inside security-definer
 --    functions (my_review_options, request_review, save_pull_requests), never in a policy,
 --    so signed-in users no longer call them directly.
 
@@ -48,6 +51,14 @@ AS $function$
   from (select 1) as one
   left join public.sharing_settings s on s.profile_id = p_profile_id and s.kind = p_kind
 $function$;
+
+-- Nobody's own time is ever locked. Kept, with its arguments, for the functions that ask.
+CREATE OR REPLACE FUNCTION private.is_time_locked(p_ended_at timestamp with time zone, p_unlocked_until timestamp with time zone)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$ select false $function$;
 
 drop function public.project_time(date, date, uuid);
 drop function public.project_time_entries(date, date, uuid, uuid);

@@ -23,7 +23,7 @@ export function AddTime({ clock }: { clock: Clock }) {
         </Button>
       }
       title="Add time"
-      description="For time you didn't clock, up to 7 days ago. It is marked as added by hand."
+      description="For time you didn't clock. It is marked as added by hand."
     >
       {(close) => <EntriesForm options={clock} initial={{ start: hourAgo, end: clock.now }} onDone={close} />}
     </FormDialog>
@@ -36,36 +36,32 @@ export function EntryActions({ entry, name, options, sharing }: Props) {
   if (!entry.end) return null;
   return (
     <div className="flex flex-wrap gap-2 md:justify-end">
-      {!entry.locked && (
-        <FormDialog trigger={<Button variant="outline" aria-label={`Change ${name}`}>Change</Button>} title="Change time">
-          {(close) => <EntriesForm entries={[entry]} options={options} split onDone={close} />}
-        </FormDialog>
-      )}
+      <FormDialog trigger={<Button variant="outline" aria-label={`Change ${name}`}>Change</Button>} title="Change time">
+        {(close) => <EntriesForm entries={[entry]} options={options} split onDone={close} />}
+      </FormDialog>
       {entry.kind === "work" && (
         <FormDialog
           trigger={<Button variant="outline" aria-label={`Share ${name}`}>Share</Button>}
           title="Who can see this entry"
           description={
             entry.project_id
-              ? "The owner and the project's managers and tech lead always can. This decides who else."
+              ? "Nobody else can unless you share it here, not even your manager."
               : "They see the times and your note, not the label's name."
           }
         >
           {(close) => <ShareForm entry={entry} sharing={sharing} onDone={close} />}
         </FormDialog>
       )}
-      {!entry.locked && (
-        <ConfirmDialog
-          trigger={<Button variant="outline" aria-label={`Delete ${name}`}>Delete</Button>}
-          title="Delete this entry?"
-          description="The time is taken off your totals. You can't bring it back."
-          confirmLabel="Delete entry"
-          pendingLabel="Deleting…"
-          destructive
-          done="Entry deleted"
-          action={() => deleteEntry(entry.id)}
-        />
-      )}
+      <ConfirmDialog
+        trigger={<Button variant="outline" aria-label={`Delete ${name}`}>Delete</Button>}
+        title="Delete this entry?"
+        description="The time is taken off your totals. You can't bring it back."
+        confirmLabel="Delete entry"
+        pendingLabel="Deleting…"
+        destructive
+        done="Entry deleted"
+        action={() => deleteEntry(entry.id)}
+      />
     </div>
   );
 }

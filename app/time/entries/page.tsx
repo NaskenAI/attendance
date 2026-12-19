@@ -65,7 +65,7 @@ export default async function EntriesPage({ searchParams }: PageProps<"/time/ent
                   </span>,
                   formatMinutes(total(entry)),
                   seenBy(entry),
-                  entry.end && !(entry.locked && entry.kind === "break") ? (
+                  entry.end ? (
                     <EntryActions key="actions" entry={entry} name={`${name}, ${entryName(entry)}`} options={clock} sharing={sharing} />
                   ) : null,
                 ],
@@ -73,8 +73,8 @@ export default async function EntriesPage({ searchParams }: PageProps<"/time/ent
             })}
           />
           <p className="text-xs text-muted-foreground">
-            You can change entries for 7 days. After that a manager who can edit the project can unlock its entries. An entry that
-            crosses midnight counts here only for the days in the range.
+            You can change or delete your own entries at any time. An entry that crosses midnight counts here only for the days in the
+            range.
           </p>
         </>
       )}

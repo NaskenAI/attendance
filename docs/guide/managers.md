@@ -116,7 +116,7 @@ With **View** access you can see a project; with **Edit** access you can change 
 
 1. Each person's time is private to them. Managers, tech leads and the Owner don't see anyone's hours, breaks or clock: not in Reports, on project pages, on weekly reports or in a leaver's summary.
 2. Someone can choose to share their work time with you. It shows under **Shared with me** in [My time](/time/shared).
-3. Entries lock after 7 days, and nobody can unlock them.
+3. Each person can change or delete their own entries at any time. Nobody else can.
 
 ## Publish and review Knowledge pages
 

@@ -17,7 +17,6 @@ const again = "Not saved. Check your connection and try again.";
 const problems: Record<string, string> = {
   PT409: "Your clock changed somewhere else, so nothing was saved. What you see now is up to date.",
   PT422: "Check the times. An entry ends after it starts, is at most 24 hours long and cannot be in the future.",
-  PT423: "Entries lock after 7 days, and then can't be changed.",
   "23P01": "These times overlap with other time of yours. Nothing was saved.",
   "42501": "You can't track time on this project or label any more. Choose another.",
 };

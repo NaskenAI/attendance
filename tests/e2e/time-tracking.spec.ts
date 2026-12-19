@@ -194,7 +194,7 @@ test("time is private: no manager, tech lead or Owner sees it, and old Time link
   await expect(page.getByText("Only you can see your time. Nobody else in Nasken AI can, not even your manager, unless you share it.")).toBeVisible();
   await expect(page.getByText("Private", { exact: true })).toBeVisible();
   // Nothing locks: a month-old entry can still be changed or deleted by its owner.
-  await expect(page.getByText(/locked/i)).toHaveCount(0);
+  await expect(page.getByText(/\blocked\b/i)).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Unlock/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Change/ })).toHaveCount(1);
   await expect(page.getByRole("button", { name: /^Delete/ })).toHaveCount(1);

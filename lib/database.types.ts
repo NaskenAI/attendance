@@ -1743,12 +1743,6 @@ isOneToOne: false
 "project_reviews":
 { Args: { "p_from"?: string,"p_period": string,"p_project_id": string,"p_to"?: string }; Returns: Json
                            },
-"project_time":
-{ Args: { "p_from": string,"p_project_id"?: string,"p_to": string }; Returns: Json
-                           },
-"project_time_entries":
-{ Args: { "p_from": string,"p_person_id"?: string,"p_project_id"?: string,"p_to": string }; Returns: Json
-                           },
 "project_work":
 { Args: { "p_from"?: string,"p_project_id": string,"p_to"?: string }; Returns: Json
                            },
@@ -1947,9 +1941,6 @@ isOneToOne: false
                            },
 "unclaim_review_emails":
 { Args: { "p_request_ids": (string)[] }; Returns: undefined
-                           },
-"unlock_time":
-{ Args: { "p_entry_id": string }; Returns: undefined
                            },
 "unread_items":
 { Args: { "p_ids": (string)[],"p_kind": string }; Returns: (string)[]

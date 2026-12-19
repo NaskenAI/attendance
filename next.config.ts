@@ -36,6 +36,9 @@ const nextConfig: NextConfig = {
       { source: "/my/reviews/:path*", destination: "/my/project/reviews/:path*", permanent: false },
       { source: "/my/reports/:path*", destination: "/my/project/reports/:path*", permanent: false },
       { source: "/admins/:path*", destination: "/managers/:path*", permanent: false },
+      // Reports had a Time tab. Time is private to each person now.
+      { source: "/reports/time", destination: "/reports", permanent: false },
+      { source: "/reports/time/:path*", destination: "/reports", permanent: false },
     ];
   },
   async headers() {

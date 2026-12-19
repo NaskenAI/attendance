@@ -84,8 +84,8 @@ export function PrivacyNotice({ nested = false }: { nested?: boolean }) {
             someone to another project, or changed access, employees, meetings or attendance,
             and who submitted or reopened a weekly report. Report text is not copied there. It also records when a GitHub
             account is connected or disconnected, with its username, and the address of each file link added, changed or
-            deleted. When someone adds, edits or deletes time by hand, or a manager unlocks an entry, it records the project
-            and the times. For labels and breaks it records only that something changed.
+            deleted. When someone adds, edits or deletes their own time by hand, it records only that something changed:
+            never when, or on which project.
           </li>
         </ul>
 
@@ -142,18 +142,18 @@ export function PrivacyNotice({ nested = false }: { nested?: boolean }) {
 
         <Heading>Who can see time, to-dos and events</Heading>
         <p>
-          The owner, and a project&apos;s managers and tech lead, always see the time tracked on that project, with its notes. Time on a personal
-          label, and every to-do and calendar event, is seen by nobody else, the owner included, unless the person shares it. Putting a
-          to-do or event on a project doesn&apos;t share it. Everyone has one setting for each of time, to-dos and events, and can give a
+          Time is private to each person. Nobody else sees it, not their manager, their tech lead or the owner, unless the person
+          shares it: not in reports, on project pages, on weekly reports or when they leave. Every to-do and calendar event is the
+          same. Putting a to-do or event on a project doesn&apos;t share it. Everyone has one setting for each of time, to-dos and events, and can give a
           single item a setting of its own:
         </p>
         <ul>
           <li>
-            <strong>Only me:</strong> nobody else sees it, apart from the people above when it is time on a project. Everyone starts with this.
+            <strong>Only me</strong> (for time, <strong>Private (only you)</strong>): nobody else sees it. Everyone starts with this.
           </li>
           <li>
-            <strong>My project team:</strong> everyone on the project you are on now, its managers and tech lead, and the owner. If you move, it means your new
-            team.
+            <strong>My project team:</strong> for time, the people on the project you are on now, its tech lead among them. For to-dos and
+            events, also its managers and the owner. If you move, it means your new team.
           </li>
           <li>
             <strong>Chosen people:</strong> only the people you pick, for as long as they have access to this app.

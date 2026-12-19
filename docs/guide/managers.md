@@ -9,10 +9,10 @@ Managers run one or more projects. A manager has **View** or **Edit** access to 
 | **Home** | Approvals and overdue items under **Needs you**, today's meetings with **Start** or **Record**, and what changed. |
 | **My work** | Work items asked of you, escalated to you, or that you asked of others; blockers; your to-dos. |
 | **Calendar** | Your events, your projects' meetings, and **Team day**. |
-| **My time** | Your own hours. |
+| **My time** | Your own hours, private to you, and time others chose to share with you. |
 | **Projects** | Every project you can see, and each project's tabs. |
 | **People** | Everyone in your projects, current and former, and **Add person**. **Requests** shows a count while people wait for approval. |
-| **Reports** | **Attendance**, **Weekly reports**, **Time** and **Code reviews** across your projects. |
+| **Reports** | **Attendance**, **Weekly reports** and **Code reviews** across your projects. |
 | **Knowledge** | Rules, best practices and how-tos. **More** has **My drafts**, **Sections** and **To review**, with a count while something waits. |
 
 Each project has these tabs:
@@ -111,6 +111,12 @@ With **View** access you can see a project; with **Edit** access you can change 
 1. Open [Reports](/reports), or a project's **Reports** tab, and choose a **Period**.
 2. **Attendance** opens on a summary with totals by **Week** or **Month**. Under **Group by**, choose **Person**, **Meeting**, **Project** or **Day** for a table.
 3. Under **Download**, choose **CSV** or **Excel**.
+
+## Time is private
+
+1. Each person's time is private to them. Managers, tech leads and the Owner don't see anyone's hours, breaks or clock: not in Reports, on project pages, on weekly reports or in a leaver's summary.
+2. Someone can choose to share their work time with you. It shows under **Shared with me** in [My time](/time/shared).
+3. Each person can change or delete their own entries at any time. Nobody else can.
 
 ## Publish and review Knowledge pages
 

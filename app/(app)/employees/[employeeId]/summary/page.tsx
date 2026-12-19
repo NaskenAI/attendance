@@ -74,7 +74,7 @@ export default async function LeaverSummaryPage({ params }: PageProps<"/employee
           <h2 className="text-base font-medium">Erase personal details now</h2>
           <p className="text-muted-foreground">
             For someone who asks to be erased. Their name, email, phone, notes, private items and time notes are removed, and they become a
-            numbered former employee. Counts, hours and dates stay, so project history still adds up. This cannot be undone, and they can&apos;t
+            numbered former employee. Counts and dates stay, so project history still adds up. This cannot be undone, and they can&apos;t
             be restored afterwards.
           </p>
           <EraseDetails id={person.id} name={person.name} />

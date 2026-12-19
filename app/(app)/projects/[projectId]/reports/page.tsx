@@ -20,7 +20,7 @@ export default async function ProjectReportsPage({ params, searchParams }: PageP
   const area = parseArea(query.view);
   const view = parseView(query.view, true);
   const path = `/projects/${project.id}/reports`;
-  const tabs = <AreaTabs path={path} current={area} choice={choice} oneProject />;
+  const tabs = <AreaTabs path={path} current={area} choice={choice} />;
 
   if (area === REVIEWS) {
     return (

@@ -1,8 +1,7 @@
 import { z } from "zod";
 import { accessLevels, type AccessChoice } from "@/lib/access-levels";
 import type { Json } from "@/lib/database.types";
-import { formatDay, formatWeek, meetingName, zoneName } from "@/lib/dates";
-import { formatSpan } from "@/lib/time";
+import { formatDay, formatWeek, meetingName } from "@/lib/dates";
 
 export const auditActions = {
   "admin.approved": "Approved manager",
@@ -140,14 +139,8 @@ export function describeChanges(action: string, beforeJson: Json, afterJson: Jso
       .map(([label, key]) => `${label}: ${show(before[key])} changed to ${show(after[key])}`);
     return changes.length ? changes : ["Changed what it is for"];
   }
-  if (action.startsWith("time.")) {
-    // Time on a label, and breaks, are private to their owner.
-    const show = (entry: JsonObject | null) =>
-      entry?.personal
-        ? "A label or a break, which is private"
-        : entry && `${entry.project}, ${formatDay(String(entry.start).slice(0, 10))}, ${formatSpan(String(entry.start), String(entry.end))} ${zoneName(String(entry.timezone))}`;
-    return [before && after ? `${show(before)} changed to ${show(after)}` : (show(after ?? before) ?? "")];
-  }
+  // Time is private to each person: the log says only that they changed their own, never when or where.
+  if (action.startsWith("time.")) return [];
   if (action.startsWith("github.")) {
     const details = after ?? before;
     return details ? [`GitHub username: ${show(details.login)}`] : [];

@@ -6,7 +6,7 @@ type Props = {
   name: string;
   /** The words before the links. */
   label?: string;
-  report: ReportKind | ReviewTable | "weekly-reports" | "time" | "time-entries";
+  report: ReportKind | ReviewTable | "weekly-reports";
   /** Project or employee, and the period. */
   params: Record<string, string | undefined>;
 };

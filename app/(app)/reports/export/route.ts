@@ -10,9 +10,6 @@ import { getReportGrid } from "@/lib/weekly-report-data";
 import { weeklyReportsTable } from "@/lib/weekly-reports";
 import { describePeriod, reportTables, type ReportKind, type Table } from "@/lib/report-tables";
 import { getLinkedAccounts, getProjectReviews } from "@/lib/review-data";
-import { describeRange, parseRange, teamRanges } from "@/lib/time";
-import { getMyToday, getProjectEntries, getProjectTime } from "@/lib/time-data";
-import { parseUnit, teamEntriesTable, teamTable } from "@/lib/time-tables";
 import { githubIdsIn, parseReviewPeriod, reviewReport, reviewTables, type ReviewTable } from "@/lib/reviews";
 
 const isReviews = (kind: string): kind is ReviewTable => Object.hasOwn(reviewTables, kind);
@@ -21,17 +18,6 @@ const isReport = (kind: string): kind is ReportKind => Object.hasOwn(reportTable
 async function loadTable(params: Record<string, string>): Promise<{ table: Table; name: string }> {
   const kind = params.report ?? "";
   const choice = parsePeriod(params);
-  if (kind === "time" || kind === "time-entries") {
-    const project = params.project === undefined || params.project === "all" ? undefined : await getProject(params.project);
-    const { today } = await getMyToday();
-    const range = parseRange(params, teamRanges, today);
-    // The database answers only for projects the viewer can see.
-    const table =
-      kind === "time"
-        ? teamTable(await getProjectTime(range, project?.id), range, parseUnit(params.unit), today)
-        : teamEntriesTable(await getProjectEntries(range, project?.id, z.uuid().safeParse(params.person).data));
-    return { table, name: `${project?.name ?? "All projects"} ${kind === "time" ? "time" : "time entries"} ${describeRange(range)}` };
-  }
   if (kind === "weekly-reports") {
     const project = params.project === undefined || params.project === "all" ? undefined : await getProject(params.project);
     const grid = await getReportGrid({ ...choice, projectId: project?.id });

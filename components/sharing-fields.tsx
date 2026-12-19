@@ -5,7 +5,7 @@ import { FieldLegend, SelectField } from "@/components/field";
 import { HelpTip } from "@/components/help-tip";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { sharingLevels, type Sharing } from "@/lib/sharing";
+import { levelName, sharingLevels, type Sharing } from "@/lib/sharing";
 
 export type SharingProps = {
   people: { id: string; name: string }[];
@@ -20,10 +20,28 @@ export type SharingProps = {
   error?: string;
   /** Put before each id, where more than one of these is on a page. */
   idPrefix?: string;
+  /** For time: says who will see it before they share. The project is their own, for "My project team". */
+  time?: { project: string | null };
 };
 
+/** Before someone shares their time: exactly who will see it. */
+function timeAudience(sharing: Sharing, project: string | null, chosen: string[]) {
+  const what = "will see your work time and notes. Breaks stay private.";
+  switch (sharing) {
+    case "private":
+      return "Only you can see your time.";
+    case "team":
+      return `Your tech lead and teammates on ${project ?? "your project"} ${what}`;
+    case "people":
+      return chosen.length ? `${new Intl.ListFormat("en").format(chosen)} ${what}` : "Choose who will see your work time and notes.";
+    case "everyone":
+      return `Everyone in Nasken AI ${what}`;
+  }
+}
+
+
 /** Who can see something: one choice, and a list to tick when it is "Chosen people". */
-export function SharingFields({ people, hasTeam, follows, canBeBusy, followsBusy, initial, error, idPrefix = "" }: SharingProps) {
+export function SharingFields({ people, hasTeam, follows, canBeBusy, followsBusy, initial, error, idPrefix = "", time }: SharingProps) {
   const [sharing, setSharing] = useState<string>(initial.sharing);
   const [chosen, setChosen] = useState(() => new Set(initial.people));
   const [search, setSearch] = useState("");
@@ -35,9 +53,11 @@ export function SharingFields({ people, hasTeam, follows, canBeBusy, followsBusy
     setChosen(next);
   };
   const shown = people.filter(({ name }) => name.toLowerCase().includes(search.trim().toLowerCase()));
+  const effective = (sharing || follows || "private") as Sharing;
+  const audience = time && timeAudience(effective, time.project, people.filter(({ id }) => chosen.has(id)).map(({ name }) => name));
   return (
     <div className="space-y-3">
-      <SelectField help="Who can see it besides you. Nobody else can change it."
+      <SelectField help={time ? "Who can see your work time and notes besides you. Nobody else sees it, not even your manager. Breaks are never shown." : "Who can see it besides you. Nobody else can change it."}
         id={`${idPrefix}sharing`}
         name="sharing"
         label="Who can see it"
@@ -45,11 +65,16 @@ export function SharingFields({ people, hasTeam, follows, canBeBusy, followsBusy
         onValueChange={setSharing}
         options={[
           ...(follows
-            ? [{ value: "", label: `My usual setting: ${sharingLevels[follows].toLowerCase()}${canBeBusy && followsBusy && follows !== "private" ? ", as busy" : ""}` }]
+            ? [{ value: "", label: `My usual setting: ${levelName(follows, Boolean(time)).toLowerCase()}${canBeBusy && followsBusy && follows !== "private" ? ", as busy" : ""}` }]
             : []),
-          ...levels.map(([value, label]) => ({ value, label })),
+          ...levels.map(([value]) => ({ value, label: levelName(value as Sharing, Boolean(time)) })),
         ]}
       />
+      {audience && (
+        <p id={`${idPrefix}sharing-audience`} aria-live="polite" className="text-xs text-muted-foreground">
+          {audience}
+        </p>
+      )}
       {canBeBusy && sharing !== "" && sharing !== "private" && (
         <div>
           {busy && <input type="hidden" name="as_busy" value="on" />}

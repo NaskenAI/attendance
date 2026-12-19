@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { addDays, formatDay, formatRange, formatMonth, formatTime, formatWeek } from "@/lib/dates";
+import { addDays, formatDay, formatRange, formatTime } from "@/lib/dates";
 import type { Sharing } from "@/lib/sharing";
 
 // Working with time that was tracked: ranges, totals and averages. Everything
@@ -19,7 +19,6 @@ export type MyEntry = Target & {
   note: string | null;
   manual: boolean;
   edited: boolean;
-  locked: boolean;
   sharing: Sharing | null;
   shared_with: string[];
   days: DayMinutes[];
@@ -44,30 +43,6 @@ export type Clock = {
   last: Target | null;
   projects: { id: string; name: string }[];
   labels: { id: string; name: string }[];
-};
-
-export type ProjectTime = {
-  people: { id: string; name: string }[];
-  projects: { id: string; name: string }[];
-  days: (DayMinutes & { person: string; project: string })[];
-};
-
-export type ProjectEntry = {
-  id: string;
-  person_id: string;
-  person: string;
-  project_id: string;
-  project: string;
-  start: string;
-  end: string;
-  timezone: string;
-  minutes: number;
-  note: string | null;
-  manual: boolean;
-  edited: boolean;
-  locked: boolean;
-  unlocked: boolean;
-  own: boolean;
 };
 
 export type SharedEntry = { id: string; person: string; project: string | null; start: string; end: string; minutes: number; note: string | null };
@@ -137,14 +112,6 @@ export function formatSpan(start: string, end: string | null) {
 export const myRanges = {
   today: "Today",
   "this-week": "This week",
-  "this-month": "This month",
-  "last-month": "Last month",
-  custom: "Custom dates",
-} as const;
-
-export const teamRanges = {
-  "this-week": "This week",
-  "last-week": "Last week",
   "this-month": "This month",
   "last-month": "Last month",
   custom: "Custom dates",
@@ -321,30 +288,4 @@ export function breakdown(slices: Slice[], series: Series[], range: Range) {
     .filter(({ minutes }) => minutes > 0)
     .toSorted((a, b) => b.minutes - a.minutes || a.name.localeCompare(b.name))
     .map((item) => ({ ...item, share: Math.round((item.minutes / total) * 100) }));
-}
-
-export const units = { day: "By day", week: "By week", month: "By month" } as const;
-export type Unit = keyof typeof units;
-
-/** One row for each person, with a total for each day, week or month and the average. */
-export function teamGrid(data: ProjectTime, range: Range, unit: Unit, today: string) {
-  const start = { day: (day: string) => day, week: mondayOf, month: firstOfMonth }[unit];
-  const columns = [...new Set(daysIn(range).map(start))];
-  const whole = { day: null, week: wholeWeeks(range, today), month: wholeMonths(range, today) }[unit];
-  const days = data.days.filter(within(range));
-  return {
-    columns,
-    label: (column: string) => ({ day: formatDay(column).split(" ").slice(0, 2).join(" "), week: formatWeek(column), month: formatMonth(column) })[unit],
-    rows: data.people
-      .map(({ id, name }) => {
-        const own = days.filter(({ person }) => person === id);
-        const totals = new Map<string, number>();
-        for (const { day, minutes } of own) totals.set(start(day), (totals.get(start(day)) ?? 0) + minutes);
-        const cells = columns.map((column) => totals.get(column) ?? 0);
-        const counted = whole ? whole.map((column) => totals.get(column) ?? 0) : cells.filter((minutes) => minutes > 0);
-        return { id, name, cells, total: sum(cells), average: average(counted) };
-      })
-      .filter(({ total }) => total > 0)
-      .toSorted((a, b) => a.name.localeCompare(b.name)),
-  };
 }

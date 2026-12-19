@@ -391,6 +391,33 @@ describe("asking without email", () => {
     expect(await sql("select 1 from public.review_requests")).toEqual([]);
   });
 
+  it("uses its helpers only inside the database, where they still work", async () => {
+    const helpers = ["private.still_waiting(public.review_requests)", "private.is_working(public.employees)"];
+    expect(
+      await sql(
+        `select h as helper, has_function_privilege('authenticated', h, 'execute') as signed_in, has_function_privilege('anon', h, 'execute') as signed_out
+         from unnest($1::text[]) h`,
+        [helpers],
+      ),
+    ).toEqual(helpers.map((helper) => ({ helper, signed_in: false, signed_out: false })));
+    // Called directly by a signed-in user, they are refused.
+    const client = await db.connect();
+    try {
+      await client.query("begin");
+      await client.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: asha.profileId, role: "authenticated" })]);
+      await client.query("set local role authenticated");
+      await expect(client.query("select private.is_working(e) from public.employees e limit 1")).rejects.toMatchObject({ code: "42501" });
+    } finally {
+      await client.query("rollback");
+      client.release();
+    }
+    // Inside the functions that use them, review requests work as before.
+    const { teammates } = (await asha.api.rpc("my_review_options")).data as unknown as ReviewOptions;
+    expect(teammates.map(({ name }) => name)).toEqual(["Ben", "Chitra"]);
+    expect(await ask(asha, 1, [ben])).toMatchObject({ repo, email: "off" });
+    expect((await mine(ben)).waiting).toMatchObject([{ number: 1, from: "Asha" }]);
+  });
+
   it("is never for someone whose last working day is over", async () => {
     await sql("update public.employees set left_on = current_date - 1 where id = $1", [ben.id]);
     expect(await ask(asha, 1, [ben])).toBe("refused");

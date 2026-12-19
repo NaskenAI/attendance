@@ -10,7 +10,8 @@ import { formatWeekday } from "@/lib/dates";
 import { formatMinutes, formatSpan, myRanges, parseRange, targetKey, type MyEntry } from "@/lib/time";
 import { getClock, getMyTime, getMyToday } from "@/lib/time-data";
 import { getPeopleToShareWith, getSharing } from "@/lib/sharing-data";
-import { sharingLevels } from "@/lib/sharing";
+import { levelName } from "@/lib/sharing";
+import { getMyAccount } from "@/lib/my-account";
 import { entryName } from "@/lib/time-tables";
 import { EntryActions } from "../entry-actions";
 import { TimeHeader } from "../time-header";
@@ -23,12 +24,10 @@ export default async function EntriesPage({ searchParams }: PageProps<"/time/ent
   const choice = parseRange(await searchParams, myRanges, today);
   const [clock, time, settings, people] = await Promise.all([getClock(), getMyTime(choice), getSharing("time"), getPeopleToShareWith()]);
   const names = new Map(time.things.map((thing) => [targetKey(thing), thing.name]));
-  const sharing = { people, hasTeam: profile.role === "employee", follows: settings.sharing };
-  const seenBy = (entry: MyEntry) => {
-    if (entry.kind === "break") return "Only me";
-    const level = sharingLevels[entry.sharing ?? settings.sharing];
-    return entry.project_id ? (level === sharingLevels.private ? "Project managers" : `Project managers, ${level.toLowerCase()}`) : level;
-  };
+  const hasTeam = profile.role === "employee";
+  const sharing = { people, hasTeam, follows: settings.sharing, time: { project: hasTeam ? (await getMyAccount()).project_name : null } };
+  // Nobody else sees time unless its owner shares it, and breaks never.
+  const seenBy = (entry: MyEntry) => (entry.kind === "break" ? "Only me" : levelName(entry.sharing ?? settings.sharing, true));
   const total = (entry: MyEntry) => entry.days.reduce((sum, { minutes }) => sum + minutes, 0);
 
   return (
@@ -66,7 +65,7 @@ export default async function EntriesPage({ searchParams }: PageProps<"/time/ent
                   </span>,
                   formatMinutes(total(entry)),
                   seenBy(entry),
-                  entry.end && !(entry.locked && entry.kind === "break") ? (
+                  entry.end ? (
                     <EntryActions key="actions" entry={entry} name={`${name}, ${entryName(entry)}`} options={clock} sharing={sharing} />
                   ) : null,
                 ],
@@ -74,8 +73,8 @@ export default async function EntriesPage({ searchParams }: PageProps<"/time/ent
             })}
           />
           <p className="text-xs text-muted-foreground">
-            You can change entries for 7 days. After that a manager who can edit the project can unlock its entries. An entry that
-            crosses midnight counts here only for the days in the range.
+            You can change or delete your own entries at any time. An entry that crosses midnight counts here only for the days in the
+            range.
           </p>
         </>
       )}

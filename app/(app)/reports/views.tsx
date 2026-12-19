@@ -35,9 +35,8 @@ const titles: Record<Group | Trend, string> = {
   monthly: "Monthly",
 };
 export const WEEKLY_REPORTS = "weekly-reports";
-export const TIME = "time";
 export const REVIEWS = "reviews";
-export type ReportArea = "attendance" | typeof WEEKLY_REPORTS | typeof TIME | typeof REVIEWS;
+export type ReportArea = "attendance" | typeof WEEKLY_REPORTS | typeof REVIEWS;
 
 const hints: Partial<Record<Group | Trend, string>> = {
   employees: "Lowest attendance first. Only meetings that were held count, from the day each person was added.",
@@ -62,14 +61,13 @@ export function parseTrend(query: Record<string, unknown>): Trend {
   return query.view === "monthly" || query.by === "month" ? "monthly" : "weekly";
 }
 
-type TabsProps = { path: string; current: ReportArea; choice: PeriodChoice; oneProject?: boolean };
+type TabsProps = { path: string; current: ReportArea; choice: PeriodChoice };
 
-/** Attendance, Weekly reports, Time and Code reviews. A project has no Time, which is per person. */
-export function AreaTabs({ path, current, choice, oneProject }: TabsProps) {
+/** Attendance, Weekly reports and Code reviews. Nobody's time is here: time is private to each person. */
+export function AreaTabs({ path, current, choice }: TabsProps) {
   const areas: [ReportArea, string][] = [
     ["attendance", "Attendance"],
     [WEEKLY_REPORTS, "Weekly reports"],
-    ...(oneProject ? [] : [[TIME, "Time"] as [ReportArea, string]]),
     [REVIEWS, "Code reviews"],
   ];
   return (
@@ -77,13 +75,8 @@ export function AreaTabs({ path, current, choice, oneProject }: TabsProps) {
       label="Reports"
       look="switch"
       tabs={areas.map(([key, label]) => ({
-        // Time has its own page, because its ranges are others. Code reviews choose their own period.
-        href:
-          key === TIME
-            ? withParams("/reports/time", choice)
-            : key === REVIEWS
-              ? withParams(path, { view: key })
-              : withParams(path, { ...choice, view: key === "attendance" ? undefined : key }),
+        // Code reviews choose their own period.
+        href: key === REVIEWS ? withParams(path, { view: key }) : withParams(path, { ...choice, view: key === "attendance" ? undefined : key }),
         label,
         current: key === current,
       }))}

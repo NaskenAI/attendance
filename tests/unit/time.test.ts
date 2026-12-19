@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   breakdown, describeRange, formatClock, formatDifference, formatMinutes, formatSpan, mySlices, parseRange, parseTarget, previousRange,
-  summarise, targetKey, teamGrid, teamRanges, myRanges, toSeries, wholeMonths, wholeWeeks, type MyEntry, type MyTime,
+  summarise, targetKey, myRanges, toSeries, wholeMonths, wholeWeeks, type MyEntry, type MyTime,
 } from "@/lib/time";
 
 const A = "00000000-0000-4000-8000-00000000000a";
 const B = "00000000-0000-4000-8000-00000000000b";
 const entry = (kind: MyEntry["kind"], target: string, days: [string, number][]): MyEntry => ({
   id: "x", kind, project_id: target === A ? A : null, label_id: target === B ? B : null, start: "", end: "", note: null,
-  manual: false, edited: false, locked: false, sharing: null, shared_with: [], days: days.map(([day, minutes]) => ({ day, minutes })),
+  manual: false, edited: false, sharing: null, shared_with: [], days: days.map(([day, minutes]) => ({ day, minutes })),
 });
 
 /*
@@ -100,32 +100,6 @@ describe("the summary", () => {
   });
 });
 
-describe("the managers' table", () => {
-  const data = {
-    people: [{ id: "p", name: "Priya" }, { id: "a", name: "Arun" }, { id: "n", name: "Nobody" }],
-    projects: [],
-    days: [
-      { person: "p", project: A, day: "2026-12-07", minutes: 100 },
-      { person: "p", project: B, day: "2026-12-07", minutes: 20 },
-      { person: "p", project: A, day: "2026-12-14", minutes: 60 },
-      { person: "a", project: A, day: "2026-12-16", minutes: 45 },
-    ],
-  };
-  it("totals by day, week and month, and averages whole weeks and months only", () => {
-    const week = teamGrid(data, twoWeeks, "week", "2026-12-21");
-    expect(week.columns).toEqual(["2026-12-07", "2026-12-14"]);
-    expect(week.rows).toEqual([
-      { id: "a", name: "Arun", cells: [0, 45], total: 45, average: 22.5 },
-      { id: "p", name: "Priya", cells: [120, 60], total: 180, average: 90 },
-    ]);
-    // Per day worked, and the second week is not over yet.
-    expect(teamGrid(data, twoWeeks, "day", "2026-12-16").rows[1]).toMatchObject({ total: 180, average: 90 });
-    expect(teamGrid(data, twoWeeks, "week", "2026-12-16").rows.map(({ average }) => average)).toEqual([0, 120]);
-    expect(teamGrid(data, twoWeeks, "month", "2026-12-21").rows[1]).toMatchObject({ cells: [180], average: null });
-    expect(teamGrid(data, { from: "2026-12-01", to: "2026-12-31" }, "month", "2027-01-01").rows[1].average).toBe(180);
-  });
-});
-
 describe("ranges", () => {
   const today = "2026-12-16";
   it.each([
@@ -136,7 +110,6 @@ describe("ranges", () => {
   ])("%s", (period, from, to) => expect(parseRange({ period }, myRanges, today)).toEqual({ period, from, to }));
 
   it("reads custom dates in either order, and at most a year", () => {
-    expect(parseRange({ period: "last-week" }, teamRanges, today)).toMatchObject({ from: "2026-12-07", to: "2026-12-13" });
     expect(parseRange({ period: "custom", from: "2026-12-10", to: "2026-12-01" }, myRanges, today)).toMatchObject({ from: "2026-12-01", to: "2026-12-10" });
     expect(parseRange({ period: "custom", from: "2020-01-01", to: "2026-12-01" }, myRanges, today)).toMatchObject({ from: "2020-01-01", to: "2020-12-31" });
     expect(parseRange({ period: "toString", from: "x" }, myRanges, today).period).toBe("this-week");

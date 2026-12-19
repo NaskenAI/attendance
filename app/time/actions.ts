@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireMember, requireProjectViewer } from "@/lib/auth";
+import { requireMember } from "@/lib/auth";
 import { readFields, type FormState } from "@/lib/forms";
 import { nobodyChosen, readSharing, type SharingState } from "@/lib/sharing";
 import { createClient } from "@/lib/supabase/server";
@@ -17,7 +17,6 @@ const again = "Not saved. Check your connection and try again.";
 const problems: Record<string, string> = {
   PT409: "Your clock changed somewhere else, so nothing was saved. What you see now is up to date.",
   PT422: "Check the times. An entry ends after it starts, is at most 24 hours long and cannot be in the future.",
-  PT423: "Entries lock after 7 days. A manager who can edit the project can unlock its entries.",
   "23P01": "These times overlap with other time of yours. Nothing was saved.",
   "42501": "You can't track time on this project or label any more. Choose another.",
 };
@@ -109,14 +108,6 @@ export async function deleteEntry(id: string): Promise<Result> {
   await requireMember();
   const { error } = await (await createClient()).rpc("delete_time", { p_entry_id: z.uuid().parse(id) });
   return finish(error);
-}
-
-/** Lets the person change an old entry on a project again. */
-export async function unlockEntry(id: string): Promise<Result> {
-  await requireProjectViewer();
-  const { error } = await (await createClient()).rpc("unlock_time", { p_entry_id: z.uuid().parse(id) });
-  revalidatePath("/", "layout");
-  return error ? { error: "Not unlocked. Try again." } : {};
 }
 
 // Sharing ------------------------------------------------------------------------

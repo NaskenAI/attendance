@@ -4,8 +4,8 @@
  */
 export const pageTips = {
   "my-time": {
-    text: "Press Clock in at the top of the page when you start, and choose what you're working on.",
-    learnMore: "/knowledge/guide/employees#clock-in-and-out-and-choose-a-project",
+    text: "Press Clock in at the top of the page when you start; your time is private to you, and nobody else sees it unless you share it.",
+    learnMore: "/knowledge/guide/employees#your-time-is-private",
   },
   work: {
     text: "Press New work item to ask someone for something; it's due in 2 working days unless you change it.",

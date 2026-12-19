@@ -90,6 +90,7 @@ const routes: Record<string, (s: Showcase) => string> = {
   "/reports/export (time)": (s) => `/reports/export?report=time&format=csv&project=${s.project}`,
   "/reports/export (reviews)": (s) => `/reports/export?report=reviews&format=csv&project=${s.project}`,
   "/reports/export (xlsx)": (s) => `/reports/export?report=employees&format=xlsx&project=${s.project}`,
+  // Time is private now: these send managers, tech leads and the Owner to Reports.
   "/reports/time": () => "/reports/time",
   "/reports/time/[personId]": (s) => `/reports/time/${s.people.employee}`,
   "/reports/weekly/[reportId]": (s) => `/reports/weekly/${s.report}`,
@@ -111,6 +112,11 @@ const routes: Record<string, (s: Showcase) => string> = {
 /** Where a role lands when it isn't let in: the sign-in page, or a page that says why. */
 const refusals = ["/sign-in", "/not-approved", "/access-ended", "/pending"];
 const baselineFile = path.join(__dirname, "routes-before.json");
+
+/** Taken away on purpose, with the reason. */
+const removed: Record<string, string> = {
+  "/reports/export (time)": "Time is private to each person, so nobody downloads anyone else's.",
+};
 type Outcome = { status: number; at: string };
 
 async function open(browser: Browser, show: Showcase, role: Role) {
@@ -173,7 +179,12 @@ test("every old address still opens for whoever could open it, and for nobody el
       const outcome = now[role][pattern];
       const asked = address(show);
       const was = before[pattern][role];
-      if (was.reached) {
+      if (Object.hasOwn(removed, pattern)) {
+        // Gone for everyone: not found, or a refusal or home for those who never had it.
+        if (outcome.status !== 404 && !(outcome.status === 200 && (refusals.includes(outcome.at) || outcome.at === "/"))) {
+          problems.push(`${role} still reaches ${pattern}, which was removed: ${outcome.status} at ${outcome.at}`);
+        }
+      } else if (was.reached) {
         // Still opens, here or where it moved, and isn't a refusal.
         if (outcome.status !== 200 || refusals.includes(outcome.at) && !refusals.includes(asked)) problems.push(`${role} lost ${pattern}: ${outcome.status} at ${outcome.at}`);
       } else if (reached(outcome, asked) || (outcome.status === 200 && !refusals.includes(outcome.at) && outcome.at !== "/" && general(outcome.at) !== was.at)) {

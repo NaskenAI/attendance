@@ -13,8 +13,8 @@ type Props = {
   actions?: ReactNode;
   /** The "?" beside the title. */
   help?: ReactNode;
-  /** A small word beside the title, such as "View only". */
-  label?: string;
+  /** A small word beside the title, such as "View only", perhaps with an icon. */
+  label?: ReactNode;
   /** 2 for a tab of a page that has its own title above, such as a project's Reviews tab. */
   level?: 1 | 2;
 };
@@ -44,7 +44,9 @@ export function PageHeaderView({ title, crumbs = [], description, actions, help,
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <div className="flex min-w-0 items-center gap-1">
           <Heading className={level === 1 ? "text-xl font-medium break-words" : "text-base font-medium break-words"}>{title}</Heading>
-          {label && <span className="ml-1 shrink-0 rounded-md border px-1.5 py-0.5 text-xs text-muted-foreground">{label}</span>}
+          {label && (
+            <span className="ml-1 inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs text-muted-foreground">{label}</span>
+          )}
           {help}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

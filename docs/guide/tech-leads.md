@@ -19,6 +19,7 @@ There is no separate item for running the project: it is the same page as in [Fo
 2. With **View** access you see your own tabs plus **Meetings**, **People** and **Project reports**.
 3. The **Project reports** tab has your project's attendance, weekly reports and code reviews, to read and download. **Code reviews** counts requests made in the app and reviewers asked on GitHub alike; the pull request list says which with **Asked here** or **Asked on GitHub**.
 4. The **People** tab shows who is on your project.
+5. You don't see anyone's time. It is private to each person, unless they share it with you; then it is under **Shared with me** in [My time](/time/shared).
 
 ## What you can change
 

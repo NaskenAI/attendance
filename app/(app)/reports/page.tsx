@@ -18,6 +18,8 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
   const params = await searchParams;
   const moved = movedToProject(params, "reports");
   if (moved) redirect(moved);
+  // Time was a tab here; it is private to each person now.
+  if (params.view === "time") redirect("/reports");
 
   const projects = await listProjects();
   const choice = parsePeriod(params);

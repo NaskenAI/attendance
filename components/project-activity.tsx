@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { addDays, formatDay } from "@/lib/dates";
 import { listProjects } from "@/lib/projects";
-import { describeEntry, type CatchUpEntry } from "@/lib/work";
+import { getViewer } from "@/lib/auth";
+import { catchUpAddress, describeEntry, type CatchUpEntry } from "@/lib/work";
 import { getCatchUp } from "@/lib/work-data";
-
-const href = (entry: CatchUpEntry) => (entry.item_id ? `/work/${entry.item_id}` : `/work/blockers/${entry.blocker_id}`);
 
 /**
  * What happened to this project's work items and blockers in the last 7 days, from the same feed as Home.
@@ -12,7 +11,9 @@ const href = (entry: CatchUpEntry) => (entry.item_id ? `/work/${entry.item_id}` 
  * Nothing at all when there was no activity.
  */
 export async function ProjectActivity({ project, today }: { project: { id: string; name: string }; today: string }) {
-  const [data, projects] = await Promise.all([getCatchUp(addDays(today, -6), today), listProjects()]);
+  const [data, projects, viewer] = await Promise.all([getCatchUp(addDays(today, -6), today), listProjects(), getViewer()]);
+  // A tech lead is an employee: their team's blockers are on their project's Work tab.
+  const href = (entry: CatchUpEntry) => catchUpAddress(entry, viewer?.profile?.role === "employee");
   if (projects.filter(({ name }) => name === project.name).length !== 1) return null;
   const days = data.days
     .map(({ day, entries }) => ({ day, entries: entries.filter((entry) => entry.project === project.name) }))

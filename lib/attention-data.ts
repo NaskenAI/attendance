@@ -2,7 +2,9 @@ import "server-only";
 import { cache } from "react";
 import { movedAddress } from "@/lib/addresses";
 import { noAttention, type Attention, type ReadKind } from "@/lib/attention-state";
+import { getViewer } from "@/lib/auth";
 import { isGitHubReady } from "@/lib/github";
+import { teamBlockers } from "@/lib/work";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -15,11 +17,14 @@ export const getAttention = cache(async (): Promise<Attention> => {
   const { data, error } = await supabase.rpc("my_attention", { p_github: isGitHubReady() });
   if (error || !data) return noAttention;
   const attention = data as unknown as Attention;
+  const employee = (await getViewer())?.profile?.role === "employee";
+  // An employee's team's blockers are on their project's Work tab, not on My work.
+  const moved = (href: string) => (employee && href.startsWith("/work/blockers/") ? teamBlockers : movedAddress(href));
   return {
     ...attention,
     // Connecting GitHub opens at the connection, on the project's Reviews tab.
-    todo: attention.todo.map((entry) => ({ ...entry, href: entry.kind === "github" ? "/my/project/reviews#github" : movedAddress(entry.href) })),
-    news: attention.news.map((entry) => ({ ...entry, href: movedAddress(entry.href) })),
+    todo: attention.todo.map((entry) => ({ ...entry, href: entry.kind === "github" ? "/my/project/reviews#github" : moved(entry.href) })),
+    news: attention.news.map((entry) => ({ ...entry, href: moved(entry.href) })),
   };
 });
 

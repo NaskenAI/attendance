@@ -8,7 +8,7 @@ This page is for everyone. The examples use made-up people and projects, such as
 | --- | --- |
 | **Home** | Where the app opens: what needs you, today, and what changed since you last looked. |
 | **My project** | Employees only, shown with your project's name: your project's overview, work, reviews, weekly reports, files and calendar, as tabs. |
-| **My work** | Work items, blockers and your own to-dos. |
+| **My work** | Work items asked of you or by you, and your own to-dos. Managers also see blockers across their projects. |
 | **Calendar** | Your events, your projects' meetings, and **Team day** for everyone's day side by side. For employees it is a tab of their project. |
 | **My time** | Your hours, private to you, and time others chose to share with you. |
 | **Help** | This guide, opened at the page for your role. |

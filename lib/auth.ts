@@ -18,17 +18,27 @@ export const getViewer = cache(async () => {
 
   const { data: profile, error } = await supabase
     .from("profiles")
-    .select("id, email, full_name, organisation, request_reason, role, access_ended_on, access:project_access!project_access_profile_id_fkey(project_id, level)")
+    .select(
+      "id, email, full_name, organisation, request_reason, role, access_ended_on, own_project, access:project_access!project_access_profile_id_fkey(project_id, level, project:projects(name))",
+    )
     .eq("id", userId)
     .maybeSingle();
   if (error) throw new Error("Could not load your profile", { cause: error });
   if (!profile) return { userId, profile: null, ended: null };
-  const { access, access_ended_on: ended, ...person } = profile;
+  const { access, access_ended_on: ended, own_project, ...person } = profile;
   // Someone who left keeps their account, so that their history stays theirs, but can't use it.
   if (ended) return { userId, profile: null, ended };
-  // An employee has a level only as the tech lead of their one project.
-  const lead = profile.role === "employee" ? (access[0] ?? null) : null;
-  return { userId, profile: { ...person, lead }, ended: null };
+  // An employee has a level as the tech lead of the project they are on, and then
+  // perhaps View on others, which the Owner gave them.
+  const own = profile.role === "employee" ? (access.find(({ project_id }) => project_id === own_project) ?? null) : null;
+  const lead = own && { project_id: own.project_id, level: own.level };
+  const views = lead
+    ? access
+        .filter(({ project_id, level, project }) => project_id !== lead.project_id && level === "view" && project)
+        .map(({ project_id, project }) => ({ id: project_id, name: project!.name }))
+        .sort((a, b) => a.name.localeCompare(b.name))
+    : [];
+  return { userId, profile: { ...person, lead, views }, ended: null };
 });
 
 type Viewer = Awaited<ReturnType<typeof getViewer>>;

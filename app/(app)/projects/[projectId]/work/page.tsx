@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { ListChecks } from "lucide-react";
 import type { Metadata } from "next";
 import { NewWorkItem, RaiseBlocker } from "@/app/work/forms";
@@ -6,6 +7,7 @@ import { ListPart } from "@/components/list-part";
 import { MarkAllRead } from "@/components/unread";
 import { getUnread } from "@/lib/attention-data";
 import { EmptyState } from "@/components/empty-state";
+import { isViewOnlyGuest } from "@/lib/access";
 import { requireProjectViewer } from "@/lib/auth";
 import { getProject } from "@/lib/projects";
 import { parseWorkFilter, workStates } from "@/lib/work";
@@ -18,6 +20,8 @@ export const metadata: Metadata = { title: "Work" };
 export default async function ProjectWorkPage({ params, searchParams }: PageProps<"/projects/[projectId]/work">) {
   await requireProjectViewer();
   const project = await getProject((await params).projectId);
+  // Work is the project's own team's: not for a tech lead viewing it.
+  if (await isViewOnlyGuest(project.id)) notFound();
   const filter = parseWorkFilter(await searchParams);
   const [board, history, people, askable] = await Promise.all([
     getProjectWork(project.id, filter.from, filter.to),

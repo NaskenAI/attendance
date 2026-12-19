@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import type { PeriodChoice } from "@/lib/periods";
 import type { AttendanceReport, Checklist } from "@/lib/report";
+import { findViewedPerson } from "@/lib/employees";
 import { createClient } from "@/lib/supabase/server";
 
 export async function getChecklist(meetingId: unknown) {
@@ -42,7 +43,9 @@ export async function getEmployeeReport(employeeId: unknown, choice: PeriodChoic
   const supabase = await createClient();
   const { data, error } = await supabase.from("employees").select("project_id").eq("id", id.data).maybeSingle();
   if (error) throw new Error("Could not load the employee", { cause: error });
-  if (!data) notFound();
-  const report = await getReport({ ...choice, projectId: data.project_id, employeeId: id.data });
+  // A tech lead viewing another project can't read its people's rows, only their names.
+  const found = data ?? (await findViewedPerson(id.data));
+  if (!found) notFound();
+  const report = await getReport({ ...choice, projectId: found.project_id, employeeId: id.data });
   return { report, employee: report.employees[0] ?? notFound() };
 }

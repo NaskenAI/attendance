@@ -6,10 +6,10 @@ import { ButtonLink } from "@/components/button-link";
 import { EmptyState } from "@/components/empty-state";
 import { Tabs } from "@/components/tabs";
 import { ToastFromAddress } from "@/components/toast-from-address";
-import { canManage } from "@/lib/access";
+import { canManage, isViewOnlyGuest } from "@/lib/access";
 import { listLevels } from "@/lib/access-data";
 import { requireProjectViewer } from "@/lib/auth";
-import { isFormer, listEmployees } from "@/lib/employees";
+import { isFormer, listEmployees, listNames } from "@/lib/employees";
 import { isGitHubReady } from "@/lib/github";
 import { getRegister } from "@/lib/project-home";
 import { getProject } from "@/lib/projects";
@@ -27,7 +27,9 @@ export default async function PeoplePage({ params, searchParams }: PageProps<"/p
   const { show, added: addedParam } = await searchParams;
   const archived = show === "archived";
   const added = Number(addedParam);
-  const [all, register] = await Promise.all([listEmployees(project.id), getRegister(project.id)]);
+  // A tech lead viewing another project sees its people's names only.
+  const namesOnly = await isViewOnlyGuest(project.id);
+  const [all, register] = await Promise.all([namesOnly ? listNames(project) : listEmployees(project.id), getRegister(project.id)]);
   const employees = all.filter((employee) => isFormer(employee) === archived);
   const path = `/projects/${project.id}/people`;
 
@@ -36,7 +38,7 @@ export default async function PeoplePage({ params, searchParams }: PageProps<"/p
   const manager = await canManage(project.id);
   const open = !project.archived && manager;
   // Who still has to connect GitHub, once the project has a repository to read.
-  const github = !archived && isGitHubReady() && (await listRepositories(project.id)).length > 0;
+  const github = !namesOnly && !archived && isGitHubReady() && (await listRepositories(project.id)).length > 0;
   const [notConnected, origin] = github ? await Promise.all([getNotConnected(project.id), requestOrigin()]) : [[], ""];
 
   return (
@@ -73,7 +75,7 @@ export default async function PeoplePage({ params, searchParams }: PageProps<"/p
         </p>
       )}
       {employees.length > 0 ? (
-        <EmployeeList key={String(archived)} caption={`People in ${project.name}`} employees={employees} register={register} leads={leads} showLeft={archived} />
+        <EmployeeList key={String(archived)} caption={`People in ${project.name}`} employees={employees} register={register} leads={leads} showLeft={archived} namesOnly={namesOnly} />
       ) : archived ? (
         <EmptyState icon={Archive} text="No archived employees" />
       ) : all.length > 0 || !open ? (

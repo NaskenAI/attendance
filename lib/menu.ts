@@ -10,7 +10,14 @@ export type MenuItem = {
   waiting?: number;
 };
 
-export type MenuViewer = { role: Role; waiting: number; manages: boolean; leads?: string };
+export type MenuViewer = {
+  role: Role;
+  waiting: number;
+  manages: boolean;
+  leads?: string;
+  /** How many other projects a tech lead may view. */
+  views?: number;
+};
 
 /** The first group, for everyone. */
 const daily: MenuItem[] = [
@@ -21,7 +28,7 @@ const daily: MenuItem[] = [
 ];
 
 /** The left panel's groups, each shown with a gap before the next. */
-export function menuFor({ role, waiting, manages, leads }: MenuViewer): MenuItem[][] {
+export function menuFor({ role, waiting, manages, leads, views = 0 }: MenuViewer): MenuItem[][] {
   if (role === "employee") {
     return [
       [
@@ -29,8 +36,14 @@ export function menuFor({ role, waiting, manages, leads }: MenuViewer): MenuItem
         { href: "/my/reports", label: "Weekly reports" },
         { href: "/my/reviews", label: "Reviews" },
         { href: "/knowledge", label: "Knowledge" },
-        // A tech lead also runs their own project.
-        ...(leads ? [{ href: `/projects/${leads}`, label: "Manage project", also: ["/meetings", "/employees", "/reports"] }] : []),
+        // A tech lead also runs their own project, and may view others.
+        ...(leads
+          ? [
+              views > 0
+                ? { href: "/projects", label: "Projects", also: ["/meetings", "/employees", "/reports"] }
+                : { href: `/projects/${leads}`, label: "Manage project", also: ["/meetings", "/employees", "/reports"] },
+            ]
+          : []),
       ],
     ];
   }

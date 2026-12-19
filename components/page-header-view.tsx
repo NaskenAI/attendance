@@ -13,10 +13,12 @@ type Props = {
   actions?: ReactNode;
   /** The "?" beside the title. */
   help?: ReactNode;
+  /** A small word beside the title, such as "View only". */
+  label?: string;
 };
 
 /** The top of a page: where it is, what it is called, and what can be done there. Safe in a client component; PageHeader adds the guide. */
-export function PageHeaderView({ title, crumbs = [], description, actions, help }: Props) {
+export function PageHeaderView({ title, crumbs = [], description, actions, help, label }: Props) {
   return (
     <header className="space-y-1">
       {crumbs.length > 0 && (
@@ -39,6 +41,7 @@ export function PageHeaderView({ title, crumbs = [], description, actions, help 
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <div className="flex min-w-0 items-center gap-1">
           <h1 className="text-xl font-medium break-words">{title}</h1>
+          {label && <span className="ml-1 shrink-0 rounded-md border px-1.5 py-0.5 text-xs text-muted-foreground">{label}</span>}
           {help}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

@@ -15,7 +15,11 @@ beforeAll(async () => {
   beta = await addProjectRow("Invite Beta");
   closed = await addProjectRow("Invite Closed");
 });
-afterAll(() => db.end());
+// The emails claimed here would count against the day's limit in the browser tests, which share the database.
+afterAll(async () => {
+  await sql("delete from public.audit_log where action in ('manager_invite.emailed', 'employee_invite.emailed')");
+  await db.end();
+});
 
 const invite = async (email: string, access: { project_id: string; level: "view" | "manage" }[], options: { confirm?: boolean; api?: typeof owner } = {}) => {
   const { data, error } = await (options.api ?? owner).rpc("invite_manager", {

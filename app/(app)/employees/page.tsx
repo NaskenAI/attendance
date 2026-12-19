@@ -6,9 +6,11 @@ import { HowThisPageWorks } from "@/components/how-this-page-works";
 import { NoProjects } from "@/components/no-projects";
 import { PageHeader } from "@/components/page-header";
 import { movedToProject } from "@/lib/addresses";
+import { canManage } from "@/lib/access";
 import { requireProjectViewer } from "@/lib/auth";
 import { isFormer, listEmployees } from "@/lib/employees";
-import { listProjects } from "@/lib/projects";
+import { listOpenProjects, listProjects } from "@/lib/projects";
+import { AddPerson } from "./add-person";
 import { EmployeeList } from "./employee-list";
 import { PeopleTabs } from "./people-tabs";
 
@@ -24,6 +26,8 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/employ
   const archived = params.show === "archived";
   const [all, projects] = await Promise.all([listEmployees(), listProjects()]);
   const employees = all.filter((employee) => isFormer(employee) === archived);
+  // Someone can be added to an active project the viewer may change.
+  const addable = (await Promise.all((await listOpenProjects()).map(async (project) => ((await canManage(project.id)) ? [project] : [])))).flat();
 
   if (projects.length === 0) {
     return (
@@ -36,7 +40,11 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/employ
   }
   return (
     <>
-      <PageHeader title="People" description={`Everyone in ${role === "super_admin" ? "every project" : "your projects"}. To add someone, open their project and choose People.`} />
+      <PageHeader
+        title="People"
+        description={`Everyone in ${role === "super_admin" ? "every project" : "your projects"}.`}
+        actions={addable.length > 0 && <AddPerson projects={addable} />}
+      />
       <PeopleTabs role={role} current={archived ? "former" : "employees"} />
       {employees.length > 0 ? (
         <EmployeeList key={String(archived)} caption="People in every project" employees={employees} showProject showLeft={archived} />

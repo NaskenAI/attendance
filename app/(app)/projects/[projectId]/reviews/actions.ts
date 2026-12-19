@@ -36,6 +36,6 @@ export async function sendGitHubReminders(projectId: string): Promise<{ sent?: n
     else console.error("GitHub reminder not sent:", result.reason);
     if (!result.sent && result.limited) break;
   }
-  revalidatePath(`/projects/${project.id}/reviews`);
+  revalidatePath(`/projects/${project.id}/reports`);
   return { sent, failed: people.length - sent };
 }

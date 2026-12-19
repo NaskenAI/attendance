@@ -1,16 +1,16 @@
-import { Tabs } from "@/components/tabs";
+import { PeopleTabs, type OwnerList } from "@/app/(app)/employees/people-tabs";
+import type { Role } from "@/lib/auth";
 
-const tabs = [
-  { key: "pending", href: "/managers?tab=pending", label: "Pending requests" },
-  { key: "requests", href: "/managers/requests", label: "Employee requests" },
-  { key: "current", href: "/managers?tab=current", label: "Current managers" },
-  { key: "left", href: "/managers?tab=left", label: "Left" },
-  { key: "access", href: "/managers/access", label: "Project access" },
-  { key: "removed", href: "/managers?tab=removed", label: "Rejected and revoked" },
-] as const;
+const under: Record<OwnerList, "managers" | "requests"> = {
+  current: "managers",
+  left: "managers",
+  access: "managers",
+  pending: "requests",
+  requests: "requests",
+  removed: "requests",
+};
 
-export function AdminTabs({ current }: { current: (typeof tabs)[number]["key"] }) {
-  return (
-    <Tabs label="Manager lists" tabs={tabs.map(({ key, href, label }) => ({ href, label, current: key === current }))} />
-  );
+/** The Managers and Requests pages are lists of People. */
+export function AdminTabs({ role, current }: { role: Role; current: OwnerList }) {
+  return <PeopleTabs role={role} current={under[current]} list={current} />;
 }

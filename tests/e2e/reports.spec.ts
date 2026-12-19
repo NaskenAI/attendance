@@ -16,7 +16,7 @@ test("reports agree with each other and can be downloaded", async ({ page, conte
     await tick(await addMeetingRow(projectId, date, { notes: "=1+1\nSecond line" }), employee);
   }
 
-  const views = page.getByRole("navigation", { name: "Report views" });
+  const views = page.getByRole("navigation", { name: "Group by" });
   await page.goto("/reports");
   await expect(page.getByLabel("Project")).toHaveText("All projects");
   await choose(page, "Project", projectName);
@@ -30,14 +30,14 @@ test("reports agree with each other and can be downloaded", async ({ page, conte
   await expectNoSidewaysScroll(page);
 
   const row = (name: string) => page.getByRole("row").filter({ has: page.getByRole("rowheader", { name }) });
-  await views.getByRole("link", { name: "Employees" }).click();
-  await expect(row("Ben")).toContainText("33.3Below thresholdLowExpected3Attended1Missed2");
-  await page.getByRole("link", { name: "Weekly", exact: true }).click();
+  // The summary's totals, by week and then by month.
   await expect(row("29 Jun – 5 Jul 2026")).toContainText("Held2Cancelled0Not recorded0Total attendances2Average per meeting1Attendance %50");
-  await page.getByRole("link", { name: "Monthly" }).click();
+  await page.getByRole("navigation", { name: "Totals by" }).getByRole("link", { name: "Month" }).click();
   await expect(page.getByRole("columnheader", { name: "Month" })).toBeVisible();
   await expect(row("Jul 2026")).toContainText("Held2Cancelled0Not recorded0Total attendances2Average per meeting1Attendance %50");
-  await page.getByRole("link", { name: "Register" }).click();
+  await views.getByRole("link", { name: "Person" }).click();
+  await expect(row("Ben")).toContainText("33.3Below thresholdLowExpected3Attended1Missed2");
+  await views.getByRole("link", { name: "Day" }).click();
   await expect(page.locator("tfoot")).toHaveText("Attended111");
   await expectNoSidewaysScroll(page);
   // Keyboard users can reach the scrolling table.
@@ -54,11 +54,11 @@ test("reports agree with each other and can be downloaded", async ({ page, conte
   const xlsx = await download("Download register report as Excel");
   expect(xlsx.content.subarray(0, 2).toString()).toBe("PK");
 
-  await views.getByRole("link", { name: "Meetings" }).click();
+  await views.getByRole("link", { name: "Meeting" }).click();
   const meetings = await download("Download meetings report as CSV");
   expect(meetings.content.toString("utf8")).toContain(`Held,1,2,50,"'=1+1\nSecond line"\r\n`);
 
-  await views.getByRole("link", { name: "Employees" }).click();
+  await views.getByRole("link", { name: "Person" }).click();
   await page.getByRole("link", { name: "Ben" }).click();
   await expect(page.getByText("33.3% attendance, below the project's 75%")).toBeVisible();
   await expect(page.getByText("1 attended, 2 missed")).toBeVisible();
@@ -89,6 +89,6 @@ test("a report on all projects names each one", async ({ page, context }) => {
   await page.goto("/reports?project=all&period=custom&from=2026-07-01&to=2026-07-01&view=projects");
   await expect(page.getByRole("row").filter({ hasText: name })).toContainText("Scheduled0Held1Cancelled0Not recorded0");
   await expectNoSidewaysScroll(page);
-  await page.getByRole("link", { name: "Register" }).click();
+  await page.getByRole("navigation", { name: "Group by" }).getByRole("link", { name: "Day" }).click();
   await expect(page.getByRole("columnheader", { name: `1 Jul 2026, 9:00 am Kolkata time, ${name}` })).toBeVisible();
 });

@@ -10,8 +10,14 @@ import { canManage } from "@/lib/access";
 import { listLevels } from "@/lib/access-data";
 import { requireProjectViewer } from "@/lib/auth";
 import { isFormer, listEmployees } from "@/lib/employees";
+import { isGitHubReady } from "@/lib/github";
 import { getRegister } from "@/lib/project-home";
 import { getProject } from "@/lib/projects";
+import { isReportEmailReady } from "@/lib/report-emails";
+import { requestOrigin } from "@/lib/request-origin";
+import { getNotConnected, listRepositories } from "@/lib/review-data";
+import { ProjectAccess } from "../settings/access";
+import { NotConnected } from "../reviews/not-connected";
 
 export const metadata: Metadata = { title: "People" };
 
@@ -27,7 +33,11 @@ export default async function PeoplePage({ params, searchParams }: PageProps<"/p
 
   const leads =
     role === "super_admin" && !archived ? { projectId: project.id, levels: await listLevels(project.id) } : undefined;
-  const open = !project.archived && (await canManage(project.id));
+  const manager = await canManage(project.id);
+  const open = !project.archived && manager;
+  // Who still has to connect GitHub, once the project has a repository to read.
+  const github = !archived && isGitHubReady() && (await listRepositories(project.id)).length > 0;
+  const [notConnected, origin] = github ? await Promise.all([getNotConnected(project.id), requestOrigin()]) : [[], ""];
 
   return (
     <>
@@ -75,6 +85,10 @@ export default async function PeoplePage({ params, searchParams }: PageProps<"/p
           action={<ButtonLink href={`/employees/import?project=${project.id}`}>Add employees</ButtonLink>}
         />
       )}
+      {github && (
+        <NotConnected projectId={project.id} people={notConnected} unlinked={[]} appUrl={origin} canRemind={manager && isReportEmailReady()} />
+      )}
+      {role === "super_admin" && !archived && <ProjectAccess projectId={project.id} name={project.name} />}
     </>
   );
 }

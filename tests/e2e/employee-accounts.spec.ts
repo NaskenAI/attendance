@@ -105,9 +105,9 @@ test("ask to join, get rejected, ask again and be approved", async ({ page, cont
 
   // The super admin finds it under employee requests, not under admin requests.
   await signInAs(context, await ensureSuperAdmin());
-  await page.goto("/managers");
+  await page.goto("/managers?tab=pending");
   await expect(card).toHaveCount(0);
-  await page.getByRole("link", { name: "Employee requests" }).click();
+  await page.getByRole("link", { name: /^Employees \(/ }).click();
   await card.getByRole("button", { name: "Approve" }).click();
   await page.getByLabel("Full name").fill("Asha Corrected");
   await page.getByRole("button", { name: "Approve employee" }).click();

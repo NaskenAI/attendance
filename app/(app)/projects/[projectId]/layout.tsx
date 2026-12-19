@@ -5,7 +5,9 @@ import { homeCrumb } from "@/lib/access";
 import { requireProjectViewer } from "@/lib/auth";
 import { getProjectOverview, type ProjectOverview } from "@/lib/project-home";
 import { getProject } from "@/lib/projects";
+import { isReportEmailReady } from "@/lib/report-emails";
 import { asSentence, scheduleSentence } from "@/lib/schedule";
+import { isTeamEmailReady } from "@/lib/team-email";
 import { ProjectTabs } from "./project-tabs";
 
 /** Each page under this one checks access again: a layout check alone is not enough. */
@@ -26,7 +28,7 @@ export default async function ProjectLayout({ params, children }: LayoutProps<"/
         description={about.filter(Boolean).join(" ")}
         actions={!project.archived && overview.people > 0 && <MeetingAction project={overview} />}
       />
-      <ProjectTabs projectId={project.id} canManage={overview.can_manage} />
+      <ProjectTabs projectId={project.id} canManage={overview.can_manage} email={isTeamEmailReady() || isReportEmailReady()} />
       {children}
     </>
   );

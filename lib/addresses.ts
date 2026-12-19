@@ -17,3 +17,8 @@ export function movedToProject({ project, ...rest }: Params, tab: string) {
     ? withParams(`/projects/${encodeURIComponent(project)}/${tab}`, rest)
     : null;
 }
+
+/** The parameters that have a single value, for a form that keeps them. */
+export function singleParams(params: Params): Record<string, string> {
+  return Object.fromEntries(Object.entries(params).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
+}

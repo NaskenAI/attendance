@@ -1,5 +1,6 @@
 import { ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
@@ -9,6 +10,7 @@ import { accessLevels } from "@/lib/access-levels";
 import { requireSuperAdmin, type Role } from "@/lib/auth";
 import { APP_TIME_ZONE, formatDate, formatDay, todayIn } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
+import { countWaitingByKind } from "@/lib/waiting";
 import { AdminTabs } from "./admin-tabs";
 import { Decisions, type Decision } from "./decision-form";
 import { MarkAsLeft } from "../leavers/mark-as-left";
@@ -42,9 +44,21 @@ const statuses: Record<Role, { label: string; tone: StatusTone }> = {
   revoked: { label: "Revoked", tone: "neutral" },
 };
 
+const descriptions: Record<keyof typeof tabs, string> = {
+  pending: "People asking to be managers. Only you can approve them.",
+  current: "Managers see and change only the projects you give them.",
+  left: "Managers who have left. Their history is kept.",
+  removed: "Requests you rejected and managers you revoked. You can still approve or restore them.",
+};
+
 export default async function AdminsPage({ searchParams }: PageProps<"/managers">) {
-  await requireSuperAdmin();
+  const { role } = await requireSuperAdmin();
   const { tab } = await searchParams;
+  // Without a list named, open the one where someone waits, or the managers.
+  if (tab === undefined) {
+    const waiting = await countWaitingByKind(role);
+    if (waiting.managers === 0) redirect(waiting.employees > 0 ? "/managers/requests" : "/managers?tab=current");
+  }
   const selected = typeof tab === "string" && Object.hasOwn(tabs, tab) ? (tab as keyof typeof tabs) : "pending";
 
   const supabase = await createClient();
@@ -66,8 +80,8 @@ export default async function AdminsPage({ searchParams }: PageProps<"/managers"
   const decided = selected !== "pending";
   return (
     <>
-      <PageHeader title="Managers" description="Managers see and change only the projects you give them. Only you can approve them." />
-      <AdminTabs current={selected} />
+      <PageHeader title="People" description={descriptions[selected]} />
+      <AdminTabs role={role} current={selected} />
       {people.length === 0 ? (
         <EmptyState icon={ShieldCheck} text={tabs[selected].empty} />
       ) : (

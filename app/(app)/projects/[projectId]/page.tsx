@@ -1,12 +1,9 @@
 import { getMyToday } from "@/lib/time-data";
 import type { Metadata } from "next";
-import { CalendarCheck } from "lucide-react";
 import Link from "next/link";
 import { describeToday } from "@/app/(app)/meetings/today";
-import { EmptyState } from "@/components/empty-state";
 import { NewestFiles } from "@/components/newest-files";
-import { ProjectKnowledge } from "@/components/project-knowledge";
-import { Register } from "@/components/register";
+import { ProjectActivity } from "@/components/project-activity";
 import { Status } from "@/components/status";
 import { needsAttention, type AttentionItem } from "@/lib/attention";
 import { requireProjectViewer } from "@/lib/auth";
@@ -20,29 +17,23 @@ export const metadata: Metadata = { title: "Project overview" };
 export default async function ProjectOverviewPage({ params }: PageProps<"/projects/[projectId]">) {
   await requireProjectViewer();
   const project = await getProject((await params).projectId);
-  const [overview, register] = await Promise.all([getProjectOverview(project.id), getRegister(project.id)]);
+  const [overview, register, mine] = await Promise.all([getProjectOverview(project.id), getRegister(project.id), getMyToday()]);
   const { grid, weeks } = await getLatestReports(overview);
+  const attention = project.archived ? [] : needsAttention(register, grid, weeks);
   const path = `/projects/${project.id}`;
 
+  // Each section is left out when it would be empty.
   return (
     <div className="space-y-8">
       {!project.archived && (
         <section className="space-y-3">
           <h2 className="text-base font-medium">Today</h2>
-          <p className="max-w-[75ch]">{describeToday(overview, (await getMyToday()).timezone)}</p>
+          <p className="max-w-[75ch]">{describeToday(overview, mine.timezone)}</p>
         </section>
       )}
-      {!project.archived && <NeedsAttention items={needsAttention(register, grid, weeks)} />}
-      <section className="space-y-3">
-        <h2 className="text-base font-medium">Register</h2>
-        {register.meetings.length > 0 ? (
-          <Register register={register} caption={`Register for ${project.name}`} link />
-        ) : (
-          <EmptyState icon={CalendarCheck} text="No meetings have been held yet" />
-        )}
-      </section>
-      <NewestFiles projectId={project.id} timeZone={project.timezone} path={`${path}/files`} canAdd={overview.can_manage} />
-      <ProjectKnowledge projectId={project.id} />
+      {attention.length > 0 && <NeedsAttention items={attention} />}
+      <ProjectActivity project={project} today={overview.day} />
+      <NewestFiles projectId={project.id} timeZone={project.timezone} path={`${path}/files`} canAdd={overview.can_manage} hideEmpty />
     </div>
   );
 }
@@ -69,21 +60,17 @@ function NeedsAttention({ items }: { items: AttentionItem[] }) {
   return (
     <section className="space-y-3">
       <h2 className="text-base font-medium">Needs attention</h2>
-      {items.length === 0 ? (
-        <p className="text-muted-foreground">Nothing needs attention.</p>
-      ) : (
-        <div className="divide-y divide-row-line rounded-lg border bg-card">
-          <AttentionList items={items.slice(0, SHOWN)} />
-          {rest.length > 0 && (
-            <details>
-              <summary className="flex min-h-11 link cursor-pointer items-center px-4">
-                Show {rest.length} more
-              </summary>
-              <AttentionList items={rest} />
-            </details>
-          )}
-        </div>
-      )}
+      <div className="divide-y divide-row-line rounded-lg border bg-card">
+        <AttentionList items={items.slice(0, SHOWN)} />
+        {rest.length > 0 && (
+          <details>
+            <summary className="flex min-h-11 link cursor-pointer items-center px-4">
+              Show {rest.length} more
+            </summary>
+            <AttentionList items={rest} />
+          </details>
+        )}
+      </div>
     </section>
   );
 }

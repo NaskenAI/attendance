@@ -132,7 +132,7 @@ test("the owner gives access, and it counts at once", async ({ page, context }) 
   await expect(page.getByText("You don't have access to any projects yet. Ask the owner.")).toBeVisible();
 
   await signInAs(context, await ensureSuperAdmin());
-  await page.goto("/managers");
+  await page.goto("/managers?tab=current");
   await page.getByRole("link", { name: "Project access" }).click();
   // Other admins from these tests can have the same name, so the row comes from its email.
   const row = page.getByRole("row").filter({ hasText: email });
@@ -142,8 +142,8 @@ test("the owner gives access, and it counts at once", async ({ page, context }) 
   expect(await levels()).toEqual(["view"]);
   await expectNoSidewaysScroll(page);
 
-  // The same setting, in the project.
-  await page.goto(`/projects/${projectId}/settings`);
+  // The same setting, on the project's People tab.
+  await page.goto(`/projects/${projectId}/people`);
   const here = page.getByRole("table", { name: "Access to this project" }).getByRole("row").filter({ hasText: email });
   await expect(here.getByLabel(label)).toHaveText("View");
   await here.getByLabel(label).click();

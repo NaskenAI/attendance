@@ -7,9 +7,10 @@ import { Status } from "@/components/status";
 import { ToastFromAddress } from "@/components/toast-from-address";
 import { markOpened } from "@/lib/attention-data";
 import { requireMember } from "@/lib/auth";
+import { getMyAccount } from "@/lib/my-account";
 import { getClock } from "@/lib/time-data";
 import { formatDateTime, formatDay } from "@/lib/dates";
-import { describeEvent, workStatus } from "@/lib/work";
+import { describeEvent, itemSection, workStatus, type WorkItemDetails } from "@/lib/work";
 import { getAskable, getAssignable, getWorkItem } from "@/lib/work-data";
 import { ChangeItem, RaiseBlocker } from "../forms";
 import { Reassign } from "./reassign";
@@ -17,7 +18,7 @@ import { Reassign } from "./reassign";
 export const metadata: Metadata = { title: "Work item" };
 
 export default async function WorkItemPage({ params, searchParams }: PageProps<"/work/[itemId]">) {
-  await requireMember();
+  const profile = await requireMember();
   const { timezone } = await getClock();
   const id = z.uuid().safeParse((await params).itemId);
   if (!id.success) notFound();
@@ -36,7 +37,7 @@ export default async function WorkItemPage({ params, searchParams }: PageProps<"
       {query.taken === "1" && <ToastFromAddress message="You're on it" />}
       <PageHeader
         title={item.title}
-        crumbs={[{ href: "/work", label: "My work" }]}
+        crumbs={profile.role === "employee" ? await employeeCrumbs(item, profile.id) : [{ href: "/work", label: "My work" }]}
         description={`${item.creator} asked ${item.assignee} in ${item.project}. Due ${formatDay(item.due_on)}.`}
       />
       <Status tone={status.tone}>{status.label}</Status>
@@ -87,4 +88,14 @@ export default async function WorkItemPage({ params, searchParams }: PageProps<"
       </section>
     </div>
   );
+}
+
+/** An employee's work is on their project's Work tab: back to the section the item is in. */
+async function employeeCrumbs(item: WorkItemDetails, me: string) {
+  const { project_id, project_name } = await getMyAccount();
+  return [
+    { href: "/my/project", label: project_name },
+    // An item from a project they have since left is only in the history.
+    { href: item.project_id === project_id ? itemSection(item, me) : "/my/project/work", label: "Work" },
+  ];
 }

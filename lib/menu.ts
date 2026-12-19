@@ -34,19 +34,20 @@ const daily: MenuItem[] = [
 /** The left panel's groups, each shown with a gap before the next. */
 export function menuFor({ role, waiting, manages, leads, project, views = [] }: MenuViewer): MenuItem[][] {
   if (role === "employee") {
-    // Their project is the centre: its tabs hold reviews, weekly reports, files and the calendar.
+    // Their project is the centre: its tabs hold work, reviews, weekly reports, files and the calendar.
+    // Its Work tab is their one place for work, so a work item's or blocker's page is under it too.
     // A tech lead's own project pages are tabs there too, and the projects they may view hang under it.
     const own: MenuItem = {
       href: "/my/project",
       label: project ?? "My project",
-      also: ["/calendar", ...(leads ? [`/projects/${leads}`, "/meetings", "/employees", "/reports"] : [])],
+      also: ["/calendar", "/work", ...(leads ? [`/projects/${leads}`, "/meetings", "/employees", "/reports"] : [])],
       ...(views.length > 0 && { sub: views.map(({ id, name }) => ({ href: `/projects/${id}`, label: name, note: "View only" })) }),
     };
     return [
       [
         { href: "/", label: "Home" },
         own,
-        { href: "/work", label: "My work", also: ["/to-dos", "/catch-up"] },
+        { href: "/to-dos", label: "My to-dos" },
         { href: "/time", label: "My time" },
         { href: "/knowledge", label: "Knowledge" },
       ],

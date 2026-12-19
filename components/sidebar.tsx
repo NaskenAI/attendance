@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, BookOpen, CalendarDays, ChevronsUpDown, CircleHelp, Clock, FolderKanban, House, Inbox, LayoutGrid, ListChecks, LogOut, Menu, MessageSquarePlus, Settings, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, BookOpen, CalendarDays, ChevronsUpDown, CircleHelp, Clock, FolderKanban, House, Inbox, LayoutGrid, ListChecks, ListTodo, LogOut, Menu, MessageSquarePlus, Settings, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -27,6 +27,7 @@ import type { Theme } from "@/lib/theme";
 const icons: Record<string, LucideIcon> = {
   "/": House,
   "/work": ListChecks,
+  "/to-dos": ListTodo,
   "/calendar": CalendarDays,
   "/time": Clock,
   "/my/project": FolderKanban,

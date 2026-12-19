@@ -50,7 +50,7 @@ function ItemForm({ projects, onDone }: { projects: Askable; onDone: () => void 
       {field}
       <Field help="A short title saying what you need, such as Review the login page." name="title" id="work-title" label="What are you asking for?" placeholder="Review the login page" maxLength={200} defaultValue={values?.title} error={errors?.title?.[0]} />
       <Field help="Anything that helps them do it: links, context, what done looks like." name="details" id="work-details" label="Details (optional)" multiline maxLength={4000} defaultValue={values?.details} error={errors?.details?.[0]} />
-      <SelectField help="The person who should do it. They see it in My work."
+      <SelectField help="The person who should do it. It waits on them in their work."
         key={project?.id}
         id="work-assignee"
         name="assignee_id"

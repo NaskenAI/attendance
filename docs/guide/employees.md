@@ -8,7 +8,7 @@ What everyone on a project can do. Start with [Getting started](/knowledge/guide
 | --- | --- |
 | **Home** | What needs you, your next meeting, this week's report and what's waiting on you. |
 | **My project** | Shown with your project's name, straight under Home. Its tabs: **Overview**, **Work**, **Reviews**, **Weekly reports**, **Files** and **Calendar**. |
-| **My work** | What involves you: **Asked of me**, **I asked** and **My to-dos**. |
+| **My to-dos** | Your own to-dos, and those others share with you. |
 | **My time** | Clock in and out and see your hours. Private to you. |
 | **Knowledge** | The company's rules, best practices and how-tos, and your project's own pages. |
 | **Send feedback** | Tell the Owner something is broken, or suggest an idea. |
@@ -21,15 +21,13 @@ What everyone on a project can do. Start with [Getting started](/knowledge/guide
 Your project's item in the left panel opens [its page](/my/project). The tabs:
 
 - **Overview**: your next meeting and this week's report, what's waiting on you and what you asked in this project, the team's latest weekly reports, the five newest files, the project's Knowledge pages. A part with nothing in it is left out.
-- **Work**: the team's board: the work items you asked for or were asked to do, and the whole team's blockers, with history, **New work item** and **Raise a blocker**.
-
-**My work** is for what involves you; your project's **Work** tab is for the team's board, with everyone's blockers and the history. Links to a blocker, from the bell, **Needs you** or **Since you last looked**, open the **Work** tab at **Blockers**.
+- **Work**: your one place for work. In order: **Waiting on me**, **I asked**, the team's **Blockers**, **Resolved** blockers, and the **History** with filters, under **New work item** and **Raise a blocker**. In the first two, overdue items come first and are marked **Overdue**.
 - **Reviews**: pull requests waiting for your review, your requests, your last 30 days, **Request a review** and **Connect GitHub**.
 - **Weekly reports**: write, submit and look back at yours, and read the team's when your project shares them.
 - **Files**: links to the project's documents.
 - **Calendar**: month, week, day and **Team day**, with the project's meetings, your events and your to-do dates.
 
-Old links to Calendar, Reviews and Weekly reports still work: they open the same tab of your project.
+Old links to Calendar, Reviews and Weekly reports still work: they open the same tab of your project. Old links to My work open the matching part of the **Work** tab, and its to-dos open **My to-dos**. Links to a blocker, from the bell, **Needs you** or **Since you last looked**, open **Blockers**.
 
 ## Clock in and out and choose a project
 
@@ -82,7 +80,7 @@ Connect your GitHub account so your commits, pull requests and reviews count und
 
 ## To-dos, team day and calendar sharing
 
-1. Open [My work](/work?tab=to-dos) and choose **My to-dos**. Type in **New to-do**, add **Due (optional)**, and press **Add to-do**.
+1. Open [My to-dos](/to-dos) in the left panel. Type in **New to-do**, add **Due (optional)**, and press **Add to-do**.
 2. Press **Sharing** to choose who can see your to-dos. **Shared with me** lists other people's to-dos you can see.
 3. Open your project's [Calendar](/my/project/calendar) tab and press **New event** to add one.
 4. Choose **Team day** to see your day and what others share with you side by side, with your projects' meetings.
@@ -94,17 +92,17 @@ Connect your GitHub account so your commits, pull requests and reviews count und
 
 A work item asks someone for something and keeps track of it until it is done.
 
-1. Open [My work](/work).
+1. Open your project's [Work](/my/project/work) tab.
 2. Press **New work item**.
 3. Choose the **Project**, write **What are you asking for?**, and choose **Assigned to**.
 4. Check the **Due date**. It starts at 2 working days from today.
-5. Press **Send**.
+5. Press **Send**. It shows under **I asked**, and for them under **Waiting on me**.
 6. The person assigned presses **Start**, then **Mark done**, or **Decline** with a reason. Either of you can **Add update**.
 7. An item not done by its due date goes to the project's managers.
 
 ## Raise a blocker and press "I'm on it"
 
-1. Open your project's [Work](/my/project/work) tab, or [My work](/work), and press **Raise a blocker**.
+1. Open your project's [Work](/my/project/work) tab and press **Raise a blocker**.
 2. Fill in **What is blocked?**, **Why?** and **Who can unblock it? (optional)**.
 3. Press **Raise blocker**. Everyone on the project can see it.
 4. Your team's blockers are under **Blockers** on the [Work](/my/project/work#blockers) tab. If you can help with one, open it and press **I'm on it**. A work item is made for you.
@@ -114,7 +112,7 @@ A work item asks someone for something and keeps track of it until it is done.
 
 1. Open [Home](/#since) and find **Since you last looked**.
 2. It lists new, done, overdue and escalated items and blockers, grouped by day.
-3. What others asked of you, and what you asked of others, are on [My work](/work) under **Asked of me** and **I asked**.
+3. What others asked of you, and what you asked of others, are on your project's [Work](/my/project/work#waiting-on-me) tab under **Waiting on me** and **I asked**.
 4. When you have read it, press **Mark as caught up**.
 
 ## Send feedback

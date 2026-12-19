@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/empty-state";
 import { ListPart } from "@/components/list-part";
 import { MarkAllRead } from "@/components/unread";
 import { getUnread } from "@/lib/attention-data";
-import { workStates, type WorkFilter } from "@/lib/work";
+import { overdueFirst, workStates, type WorkFilter, type WorkItem } from "@/lib/work";
 import { getAskable, getProjectWork, getWorkHistory, getWorkPeople } from "@/lib/work-data";
 import { WorkFilters } from "./filters";
 
@@ -17,15 +17,18 @@ type Props = {
   path: string;
   /** Whether the history can be downloaded from here. */
   download?: boolean;
-  /** One quiet line above Overdue, such as what an employee sees of it. */
-  note?: string;
+  /**
+   * For an employee on their own project, where this is their one place for work: what waits on them
+   * and what they asked come first, and a tech lead also gets the rest of the team's open items.
+   */
+  mine?: { me: string; lead: "view" | "manage" | null };
 };
 
 /**
  * A project's open and overdue items, its blockers, and the whole history with filters. Each person
  * sees only the items the database lets them see.
  */
-export async function ProjectWorkBoard({ project, filter, path, download = true, note }: Props) {
+export async function ProjectWorkBoard({ project, filter, path, download = true, mine }: Props) {
   const [board, history, people, askable] = await Promise.all([
     getProjectWork(project.id, filter.from, filter.to),
     getWorkHistory(project.id, filter),
@@ -50,22 +53,29 @@ export async function ProjectWorkBoard({ project, filter, path, download = true,
             <RaiseBlocker projects={here} />
           </div>
         )}
-        {/* What involves the viewer themselves is on My work; this is the team's board. */}
-        <Link href="/work" className="link ml-auto inline-flex min-h-9 items-center text-sm pointer-coarse:min-h-11">
-          My work
-        </Link>
+        {/* What involves a manager themselves, across projects, is on My work; this is the team's board. */}
+        {!mine && (
+          <Link href="/work" className="link ml-auto inline-flex min-h-9 items-center text-sm pointer-coarse:min-h-11">
+            My work
+          </Link>
+        )}
       </div>
-      {note && <p className="text-xs text-muted-foreground">{note}</p>}
-      <ListPart title={`Overdue (${overdue.length})`} action={<MarkAllRead kind="work_item" ids={unreadIn(overdue)} />}>
-        {overdue.length > 0 ? <ItemTable caption="Overdue work items" items={overdue} show="both" unread={unread} /> : <p className="text-muted-foreground">Nothing is overdue. Items not done by their due date show here.</p>}
-      </ListPart>
-      <ListPart title={`Open (${board.open.length})`} action={<MarkAllRead kind="work_item" ids={unreadIn(board.open)} />}>
-        {board.open.length > 0 ? <ItemTable caption="Open work items" items={board.open} show="both" unread={unread} /> : <EmptyState icon={ListChecks} text="No open work items. Press New work item to ask someone on this project for something." />}
-      </ListPart>
+      {mine ? (
+        <MyOpenItems open={board.open} unread={unread} {...mine} />
+      ) : (
+        <>
+          <ListPart title={`Overdue (${overdue.length})`} action={<MarkAllRead kind="work_item" ids={unreadIn(overdue)} />}>
+            {overdue.length > 0 ? <ItemTable caption="Overdue work items" items={overdue} show="both" unread={unread} /> : <p className="text-muted-foreground">Nothing is overdue. Items not done by their due date show here.</p>}
+          </ListPart>
+          <ListPart title={`Open (${board.open.length})`} action={<MarkAllRead kind="work_item" ids={unreadIn(board.open)} />}>
+            {board.open.length > 0 ? <ItemTable caption="Open work items" items={board.open} show="both" unread={unread} /> : <EmptyState icon={ListChecks} text="No open work items. Press New work item to ask someone on this project for something." />}
+          </ListPart>
+        </>
+      )}
       <ListPart id="blockers" title={`Blockers (${board.blockers.length})`} action={<MarkAllRead kind="blocker" ids={unreadIn(board.blockers, unreadBlockers)} />}>
         {board.blockers.length > 0 ? <BlockerTable caption="Open blockers" blockers={board.blockers} unread={unreadBlockers} /> : <p className="text-muted-foreground">Nothing is blocked. Press Raise a blocker when something is stuck.</p>}
       </ListPart>
-      <ListPart title={`Resolved (${board.resolved.length})`}>
+      <ListPart id="resolved" title={`Resolved (${board.resolved.length})`}>
         {board.resolved.length > 0 ? (
           <BlockerTable caption="Resolved blockers" blockers={board.resolved} resolved unread={unreadBlockers} />
         ) : (
@@ -91,6 +101,36 @@ export async function ProjectWorkBoard({ project, filter, path, download = true,
         <p className="text-xs text-muted-foreground">Person means who asked or who was asked. The period is when anything happened to the item. Nothing is ever deleted.</p>
         {history.length > 0 ? <ItemTable caption="Work item history" items={history} show="both" unread={unread} /> : <p className="text-muted-foreground">No work items match. Change the filters above to see more.</p>}
       </section>
+    </>
+  );
+}
+
+/** An employee's open items in sections: what waits on them, what they asked, and for a tech lead the rest. Overdue first in each. */
+function MyOpenItems({ open, unread, me, lead }: { open: WorkItem[]; unread: Set<string>; me: string; lead: "view" | "manage" | null }) {
+  const waiting = overdueFirst(open.filter((item) => item.assignee_id === me));
+  const asked = overdueFirst(open.filter((item) => item.created_by === me && item.assignee_id !== me));
+  const team = overdueFirst(open.filter((item) => item.assignee_id !== me && item.created_by !== me));
+  const unreadIn = (list: WorkItem[]) => list.map(({ id }) => id).filter((id) => unread.has(id));
+  return (
+    <>
+      <ListPart id="waiting-on-me" title={`Waiting on me (${waiting.length})`} action={<MarkAllRead kind="work_item" ids={unreadIn(waiting)} />}>
+        {waiting.length > 0 ? <ItemTable caption="Waiting on me" items={waiting} show="creator" unread={unread} /> : <EmptyState icon={ListChecks} text="Nobody is waiting on you." />}
+      </ListPart>
+      <ListPart id="i-asked" title={`I asked (${asked.length})`} action={<MarkAllRead kind="work_item" ids={unreadIn(asked)} />}>
+        {asked.length > 0 ? <ItemTable caption="I asked" items={asked} show="assignee" unread={unread} /> : <p className="text-muted-foreground">You haven&apos;t asked anyone for anything.</p>}
+      </ListPart>
+      {lead && (
+        <ListPart id="team-open" title={`Team's open items (${team.length})`} action={<MarkAllRead kind="work_item" ids={unreadIn(team)} />}>
+          {team.length > 0 ? (
+            <ItemTable caption="Team's open items" items={team} show="both" unread={unread} />
+          ) : (
+            <p className="text-muted-foreground">
+              {/* Who sees what is the database's: a tech lead with View sees only items they asked for or were asked to do. */}
+              {lead === "manage" ? "Nobody else on the team has anything open." : "With View access you see only the items you asked for or were asked to do."}
+            </p>
+          )}
+        </ListPart>
+      )}
     </>
   );
 }

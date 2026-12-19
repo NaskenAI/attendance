@@ -11,6 +11,10 @@ export const pageTips = {
     text: "Press New work item to ask someone for something; it's due in 2 working days unless you change it.",
     learnMore: "/knowledge/guide/employees#create-a-work-item-and-assign-it",
   },
+  "project-work": {
+    text: "Read Waiting on me first, and press New work item to ask a teammate for something; it's due in 2 working days unless you change it.",
+    learnMore: "/knowledge/guide/employees#your-project",
+  },
   home: {
     text: "Read what needs you first each day, and press Mark as caught up once you've read what changed.",
     learnMore: "/knowledge/guide/getting-started#home",

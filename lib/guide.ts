@@ -38,6 +38,7 @@ export const howTo = {
   home: "/knowledge/guide/getting-started#home",
   work: "/knowledge/guide/employees#create-a-work-item-and-assign-it",
   calendar: "/knowledge/guide/employees#to-dos-team-day-and-calendar-sharing",
+  toDos: "/knowledge/guide/employees#to-dos-team-day-and-calendar-sharing",
   myTime: "/knowledge/guide/employees#your-time-is-private",
   settings: "/knowledge/guide/getting-started#set-your-time-zone",
   myAttendance: "/knowledge/guide/employees#see-your-attendance",

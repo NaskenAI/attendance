@@ -36,8 +36,8 @@ test("adds, edits, finishes and deletes to-dos on a phone", async ({ page, conte
   const { name, people } = await makeTeam();
   await signInAs(context, people.self);
   await page.goto("/");
-  await openFromMenu(page, "My work");
-  await page.getByRole("link", { name: "My to-dos" }).click();
+  await openFromMenu(page, "My to-dos");
+  await expect(page).toHaveURL("/to-dos");
   await expect(page.getByText("Nothing to do yet.")).toBeVisible();
   const add = async (title: string, due?: string) => {
     await page.getByLabel("New to-do").fill(title);
@@ -82,10 +82,11 @@ test("each sharing choice shows a to-do to the right people, on their pages too"
     const seen: string[] = [];
     for (const who of others) {
       await signInAs(context, people[who]);
-      // The old addresses, which now open My work and the calendar's Team day.
+      // Employees have My to-dos on its own; managers and the Owner have it in My work. The old timeline opens Team day.
       await page.goto("/to-dos/shared");
-      await expect(page).toHaveURL(/\/work\?tab=to-dos&view=shared$/);
-      await expect(page.getByRole("heading", { name: "My work" })).toBeVisible();
+      const employee = ["teammate", "outsider", "lead"].includes(who);
+      await expect(page).toHaveURL(employee ? /\/to-dos\/shared$/ : /\/work\?tab=to-dos&view=shared$/);
+      await expect(page.getByRole("heading", { name: employee ? "My to-dos" : "My work", level: 1 })).toBeVisible();
       const listed = (await page.getByRole("row", { name: title }).count()) > 0;
       await page.goto(`/timeline?date=${today}`);
       await expect(page).toHaveURL(new RegExp(`/calendar\\?view=team&date=${today}$`));

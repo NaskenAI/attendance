@@ -26,7 +26,7 @@ test("an employee's left panel has exactly five items, the second named after th
   await signInAs(context, user);
   await page.goto("/");
   const menu = await openMenu(page);
-  await expect(menu.getByRole("link")).toHaveText(["Home", name, "My work", "My time", "Knowledge"]);
+  await expect(menu.getByRole("link")).toHaveText(["Home", name, "My to-dos", "My time", "Knowledge"]);
   await menu.getByRole("link", { name }).click();
   await expect(page).toHaveURL("/my/project");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);

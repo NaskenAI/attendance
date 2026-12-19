@@ -8,6 +8,7 @@ import { getMyToday } from "@/lib/time-data";
 import { getMyAccount } from "@/lib/my-account";
 import { getMyProject, getProjectsOverview } from "@/lib/project-home";
 import { getMyWeeks } from "@/lib/weekly-report-data";
+import { employeeWork } from "@/lib/work";
 import { getMyWork } from "@/lib/work-data";
 
 /** For managers and the Owner: today's meetings in their projects, and any day still to record. */
@@ -61,8 +62,8 @@ export async function TodayForEmployees() {
           <dt className="text-xs text-muted-foreground">Waiting on you</dt>
           <dd>
             {waiting === 0 ? "Nothing" : `${waiting} work ${waiting === 1 ? "item" : "items"}`}{" "}
-            <Link href="/work" className="link">
-              My work
+            <Link href={employeeWork.waitingOnMe} className="link">
+              {account.project_name} → Work
             </Link>
           </dd>
         </div>

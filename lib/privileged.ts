@@ -6,7 +6,7 @@ import type { DigestPerson, WaitingEmail } from "@/lib/email-content";
 import type { AnswerProblem, DeliveryStatus } from "@/lib/email-record";
 import type { SyncedPull } from "@/lib/github";
 import type { FeedItem } from "@/lib/ical";
-import type { RequestProblem, ReviewRequest } from "@/lib/reviews";
+import type { ReviewRequestEmail } from "@/lib/reviews";
 import { supabaseEnv } from "@/lib/supabase/env";
 
 /**
@@ -304,14 +304,18 @@ export async function stopPullSync(run: string, status: "failed" | "unreadable")
   if (error) throw new Error("Could not record a sync", { cause: error });
 }
 
-/** Records requests for a review before they are sent. Call with the id from the requester's own session. */
-export async function beginReviewRequests(profileId: string, pullRequestId: string, reviewerIds: string[]) {
-  const { data, error } = await secretClient().rpc("begin_review_requests", {
-    p_profile_id: profileId,
-    p_pull_request_id: pullRequestId,
-    p_reviewer_ids: reviewerIds,
-  });
-  if (error?.code === "22023" || error?.code === "42501") return "refused";
-  if (error) throw new Error("Could not prepare the requests", { cause: error });
-  return data as unknown as ReviewRequest | RequestProblem;
+/**
+ * Claims the emails for review requests the person just made in the app, within the site's daily limit, and says what
+ * to put in them. Null when none of the reviewers has an email address. Call with the id from the requester's own session.
+ */
+export async function emailReviewRequests(profileId: string, requestIds: string[]) {
+  const { data, error } = await secretClient().rpc("email_review_requests", { p_profile_id: profileId, p_request_ids: requestIds });
+  if (error) throw new Error("Could not prepare the review emails", { cause: error });
+  return data as unknown as ReviewRequestEmail | { problem: "emails"; left: number } | null;
+}
+
+/** The emails certainly didn't go out: the requests stay, as ones nobody was emailed about. */
+export async function unclaimReviewEmails(requestIds: string[]) {
+  const { error } = await secretClient().rpc("unclaim_review_emails", { p_request_ids: requestIds });
+  if (error) throw new Error("Could not record the review emails", { cause: error });
 }

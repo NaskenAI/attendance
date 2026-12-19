@@ -16,7 +16,7 @@ export const pageTips = {
     learnMore: "/knowledge/guide/getting-started#home",
   },
   reviews: {
-    text: "Connect GitHub so your reviews count, then press Request a review to ask teammates.",
+    text: "Connect GitHub so your reviews count, then ask teammates here or on GitHub: both show in their Reviews.",
     learnMore: "/knowledge/guide/employees#review-requests",
   },
   knowledge: {

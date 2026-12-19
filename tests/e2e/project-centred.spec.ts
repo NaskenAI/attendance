@@ -78,8 +78,10 @@ test("an employee never sees another project through their project's tabs", asyn
       await page.goto(path);
       await expect(page.getByRole("navigation", { name: "Project pages" }), path).toBeVisible();
       const html = await page.content();
-      expect(html, path).not.toContain("Secret");
-      expect(html, path).not.toContain("Elsewhere");
+      expect(html, path).not.toContain(`Secret item ${stamp}`);
+      expect(html, path).not.toContain(`Secret file ${stamp}`);
+      // Other tests make people and projects with similar words, so only this test's own names count.
+      expect(html, path).not.toContain(`Elsewhere ${stamp}`);
       // The calendar's Sharing picker offers everyone in the organisation, as it always has; nowhere else names them.
       if (tab !== "/calendar") expect(html, path).not.toContain("Odo Example");
     }

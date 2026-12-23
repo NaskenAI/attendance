@@ -5,7 +5,7 @@
 >
 > 1. The final copy is in Neon production, and every table matched.
 > 2. The Vercel environment variables for Neon are in place.
-> 3. The live site's return address is in the live Google client.
+> 3. The live site's return address is in the live Google client (done).
 > 4. The owner has approved this step, at that moment. An earlier approval does not count.
 >
 > Pushing the `migrate-to-neon` branch is safe: only `main` deploys.
@@ -17,7 +17,8 @@ Each step needs the owner's approval. **Supabase is only read, never changed**, 
 | Stage | State |
 | --- | --- |
 | Compare, back up, and copy real data to the test branch | Done on 23 December 2026: no differences, and every table matched |
-| Sign-in test on one computer, with one manager and one employee | Waiting for approval |
+| Sign-in test on one computer | Owner and employee passed. Manager still to do |
+| Return addresses in the live Google client | Done on 23 December 2026 |
 | The switch, then tests on the live site | Waiting for approval |
 | Nightly backups of Neon production | Straight after the switch |
 | Delete the Supabase project | After 30 days, only if the owner says so |
@@ -30,10 +31,11 @@ Sign-in test on one computer: run `npm run dev:neon-test` and open <http://local
 
 1. **Rehearse with real data** on the test branch (`$MOVE backup`, then `$MOVE restore migration-test --replace`), and test there as one employee and one manager. Leave `RESEND_API_KEY` unset while testing: the copy holds real addresses, and emails would reach real people. Email is therefore tested on the live site, below.
 2. **Check the schema:** `$MOVE check` must end with "The live schema is the one in this repository."
-3. **Google Cloud:** open **Google Auth Platform > Clients** and the live client, **Attendance production (Supabase)**.
-   - **Add** the return address `https://<domain>/api/auth/callback/google`, exactly so, with no slash at the end. Leave the Supabase address there: the live site and the way back both use it.
-   - Vercel needs this client's ID and secret. If Google no longer shows the secret, add a second one, and leave the first one on, because Supabase uses it.
-   - `<domain>` must be the address people really open, and the same as `APP_URL`. Signing in from any other address of the site fails.
+3. **Google Cloud: return addresses added on 23 December 2026.** The live client, **Attendance production (Supabase)**, now allows `/api/auth/callback/google` on both of the site's addresses: `https://attendance.nasken.ai` and its `vercel.app` one.
+   - The Supabase return address is still there, and must stay until 30 days after the switch. The live site and the way back both use it.
+   - Still to do: **add a second client secret** for Vercel, in step 7. Do not turn off or delete the first one, because Supabase uses it.
+   - `<domain>` is `attendance.nasken.ai`. Pages opened at the `vercel.app` address go there by themselves (`lib/one-address.ts`). `/api` answers at both, so the daily job, Resend's webhook and calendar links keep working.
+   - In the GitHub App's settings, check that `https://attendance.nasken.ai/my/github/callback` is one of the callback URLs. Without it, nobody can connect GitHub.
 4. **Remove every test branch and its key. Do not go live until this is done.** Neon accepts any key registered in the project on every branch, so a test key could reach production data.
    - Run `npm run db:branch migration-test -- --remove`, and the same for any other test branch. Deleting a branch in the console is not enough: its key stays registered.
    - The next step refuses to run while any key is left, and lists it. Production then gets a new key of its own.
@@ -41,7 +43,8 @@ Sign-in test on one computer: run `npm run dev:neon-test` and open <http://local
    - From then on, never make a test branch with a key in this project. Use a second Neon project.
 5. **Set up production on Neon:** `npm run db:branch production -- --production`. It writes `.env.neon-production`.
 6. **Limit the compute size:** in the Neon console, open the production branch's compute, choose **Edit**, and set the maximum to 0.5 CU, so a busy day cannot use up the month's free hours.
-7. **Vercel:** in **Settings > Environment Variables**, for **Production**, add everything in `.env.neon-production`, then `APP_URL` (`https://<domain>`), `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Mark the secrets as sensitive.
+7. **Vercel:** in **Settings > Environment Variables**, for **Production**, add everything in `.env.neon-production`, then `APP_URL` (`https://<domain>`), `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, both from the **live** client. Mark the secrets as sensitive.
+   - Copy the new Google secret straight from Google Cloud into Vercel. It goes nowhere else: not into a file, a chat or this repository.
    - Do not remove or change any Supabase variable. The way back needs them.
    - Do not redeploy. The live site keeps its old values until the next deployment.
 8. **Open the pull request** from `migrate-to-neon`, with a title that starts with `[migration]`, and let CI pass. Do not merge.
@@ -64,6 +67,7 @@ Do this straight after the switch. Everyone has to sign in once more.
 
 First, sign-in and access. If any of these fails, go back at once.
 
+- [ ] The `vercel.app` address leads to `attendance.nasken.ai`, and signing in from there works
 - [ ] The owner signs in and sees **Owner** and **Managers**
 - [ ] A manager sees only their projects, and starts and finishes a meeting in a test project
 - [ ] An employee sees only their own attendance, saves a report and clocks in and out

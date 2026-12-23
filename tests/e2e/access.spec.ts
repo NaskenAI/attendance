@@ -28,6 +28,16 @@ test("sign-in goes to Google asking only for identity scopes", async ({ page }) 
   expect(google?.searchParams.get("redirect_uri")).toBe("http://localhost:3100/api/auth/callback/google");
 });
 
+test("another address of the site leads to the one where sign-in works, except for /api", async ({ request }) => {
+  const at = (path: string) => request.get(path, { headers: { host: "attendance-abc.vercel.app" }, maxRedirects: 0 });
+  for (const path of ["/", "/sign-in", "/projects?show=archived"]) {
+    const answer = await at(path);
+    expect(answer.status()).toBe(307);
+    expect(answer.headers().location).toBe(`http://localhost:3100${path}`);
+  }
+  expect((await at("/api/cron/emails")).status()).toBe(401);
+});
+
 test("rejected and revoked users see only the not-approved page", async ({ page, context }) => {
   for (const role of ["rejected", "revoked"] as const) {
     await signInAs(context, await createUserWithRole(role));

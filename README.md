@@ -490,7 +490,7 @@ If a migration renames tables, the version already running stops working until t
 
 ### Custom domain (optional)
 
-Add the domain in Vercel (for example `attendance.nasken.ai`) and create the DNS record Vercel shows. Then change `APP_URL`, add the new address's `/api/auth/callback/google` in Google along with the new privacy link, and redeploy.
+Add the domain in Vercel (for example `attendance.nasken.ai`) and create the DNS record Vercel shows. Pages opened at any other address of the site then lead to `APP_URL`, because sign-in works at one address only. To make the change, set `APP_URL`, add the new address's `/api/auth/callback/google` in Google along with the new privacy link, and redeploy.
 
 ## Plans and limits
 

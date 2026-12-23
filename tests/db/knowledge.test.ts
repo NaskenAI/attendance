@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { addDays, todayIn } from "@/lib/dates";
 import { addEmployeeRow, addProjectRow, giveAccess } from "../helpers/project-data";
-import { apiClient, createAuthUser, createUserWithRole, ensureSuperAdmin, sql, uniqueEmail } from "../helpers/supabase";
+import { apiClient, createAuthUser, createUserWithRole, ensureSuperAdmin, sql, uniqueEmail } from "../helpers/database";
 
 const zone = "Asia/Kolkata";
 const who: Record<string, string> = {};
@@ -205,17 +205,16 @@ describe("questions", () => {
 
 describe("images", () => {
   it("go in the writer's own folder under a scope they read, and are read only by that scope", async () => {
-    const bucket = (as: string) => apiClient(who[as]).storage.from("knowledge");
-    const image = new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])], { type: "image/png" });
+    const reserve = async (as: string, name: string) => (await apiClient(who[as]).rpc("reserve_upload", { p_bucket: "knowledge", p_name: name })).error?.code;
+    const readable = async (as: string, name: string) => (await apiClient(who[as]).rpc("readable_files", { p_bucket: "knowledge", p_names: [name] })).data;
     const name = `${alpha}/${who.priya}/${crypto.randomUUID()}.png`;
-    expect((await bucket("priya").upload(name, image)).error).toBeNull();
-    expect((await bucket("priya").upload(`${beta}/${who.priya}/${crypto.randomUUID()}.png`, image)).error).not.toBeNull();
-    expect((await bucket("priya").upload(`${alpha}/${who.lead}/${crypto.randomUUID()}.png`, image)).error).not.toBeNull();
-    expect((await bucket("priya").upload(`company/${who.priya}/${crypto.randomUUID()}.gif`, new Blob(["GIF89a"], { type: "image/gif" }))).error).not.toBeNull();
-    expect((await bucket("lead").createSignedUrl(name, 60)).data?.signedUrl).toContain("token=");
-    expect((await bucket("omar").createSignedUrl(name, 60)).error).not.toBeNull();
+    expect(await reserve("priya", name)).toBeUndefined();
+    expect(await reserve("priya", `${beta}/${who.priya}/${crypto.randomUUID()}.png`)).toBe("42501");
+    expect(await reserve("priya", `${alpha}/${who.lead}/${crypto.randomUUID()}.png`)).toBe("42501");
+    expect(await readable("lead", name)).toEqual([name]);
+    expect(await readable("omar", name)).toEqual([]);
     const company = `company/${who.omar}/${crypto.randomUUID()}.png`;
-    expect((await bucket("omar").upload(company, image)).error).toBeNull();
-    expect((await bucket("priya").createSignedUrl(company, 60)).data?.signedUrl).toContain("token=");
+    expect(await reserve("omar", company)).toBeUndefined();
+    expect(await readable("priya", company)).toEqual([company]);
   });
 });

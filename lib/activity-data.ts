@@ -1,6 +1,6 @@
 import "server-only";
 import { isGitHubReady } from "@/lib/github";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 
 export type MyGitHub = { employee_id: string; login: string | null; repositories: string[] };
 

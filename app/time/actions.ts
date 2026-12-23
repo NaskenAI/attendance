@@ -5,7 +5,7 @@ import { z } from "zod";
 import { requireMember } from "@/lib/auth";
 import { readFields, type FormState } from "@/lib/forms";
 import { nobodyChosen, readSharing, type SharingState } from "@/lib/sharing";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 import { BREAK, parseTarget, type MyEntry } from "@/lib/time";
 import { getMyTime } from "@/lib/time-data";
 import { isTimeZone } from "@/lib/timezones";

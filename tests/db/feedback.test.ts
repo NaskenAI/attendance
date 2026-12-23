@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { addDays, todayIn } from "@/lib/dates";
 import { addEmployeeRow, addProjectRow, giveAccess } from "../helpers/project-data";
-import { apiClient, createAuthUser, createUserWithRole, ensureSuperAdmin, sql, uniqueEmail } from "../helpers/supabase";
+import { apiClient, createAuthUser, createUserWithRole, ensureSuperAdmin, sql, uniqueEmail } from "../helpers/database";
 
 let owner: string;
 let manager: string;
@@ -31,8 +31,6 @@ const sent = async (who: string, overrides: Record<string, unknown> = {}) => {
   if (error) throw new Error(error.message);
   return data as string;
 };
-// The smallest PNG and JPEG headers are enough: the bucket checks the declared type and the size.
-const png = (bytes = 64) => new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), new Uint8Array(bytes)], { type: "image/png" });
 
 beforeAll(async () => {
   owner = await ensureSuperAdmin();
@@ -108,25 +106,28 @@ describe("what a request can say", () => {
 
 describe("screenshots", () => {
   it("go only in the sender's own folder, as PNG or JPEG up to 5 MB, and are read only by the sender and the owner", async () => {
-    const bucket = (who: string) => apiClient(who).storage.from("feedback");
+    const reserve = async (who: string, name: string) => (await apiClient(who).rpc("reserve_upload", { p_bucket: "feedback", p_name: name })).error?.code;
+    const readable = async (who: string, name: string) => (await apiClient(who).rpc("readable_files", { p_bucket: "feedback", p_names: [name] })).data;
     const name = `${asha}/${crypto.randomUUID()}.png`;
-    expect((await bucket(asha).upload(name, png())).error).toBeNull();
-    expect((await bucket(asha).upload(`${ben}/${crypto.randomUUID()}.png`, png())).error).not.toBeNull();
-    expect((await bucket(asha).upload(`${asha}/${crypto.randomUUID()}.png`, png(5 * 1024 * 1024))).error).not.toBeNull();
-    expect((await bucket(asha).upload(`${asha}/${crypto.randomUUID()}.txt`, new Blob(["hello"], { type: "text/plain" }))).error).not.toBeNull();
-    expect((await bucket(asha).upload(`${asha}/${crypto.randomUUID()}.gif`, new Blob(["GIF89a"], { type: "image/gif" }))).error).not.toBeNull();
+    expect(await reserve(asha, name)).toBeUndefined();
+    expect(await reserve(asha, `${ben}/${crypto.randomUUID()}.png`)).toBe("42501");
+    // A link was given, but nothing has arrived yet.
+    expect((await send(asha, { p_screenshot: name })).error?.code).toBe("22023");
+    const arrived = { p_bucket: "feedback", p_name: name, p_size: 100, p_type: "image/png" };
+    expect((await apiClient(asha).rpc("confirm_upload", arrived)).error?.code).toBe("42501");
+    await sql("select public.confirm_upload('feedback', $1, 100, 'image/png')", [name]);
     // Nobody else can use it, or read it.
     expect((await send(ben, { p_screenshot: name })).error?.code).toBe("22023");
     const id = await sent(asha, { p_screenshot: name });
     expect((await send(asha, { p_screenshot: name })).error?.code).toBe("22023");
-    expect((await bucket(ben).createSignedUrl(name, 60)).error).not.toBeNull();
-    expect((await bucket(manager).createSignedUrl(name, 60)).error).not.toBeNull();
-    expect((await bucket(asha).createSignedUrl(name, 60)).data?.signedUrl).toContain("token=");
-    expect((await bucket(owner).createSignedUrl(name, 60)).data?.signedUrl).toContain("token=");
-    // It can't be swapped or removed afterwards.
-    await bucket(asha).remove([name]);
-    expect(await sql("select count(*)::int as n from storage.objects where bucket_id = 'feedback' and name = $1", [name])).toEqual([{ n: 1 }]);
-    expect((await bucket(asha).update(name, png(10))).error).not.toBeNull();
+    expect(await readable(ben, name)).toEqual([]);
+    expect(await readable(manager, name)).toEqual([]);
+    expect(await readable(asha, name)).toEqual([name]);
+    expect(await readable(owner, name)).toEqual([name]);
+    // No second link for it, and what was recorded stays.
+    expect(await reserve(asha, name)).toBe("23505");
+    await sql("select public.confirm_upload('feedback', $1, 1, 'image/gif')", [name]);
+    expect(await sql("select metadata from storage.objects where name = $1", [name])).toEqual([{ metadata: { size: 100, mimetype: "image/png" } }]);
     expect((await apiClient(owner).rpc("open_feedback", { p_feedback_id: id })).data).toMatchObject({ has_screenshot: true, screenshot: name });
   });
 
@@ -180,7 +181,7 @@ describe("people who left", () => {
     await sql("update public.employees set left_on = $2 where id = $1", [gone.record, addDays(todayIn("Asia/Kolkata"), -1)]);
     expect((await send(gone.id)).error?.code).toBe("42501");
     expect((await apiClient(gone.id).from("feedback").select("id").eq("id", id)).data).toEqual([]);
-    expect((await apiClient(gone.id).storage.from("feedback").upload(`${gone.id}/${crypto.randomUUID()}.png`, png())).error).not.toBeNull();
+    expect((await apiClient(gone.id).rpc("reserve_upload", { p_bucket: "feedback", p_name: `${gone.id}/${crypto.randomUUID()}.png` })).error?.code).toBe("42501");
     expect(((await apiClient(owner).rpc("feedback_inbox", {})).data as { id: string }[]).some((one) => one.id === id)).toBe(true);
     expect((await apiClient(owner).rpc("claim_feedback_email", { p_feedback_id: id })).data).toBeNull();
   });

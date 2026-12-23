@@ -2,7 +2,8 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import type { Database } from "@/lib/database.types";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
+import { getSession } from "@/lib/sign-in";
 
 export type Role = Database["public"]["Enums"]["user_role"];
 
@@ -11,10 +12,10 @@ export type Role = Database["public"]["Enums"]["user_role"];
  * null when the database did not accept the account (see create_profile_for).
  */
 export const getViewer = cache(async () => {
+  const session = await getSession();
+  if (!session) return null;
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getClaims();
-  const userId = auth?.claims.sub;
-  if (!userId) return null;
+  const userId = session.userId;
 
   const { data: profile, error } = await supabase
     .from("profiles")

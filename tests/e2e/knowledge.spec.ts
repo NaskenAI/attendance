@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { choose, expectNoSidewaysScroll, openFromMenu, openMenu, signInAs } from "../helpers/browser-session";
 import { addEmployeeRow, addProjectRow, giveAccess } from "../helpers/project-data";
-import { createAuthUser, createUserWithRole, uniqueEmail } from "../helpers/supabase";
+import { createAuthUser, createUserWithRole, uniqueEmail } from "../helpers/database";
 
 test("a manager publishes required reading; an employee confirms it and suggests an edit", async ({ page, context }) => {
   const run = Math.random().toString(36).slice(2, 7);

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { Status as StatusLine, type StatusTone } from "@/components/status";
 import { checkRepositories, isGitHubReady, repositoryAdvice, type RepositoryStatus } from "@/lib/github";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 import { AddRepository, RemoveRepository } from "./repository-forms";
 
 const statuses: Record<RepositoryStatus, { label: string; tone: StatusTone }> = {

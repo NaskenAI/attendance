@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { addEmployeeRow, addProjectRow, giveAccess } from "../helpers/project-data";
-import { createAuthUser, ensureSuperAdmin, uniqueEmail } from "../helpers/supabase";
+import { createAuthUser, ensureSuperAdmin, uniqueEmail } from "../helpers/database";
 import { signInAs } from "../helpers/browser-session";
 
 test.use({ viewport: { width: 1440, height: 800 }, isMobile: false, hasTouch: false });

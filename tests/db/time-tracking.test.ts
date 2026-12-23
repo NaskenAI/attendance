@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { addDays, todayIn } from "@/lib/dates";
 import type { MyTime } from "@/lib/time";
 import { addEmployeeRow, addProjectRow, giveAccess } from "../helpers/project-data";
-import { apiClient, createAuthUser, createUserWithRole, db, ensureSuperAdmin, sql, uniqueEmail } from "../helpers/supabase";
+import { apiClient, createAuthUser, createUserWithRole, db, ensureSuperAdmin, sql, uniqueEmail } from "../helpers/database";
 
 const zone = "Asia/Kolkata";
 const day = (offset: number) => addDays(todayIn(zone), offset);

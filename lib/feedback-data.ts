@@ -1,5 +1,6 @@
 import "server-only";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
+import { readLinks } from "@/lib/private-files";
 import type { Feedback, FeedbackThread, InboxFilter } from "@/lib/feedback";
 
 async function call<T>(name: string, args: Record<string, unknown> = {}) {
@@ -20,11 +21,9 @@ export const getInbox = ({ kind, status, impact, sender, from, to, q }: InboxFil
 /** Opening it clears the sender's dot. */
 export const openFeedback = (id: string) => call<FeedbackThread | null>("open_feedback", { p_feedback_id: id });
 
-/** A link to the screenshot that works for five minutes. Storage lets only the sender and the owner make one. */
+/** A link to the screenshot that works for five minutes. The database lets only the sender and the owner make one. */
 export async function screenshotLink(name: string) {
-  const supabase = await createClient();
-  const { data } = await supabase.storage.from("feedback").createSignedUrl(name, 300);
-  return data?.signedUrl ?? null;
+  return (await readLinks("feedback", [name]))[name] ?? null;
 }
 
 /** The app version, short, from the deployment. Empty when running locally. */

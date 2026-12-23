@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireEmployee } from "@/lib/auth";
 import { employeeName } from "@/lib/employees";
 import { readFields, type FormState } from "@/lib/forms";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 
 export type NameState = FormState<"full_name">;
 

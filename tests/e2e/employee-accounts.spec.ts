@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { choose, expectNoSidewaysScroll, openFromMenu, openMenu, signInAs } from "../helpers/browser-session";
 import { addEmployeeRow, addMeetingRow, addProjectRow, createManager, tick, uniqueCode } from "../helpers/project-data";
-import { createAuthUser, ensureSuperAdmin, roleOf, sql, uniqueEmail } from "../helpers/supabase";
+import { createAuthUser, ensureSuperAdmin, roleOf, sql, uniqueEmail } from "../helpers/database";
 
 const adminPaths = [
   "/projects", "/projects?show=archived", "/projects/new", "/employees", "/employees/new", "/employees/import", "/reports",

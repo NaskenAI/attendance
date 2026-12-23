@@ -1,5 +1,5 @@
 import "server-only";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 
 /** Reports the employee's team has submitted, newest week first. Empty unless the project shares them. */
 export async function getTeamReports() {

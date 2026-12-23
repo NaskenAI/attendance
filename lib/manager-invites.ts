@@ -3,7 +3,7 @@ import { emailConfig, sendEmail } from "@/lib/email";
 import { employeeSignInEmail, managerInviteEmail } from "@/lib/email-content";
 import { appUrl } from "@/lib/report-emails";
 import { requestOrigin } from "@/lib/request-origin";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 
 /** Invites and sign-in emails go out only when email is set up. Otherwise the page offers instructions to copy. */
 export const isInviteEmailReady = () => Boolean(emailConfig());

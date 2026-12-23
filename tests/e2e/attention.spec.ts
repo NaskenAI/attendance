@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { openMenu, signInAs } from "../helpers/browser-session";
 import { addEmployeeRow, addProjectRow } from "../helpers/project-data";
-import { apiClient, createAuthUser, uniqueEmail } from "../helpers/supabase";
+import { apiClient, createAuthUser, uniqueEmail } from "../helpers/database";
 
 test("what needs someone: the panel once per sign-in, bold until opened, and the count in the title", async ({ page, context }) => {
   const run = Math.random().toString(36).slice(2, 7);

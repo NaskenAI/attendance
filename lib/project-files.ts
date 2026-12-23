@@ -1,5 +1,5 @@
 import "server-only";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 
 /** The links kept for a project, newest first. The database gives an employee only their own project's. */
 export async function getProjectFiles(projectId: string) {

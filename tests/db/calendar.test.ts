@@ -3,7 +3,7 @@ import { addDays, todayIn } from "@/lib/dates";
 import type { FeedItem } from "@/lib/ical";
 import type { Item } from "@/lib/timeline";
 import { addEmployeeRow, addMeetingRow, addProjectRow, giveAccess } from "../helpers/project-data";
-import { apiClient, createAuthUser, createUserWithRole, db, sql, uniqueEmail } from "../helpers/supabase";
+import { apiClient, createAuthUser, createUserWithRole, db, sql, uniqueEmail } from "../helpers/database";
 
 const zone = "Asia/Kolkata";
 const today = todayIn(zone);

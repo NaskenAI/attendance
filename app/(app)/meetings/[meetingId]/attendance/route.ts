@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { openMeetingRoute, reply } from "@/lib/meeting-route";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 
 // A route rather than a Server Action: the browser sends actions one at a
 // time, and quick taps on different people should save side by side.

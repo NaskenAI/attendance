@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { expectNoSidewaysScroll, signInAs } from "../helpers/browser-session";
 import { addEmployeeRow, addProjectRow, giveAccess } from "../helpers/project-data";
-import { createAuthUser, createUserWithRole, sql, uniqueEmail } from "../helpers/supabase";
+import { createAuthUser, createUserWithRole, sql, uniqueEmail } from "../helpers/database";
 import { gmailAnswer, receivedEvent } from "../fixtures/resend";
 import { signed } from "../helpers/webhooks";
 

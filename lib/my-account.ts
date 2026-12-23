@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import type { PeriodChoice } from "@/lib/periods";
 import type { MyAttendance } from "@/lib/report";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 
 export type MyAccount = {
   id: string;

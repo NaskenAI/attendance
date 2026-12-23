@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { addProjectRow } from "../helpers/project-data";
 import { expectNoSidewaysScroll, signInAs } from "../helpers/browser-session";
-import { createAuthUser, ensureSuperAdmin, sql, uniqueEmail } from "../helpers/supabase";
+import { createAuthUser, ensureSuperAdmin, sql, uniqueEmail } from "../helpers/database";
 
 test("the owner adds a manager by email, who is one on first sign-in", async ({ page, context }) => {
   const project = `Invite project ${Date.now()}`;

@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { z } from "zod";
 import type { Register } from "@/lib/register";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 
 type Due = { day: string; start_time: string };
 export type TodayStatus = "not_started" | "in_progress" | "done" | "cancelled";

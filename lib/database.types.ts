@@ -1490,6 +1490,9 @@ isOneToOne: false
 "confirm_knowledge_page":
 { Args: { "p_page_id": string }; Returns: undefined
                            },
+"confirm_upload":
+{ Args: { "p_bucket": string,"p_name": string,"p_size": number,"p_type": string }; Returns: undefined
+                           },
 "connect_github":
 { Args: { "p_github_user_id": number,"p_login": string,"p_profile_id": string }; Returns: undefined
                            },
@@ -1763,6 +1766,9 @@ isOneToOne: false
 "raise_blocker":
 { Args: { "p_item_id"?: string,"p_project_id": string,"p_unblocker_id"?: string,"p_what": string,"p_why": string }; Returns: string
                            },
+"readable_files":
+{ Args: { "p_bucket": string,"p_names": (string)[] }; Returns: string[]
+                           },
 "reassign_work_item":
 { Args: { "p_assignee_id": string,"p_item_id": string,"p_note"?: string }; Returns: undefined
                            },
@@ -1804,6 +1810,9 @@ isOneToOne: false
                            },
 "request_review":
 { Args: { "p_pull_request_id": string,"p_reviewer_ids": (string)[] }; Returns: Json
+                           },
+"reserve_upload":
+{ Args: { "p_bucket": string,"p_name": string }; Returns: undefined
                            },
 "resolve_blocker":
 { Args: { "p_blocker_id": string,"p_note": string }; Returns: undefined

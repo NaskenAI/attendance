@@ -1,5 +1,5 @@
 import "server-only";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 import type { SharedToDo, ToDo } from "@/lib/to-dos";
 
 export async function getMyToDos() {

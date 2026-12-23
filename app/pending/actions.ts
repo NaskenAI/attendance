@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { employeeCode, employeeName } from "@/lib/employees";
 import { readFields, type FormState } from "@/lib/forms";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 
 const requestSchema = z.object({
   full_name: z.string().trim().min(1, "Enter your full name").max(120, "Use 120 characters or fewer"),

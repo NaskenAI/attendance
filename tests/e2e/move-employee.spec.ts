@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { addDays, formatDay, todayIn } from "@/lib/dates";
 import { choose, expectNoSidewaysScroll, signInAs } from "../helpers/browser-session";
 import { addEmployeeRow, addMeetingRow, addProjectRow, giveAccess, tick } from "../helpers/project-data";
-import { createAuthUser, createUserWithRole, sql, uniqueEmail } from "../helpers/supabase";
+import { createAuthUser, createUserWithRole, sql, uniqueEmail } from "../helpers/database";
 
 const today = todayIn("Asia/Kolkata");
 

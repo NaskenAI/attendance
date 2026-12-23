@@ -4,7 +4,7 @@ import type { Database } from "@/lib/database.types";
 import { emailPattern, tidy } from "@/lib/employee-import";
 import { todayIn } from "@/lib/dates";
 import { getViewer } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 
 const PAGE_SIZE = 1000; // The most rows the API returns at once.
 

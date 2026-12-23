@@ -9,7 +9,8 @@ import { knowledgeRequiredEmail } from "@/lib/email-content";
 import { readFields, type FormState } from "@/lib/forms";
 import { appUrl, isReportEmailReady } from "@/lib/report-emails";
 import { requestOrigin } from "@/lib/request-origin";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
+import { uploadLink, type ImageType } from "@/lib/private-files";
 
 const tryAgain = "Not saved. Reload the page and try again.";
 const uuid = z.uuid();
@@ -222,11 +223,11 @@ export async function postQuestion(pageId: string, questionId: string | null, _p
 }
 
 /** A one-time link to upload an image straight to the private bucket, under a scope the writer reads. */
-export async function imageUpload(projectId: string | null, type: "image/png" | "image/jpeg"): Promise<{ path: string; url: string } | { message: string }> {
+export async function imageUpload(projectId: string | null, type: ImageType, size: number): Promise<{ path: string; url: string } | { message: string }> {
   const profile = await requireMember();
   const scope = projectId ? uuid.parse(projectId) : "company";
   const path = `${scope}/${profile.id}/${crypto.randomUUID()}.${type === "image/png" ? "png" : "jpg"}`;
-  const { data, error } = await (await createClient()).storage.from("knowledge").createSignedUploadUrl(path);
-  if (error || !data) return { message: "The image couldn't be added. Try again." };
-  return { path, url: data.signedUrl };
+  const url = await uploadLink("knowledge", path, type, size);
+  if (!url) return { message: "The image couldn't be added. Try again." };
+  return { path, url };
 }

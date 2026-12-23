@@ -4,7 +4,7 @@ import { ScheduledActions } from "@/app/(app)/meetings/scheduled-actions";
 import { meetingName, zoneName } from "@/lib/dates";
 import type { ProjectDetails } from "@/lib/projects";
 import type { ListedMeeting } from "@/lib/report";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 
 /** A project's meetings, newest first, with scheduled dates nobody recorded. */
 export async function getMeetings(projectId: string, limit?: number) {

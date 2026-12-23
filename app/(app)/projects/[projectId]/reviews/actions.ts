@@ -9,7 +9,7 @@ import { sendEmail } from "@/lib/email";
 import { githubReminderEmail } from "@/lib/email-content";
 import { getProject } from "@/lib/projects";
 import { appUrl, isReportEmailReady } from "@/lib/report-emails";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 
 type Claimed = { id: string; name: string; email: string }[];
 

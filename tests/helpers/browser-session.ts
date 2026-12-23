@@ -1,28 +1,26 @@
 import { expect, type BrowserContext, type Page } from "@playwright/test";
-import { createServerClient } from "@supabase/ssr";
-import { accessTokenFor, sql, stack } from "./supabase";
+import { createHmac, randomUUID } from "node:crypto";
+import { sql, stack } from "./database";
 
-/** Puts the app's own session cookies in the browser, in place of Google's sign-in screen. */
-/** Signs the browser in as a user. A session id makes it a separate sign-in, as after signing out and in again. */
-export async function signInAs(context: BrowserContext, userId: string, session?: string) {
-  const jar: { name: string; value: string }[] = [];
-  const client = createServerClient(stack.API_URL, stack.PUBLISHABLE_KEY, {
-    cookies: {
-      getAll: () => [],
-      setAll: (cookies) => {
-        jar.push(...cookies.map(({ name, value }) => ({ name, value })));
-      },
-    },
-  });
-  // Auth accepts a session id only for a session it knows, as after a real sign-in.
-  if (session) await sql("insert into auth.sessions (id, user_id, created_at, updated_at, aal) values ($1, $2, now(), now(), 'aal1')", [session, userId]);
-  const { error } = await client.auth.setSession({
-    access_token: accessTokenFor(userId, session ? { session_id: session } : {}),
-    refresh_token: "not-used-in-tests",
-  });
-  if (error) throw error;
+/**
+ * Puts the app's own session cookie in the browser, in place of Google's sign-in screen. Each call is a separate
+ * sign-in, as after signing out and in again. The panel that opens by itself in a new session would cover the page,
+ * so it counts as already seen, unless the test names the session.
+ */
+export async function signInAs(context: BrowserContext, userId: string, named?: string) {
+  const session = named ?? randomUUID();
+  const token = randomUUID();
+  await sql(`insert into login.session (id, token, "userId", "expiresAt", "updatedAt") values ($1, $2, $3, now() + interval '1 day', now())`, [session, token, userId]);
+  if (!named) {
+    await sql(
+      `insert into public.attention_settings (profile_id, panel_session) select id, $2 from public.profiles where id = $1
+       on conflict (profile_id) do update set panel_session = excluded.panel_session`,
+      [userId, session],
+    );
+  }
+  const signature = createHmac("sha256", stack.env.BETTER_AUTH_SECRET).update(token).digest("base64");
   await context.clearCookies();
-  await context.addCookies(jar.map((cookie) => ({ ...cookie, domain: "localhost", path: "/" })));
+  await context.addCookies([{ name: "better-auth.session_token", value: encodeURIComponent(`${token}.${signature}`), domain: "localhost", path: "/" }]);
 }
 
 export async function expectNoSidewaysScroll(page: Page) {

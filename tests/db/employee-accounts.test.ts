@@ -3,7 +3,7 @@ import type { MyAttendance } from "@/lib/report";
 import { addEmployeeRow, addMeetingRow, addProjectRow, createManager, tick, uniqueCode } from "../helpers/project-data";
 import {
   apiClient, createAuthUser, createUserWithRole, db, ensureSuperAdmin, roleOf, sql, uniqueEmail,
-} from "../helpers/supabase";
+} from "../helpers/database";
 
 let adminId: string;
 let projectId: string;
@@ -18,7 +18,7 @@ const linkedAccount = async (employeeId: string) =>
 
 /** What the auth server does each time someone signs in again. */
 const signInAgain = (userId: string) =>
-  sql("update auth.identities set last_sign_in_at = now() where user_id = $1", [userId]);
+  sql("update login.account set \"updatedAt\" = now() where \"userId\" = $1", [userId]);
 
 async function addSignedInEmployee(name = "Signed In", project = projectId) {
   const email = uniqueEmail("staff");
@@ -49,10 +49,10 @@ describe("linking an account to a pre-added employee", () => {
   });
 
   it("needs an email that Google verified", async () => {
-    for (const options of [{ emailVerified: false }, { confirmed: false }, { provider: "email" }, { password: "x" }]) {
+    for (const options of [{ emailVerified: false }, { provider: "email" }, { password: "x" }]) {
       const email = uniqueEmail("unverified");
       const employeeId = await addEmployeeRow(projectId, "Unverified", { email });
-      const userId = await createAuthUser(email, { ...options, userMetadata: { email, email_verified: true } });
+      const userId = await createAuthUser(email, options);
       expect(await roleOf(userId)).toBeUndefined();
       expect(await linkedAccount(employeeId)).toBeNull();
     }
@@ -61,7 +61,7 @@ describe("linking an account to a pre-added employee", () => {
   it("ends if Google stops vouching for the email", async () => {
     const { userId, employeeId } = await addSignedInEmployee();
     await sql(
-      `update auth.identities set identity_data = jsonb_set(identity_data, '{email}', '"other@example.com"') where user_id = $1`,
+      `update login."user" set email = 'other-' || id || '@example.com' where id = $1`,
       [userId],
     );
     expect(await roleOf(userId)).toBe("pending");

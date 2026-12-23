@@ -5,7 +5,7 @@ import { noAttention, type Attention, type ReadKind } from "@/lib/attention-stat
 import { getViewer } from "@/lib/auth";
 import { isGitHubReady } from "@/lib/github";
 import { teamBlockers } from "@/lib/work";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 
 /**
  * Everything that needs the viewer: To do, New for you, unread counts, tips and settings. One database call per page

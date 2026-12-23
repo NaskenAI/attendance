@@ -9,7 +9,7 @@ import {
   sql,
   SUPER_ADMIN_EMAIL,
   uniqueEmail,
-} from "../helpers/supabase";
+} from "../helpers/database";
 
 let superAdminId: string;
 beforeAll(async () => {
@@ -34,16 +34,15 @@ describe("profile creation", () => {
 
   it.each([
     ["Google has not verified the email", { emailVerified: false }],
-    ["the auth server has not confirmed the email", { confirmed: false }],
     ["the provider is not Google", { provider: "email" }],
     ["the account has a password", { password: "$2a$10$abcdefghijklmnopqrstuv" }],
   ])("creates no profile when %s", async (_reason, options) => {
     expect(await roleOf(await createAuthUser(uniqueEmail("no-profile"), options))).toBeUndefined();
   });
 
-  it("ignores claims a user can write into their own metadata", async () => {
+  it("ignores claims a user can write into their own name", async () => {
     const id = await createAuthUser(uniqueEmail("liar"), {
-      userMetadata: { email: SUPER_ADMIN_EMAIL, email_verified: true, role: "super_admin" },
+      name: JSON.stringify({ email: SUPER_ADMIN_EMAIL, email_verified: true, role: "super_admin" }),
     });
     expect(await roleOf(id)).toBe("pending");
   });
@@ -69,7 +68,7 @@ describe("super admin lock", () => {
   });
 
   it("deleting the login account is blocked too", async () => {
-    await expect(sql("delete from auth.users where id = $1", [superAdminId])).rejects.toThrow(
+    await expect(sql(`delete from login."user" where id = $1`, [superAdminId])).rejects.toThrow(
       "cannot be deleted",
     );
   });

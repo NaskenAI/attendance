@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addEmployeeRow, addProjectRow, createManager } from "../helpers/project-data";
-import { apiClient, createAuthUser, db, sql, uniqueEmail } from "../helpers/supabase";
+import { apiClient, createAuthUser, db, sql, uniqueEmail } from "../helpers/database";
 
 type Api = ReturnType<typeof apiClient>;
 const link = { title: "Spec", purpose: "What to build", kind: "spec", url: "https://docs.example.com/d/1" } as const;

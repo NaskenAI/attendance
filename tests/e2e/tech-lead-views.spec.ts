@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { expectNoSidewaysScroll, openMenu, signInAs } from "../helpers/browser-session";
 import { addEmployeeRow, addMeetingRow, addProjectRow, giveAccess, tick } from "../helpers/project-data";
-import { createAuthUser, ensureSuperAdmin, sql, uniqueEmail } from "../helpers/supabase";
+import { createAuthUser, ensureSuperAdmin, sql, uniqueEmail } from "../helpers/database";
 
 test("the owner lets a tech lead view another project, where they see names only and change nothing", async ({ page, context, browser }) => {
   // The access table has a column for every open project.

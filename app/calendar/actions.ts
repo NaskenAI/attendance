@@ -7,7 +7,7 @@ import { requireMember } from "@/lib/auth";
 import { readFields, type FormState } from "@/lib/forms";
 import { hasSecretKey } from "@/lib/privileged";
 import { nobodyChosen, readSharing } from "@/lib/sharing";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 
 export type EventState = FormState<"title" | "starts_on" | "start_time" | "ends_on" | "end_time" | "project_id" | "location" | "notes" | "people">;
 

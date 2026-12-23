@@ -2,7 +2,7 @@
 // everything the app shows. Every name and address is invented.
 import { addDays, todayIn } from "@/lib/dates";
 import { addEmployeeRow, addMeetingRow, addProjectRow, addScheduleRow, giveAccess, tick } from "./project-data";
-import { apiClient, createAuthUser, createUserWithRole, ensureSuperAdmin, sql, uniqueEmail } from "./supabase";
+import { apiClient, createAuthUser, createUserWithRole, ensureSuperAdmin, sql, uniqueEmail } from "./database";
 
 const zone = "Asia/Kolkata";
 

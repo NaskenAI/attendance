@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addDays, todayIn } from "@/lib/dates";
 import { addEmployeeRow, addMeetingRow, addProjectRow, giveAccess, tick } from "../helpers/project-data";
-import { apiClient, createAuthUser, createUserWithRole, db, ensureSuperAdmin, sql, uniqueEmail } from "../helpers/supabase";
+import { apiClient, createAuthUser, createUserWithRole, db, ensureSuperAdmin, sql, uniqueEmail } from "../helpers/database";
 
 const zone = "Asia/Kolkata";
 const today = todayIn(zone);
@@ -270,8 +270,8 @@ describe("removing personal details", () => {
       );
       if (n) found.push(`${table_name}.${column_name}`);
     }
-    const [{ n }] = await sql<{ n: number }>("select count(*)::int as n from auth.users where email = $1 or raw_user_meta_data::text ilike $2", [email, `%${name}%`]);
-    return n ? [...found, "auth.users"] : found;
+    const [{ n }] = await sql<{ n: number }>(`select count(*)::int as n from login."user" where email = $1 or name ilike $2`, [email, `%${name}%`]);
+    return n ? [...found, "login.user"] : found;
   }
 
   it("now, for the owner only, with the name typed, and leaves totals as they were", async () => {

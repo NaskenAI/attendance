@@ -34,3 +34,7 @@ supabase/.branches/
 .vercel/
 npm-debug.log*
 .DS_Store
+.neon
+
+# keys for the local database
+db/.local/

@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { PeriodChoice } from "@/lib/periods";
 import type { AttendanceReport, Checklist } from "@/lib/report";
 import { findViewedPerson } from "@/lib/employees";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 
 export async function getChecklist(meetingId: unknown) {
   const id = z.uuid().safeParse(meetingId);

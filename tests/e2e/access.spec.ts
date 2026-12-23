@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoSidewaysScroll, openMenu, signInAs } from "../helpers/browser-session";
-import { createAuthUser, createUserWithRole, ensureSuperAdmin, roleOf, sql } from "../helpers/supabase";
+import { createAuthUser, createUserWithRole, ensureSuperAdmin, roleOf, sql } from "../helpers/database";
 
 test("signed-out visitors reach only sign-in and privacy", async ({ page }) => {
   for (const path of ["/", "/projects", "/employees", "/reports", "/reports/export", "/managers", "/managers/audit", "/managers/requests", "/projects/00000000-0000-4000-8000-000000000001/settings", "/my/attendance", "/my/project/reports", "/my/files", "/my/project/files", "/pending", "/not-approved"]) {
@@ -14,17 +14,18 @@ test("signed-out visitors reach only sign-in and privacy", async ({ page }) => {
 });
 
 test("sign-in goes to Google asking only for identity scopes", async ({ page }) => {
-  // Stop at the first hop to Supabase Auth; nothing is sent to Google.
-  let authorize: URL | undefined;
-  await page.route("**/auth/v1/authorize**", async (route) => {
-    authorize = new URL(route.request().url());
+  // Stop at the first hop to Google; nothing is sent there.
+  let google: URL | undefined;
+  await page.route("https://accounts.google.com/**", async (route) => {
+    google = new URL(route.request().url());
     await route.fulfill({ body: "stopped" });
   });
   await page.goto("/sign-in");
   await page.getByRole("button", { name: "Continue with Google" }).click();
-  await expect.poll(() => authorize?.searchParams.get("provider")).toBe("google");
-  expect(authorize?.searchParams.get("scopes")).toBe("openid email profile");
-  expect(authorize?.searchParams.get("redirect_to")).toMatch(/\/auth\/callback$/);
+  await expect.poll(() => google?.searchParams.get("client_id")).toBe("test-google-client");
+  expect(google?.searchParams.get("scope")?.split(" ").toSorted()).toEqual(["email", "openid", "profile"]);
+  expect(google?.searchParams.get("prompt")).toBe("select_account");
+  expect(google?.searchParams.get("redirect_uri")).toBe("http://localhost:3100/api/auth/callback/google");
 });
 
 test("rejected and revoked users see only the not-approved page", async ({ page, context }) => {

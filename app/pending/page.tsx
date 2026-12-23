@@ -7,7 +7,7 @@ import { MessagePage } from "@/components/message-page";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Status } from "@/components/status";
 import { getViewer, homeFor } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 import { EmployeeRequestForm } from "./employee-form";
 import { RequestForm } from "./request-form";
 

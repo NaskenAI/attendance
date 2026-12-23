@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { addDays, todayIn } from "@/lib/dates";
 import { addEmployeeRow, addMeetingRow, addProjectRow, giveAccess, tick, uniqueCode } from "../helpers/project-data";
-import { apiClient, createAuthUser, createUserWithRole, db, ensureSuperAdmin, roleOf, sql, uniqueEmail } from "../helpers/supabase";
+import { apiClient, createAuthUser, createUserWithRole, db, ensureSuperAdmin, roleOf, sql, uniqueEmail } from "../helpers/database";
 
 const today = todayIn("Asia/Kolkata");
 const day = (offset: number) => addDays(today, offset);

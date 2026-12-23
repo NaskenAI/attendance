@@ -43,11 +43,8 @@ export function Editor({ action, initial, sections, scopes, askChange, askNote, 
     if (problem) return setImageError(problem);
     setImageError(undefined);
     setAdding(true);
-    const target = await imageUpload(scopes ? scope || null : imageScope, file.type as "image/png" | "image/jpeg");
-    const upload = new FormData();
-    upload.append("cacheControl", "3600");
-    upload.append("", file);
-    const stored = "url" in target && (await fetch(target.url, { method: "PUT", body: upload, headers: { "x-upsert": "false" } }).catch(() => null));
+    const target = await imageUpload(scopes ? scope || null : imageScope, file.type as "image/png" | "image/jpeg", file.size);
+    const stored = "url" in target && (await fetch(target.url, { method: "PUT", body: file, headers: { "content-type": file.type } }).catch(() => null));
     setAdding(false);
     if (!stored || !stored.ok || !("path" in target)) return setImageError("The image couldn't be added. Try again.");
     const at = box.current?.selectionStart ?? text.length;

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { expectNoSidewaysScroll, signInAs } from "../helpers/browser-session";
 import { addEmployeeRow, addProjectRow, giveAccess } from "../helpers/project-data";
-import { createAuthUser, createUserWithRole, sql, uniqueEmail } from "../helpers/supabase";
+import { createAuthUser, createUserWithRole, sql, uniqueEmail } from "../helpers/database";
 
 async function makeProject() {
   const project = await addProjectRow(`Connect ${Date.now()}`);

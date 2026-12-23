@@ -1,35 +1,32 @@
 type Env = Record<string, string | undefined>;
 
+const LOCAL = ["127.0.0.1", "localhost"];
+/** The Neon endpoint in an address: "ep-example-123" for both the database (even its pooler) and its Data API. */
+const endpointOf = (url: string) => new URL(url).hostname.split(".")[0].replace(/-pooler$/, "");
+
 /**
  * Stops a build that would connect a preview to the production database, or
- * production to any other database. A local Supabase is always allowed; a
- * hosted one only when Vercel says which environment is being built.
+ * production to any other database, or that mixes two branches. A local
+ * database is always allowed; Neon only when Vercel says which environment is
+ * being built, or for the test branch on a developer's machine.
  */
 export function checkDeploymentTarget(env: Env) {
-  const url = env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-  const hostname = url ? new URL(url).hostname : undefined;
-  if (!env.VERCEL_ENV && (!hostname || ["127.0.0.1", "localhost"].includes(hostname))) return;
-
+  const urls = [env.DATA_API_URL, env.LOGIN_DATABASE_URL].flatMap((url) => url?.trim() || []);
   const target = env.VERCEL_ENV;
-  if (target !== "preview" && target !== "production") {
+  const production = env.PRODUCTION_NEON_ENDPOINT?.trim();
+  if (!target) {
+    if (urls.every((url) => LOCAL.includes(new URL(url).hostname))) return;
+    if (env.NEON_BRANCH && env.NEON_BRANCH !== "production") return;
     throw new Error(
-      "A hosted Supabase project can only be used from Vercel. If this is Vercel, turn on " +
+      "The production database can only be used from Vercel. If this is Vercel, turn on " +
         "'Enable access to System Environment Variables' in the project's Environment Variables settings.",
     );
   }
-
-  const productionRef = env.PRODUCTION_SUPABASE_PROJECT_REF?.trim();
-  if (!productionRef || !hostname) {
-    throw new Error(
-      "Set PRODUCTION_SUPABASE_PROJECT_REF and NEXT_PUBLIC_SUPABASE_URL in Vercel for both Production and Preview.",
-    );
+  if (target !== "preview" && target !== "production") throw new Error(`Unknown Vercel environment: ${target}`);
+  if (!production || urls.length < 2) {
+    throw new Error("Set PRODUCTION_NEON_ENDPOINT, DATA_API_URL and LOGIN_DATABASE_URL in Vercel for both Production and Preview.");
   }
-
-  const usesProduction = hostname.split(".")[0] === productionRef;
-  if (target === "preview" && usesProduction) {
-    throw new Error("Preview deployments must not use the production Supabase project.");
-  }
-  if (target === "production" && !usesProduction) {
-    throw new Error("The production deployment must use the production Supabase project.");
-  }
+  const usesProduction = urls.map((url) => endpointOf(url) === production);
+  if (target === "preview" && usesProduction.some(Boolean)) throw new Error("Preview deployments must not use the production database.");
+  if (target === "production" && !usesProduction.every(Boolean)) throw new Error("The production deployment must use the production database.");
 }

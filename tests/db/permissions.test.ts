@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addEmployeeRow, addMeetingRow, addProjectRow, addScheduleRow, giveAccess, tick, uniqueCode } from "../helpers/project-data";
-import { apiClient, createAuthUser, createUserWithRole, db, ensureSuperAdmin, roleOf, sql, uniqueEmail } from "../helpers/supabase";
+import { apiClient, createAuthUser, createUserWithRole, db, ensureSuperAdmin, roleOf, sql, uniqueEmail } from "../helpers/database";
 
 /*
  * Who can do what in project A, for every table and every function. Anything
@@ -326,6 +326,8 @@ const functions: Record<string, Check | Check[]> = {
   team_reports: [employee, "select 1 from team_reports()"],
   today_meetings: [viewers, "select today_meetings() @> jsonb_build_array(jsonb_build_object('project_id', :project)) as ok"],
   feedback_owner_name: [members, "select feedback_owner_name() is not null as ok"],
+  reserve_upload: [members, "select reserve_upload('feedback', auth.uid() || '/a.png')"],
+  readable_files: [everyone.filter((who) => who !== "signedOut"), "select count(*) = 0 as ok from readable_files('feedback', '{someone/a.png}')"],
   send_feedback: [members, "select send_feedback('bug', 'Broken', null, 'nice', '/', null, null, null)"],
   reply_feedback: [["superAdmin", "employeeA"], "select reply_feedback(:feedback, 'More')"],
   set_feedback_status: [superOnly, "select set_feedback_status(:feedback, 'planned')"],

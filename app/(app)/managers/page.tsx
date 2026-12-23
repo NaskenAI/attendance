@@ -9,7 +9,7 @@ import { Status, type StatusTone } from "@/components/status";
 import { accessLevels } from "@/lib/access-levels";
 import { requireSuperAdmin, type Role } from "@/lib/auth";
 import { APP_TIME_ZONE, formatDate, formatDay, todayIn } from "@/lib/dates";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 import { countWaitingByKind } from "@/lib/waiting";
 import { AdminTabs } from "./admin-tabs";
 import { Decisions, type Decision } from "./decision-form";

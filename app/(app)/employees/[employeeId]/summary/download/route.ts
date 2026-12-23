@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { toCsv } from "@/lib/export";
 import { summaryTables, type LeaverSummary } from "@/lib/leaver-summary";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 import { makeZip } from "@/lib/zip";
 
 /** One CSV file for each part of the summary, in a folder named after the person. */

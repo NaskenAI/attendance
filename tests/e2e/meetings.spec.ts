@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { addDays, meetingName, todayIn } from "@/lib/dates";
 import { expectNoSidewaysScroll, signInAs } from "../helpers/browser-session";
 import { addEmployeeRow, addMeetingRow, addProjectRow, addScheduleRow, createManager, uniqueCode } from "../helpers/project-data";
-import { sql } from "../helpers/supabase";
+import { sql } from "../helpers/database";
 
 const everyDay = [1, 2, 3, 4, 5, 6, 7];
 const today = () => todayIn("Asia/Kolkata");

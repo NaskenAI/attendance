@@ -1,5 +1,5 @@
 import { getViewer } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 import { isTimeZone } from "@/lib/timezones";
 
 /**

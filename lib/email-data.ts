@@ -2,7 +2,7 @@ import "server-only";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import type { AppEmail, Conversation, RecordedEmail } from "@/lib/email-record";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 
 export async function listConversations(projectId: string) {
   const supabase = await createClient();

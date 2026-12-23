@@ -18,7 +18,7 @@ const fakeGitHub = (handler: Handler) =>
   }));
 
 beforeEach(() => {
-  vi.stubEnv("SUPABASE_SECRET_KEY", "x");
+  vi.stubEnv("DATA_API_SIGNING_KEY", "x");
   vi.stubEnv("GITHUB_APP_ID", "123");
   vi.stubEnv("GITHUB_APP_INSTALLATION_ID", "9");
   vi.stubEnv("GITHUB_APP_CLIENT_ID", "client");
@@ -232,10 +232,10 @@ it("reads a repository from a name or an address", () => {
   for (const text of ["demo", "a/b/c", "a/..", "https://example.com/a/b", ""]) expect(parseRepository(text)).toBeNull();
 });
 
-it("keeps the secret key in one file, used only where it has to be", () => {
+it("lets one file act as the server, used only where it has to be", () => {
   const using = (text: string) =>
     execFileSync("git", ["grep", "-l", "--untracked", text, "--", "app", "components", "lib", "proxy.ts"], { encoding: "utf8" }).trim().split("\n").sort();
-  expect(using("SUPABASE_SECRET_KEY")).toEqual(["lib/privileged.ts"]);
-  expect(using("@/lib/privileged")).toEqual(["app/(employee)/my/github/callback/route.ts", "app/api/calendar/[token]/route.ts", "app/api/cron/emails/route.ts", "app/calendar/actions.ts", "lib/collect-activity.ts", "lib/github.ts", "lib/inbound-email.ts", "lib/report-emails.ts", "lib/review-requests.ts", "lib/sync-reviews.ts", "lib/team-email.ts"]);
-  expect(using("createClient<Database>")).toEqual(["lib/privileged.ts"]);
+  expect(using('role: "service_role"')).toEqual(["lib/database/api.ts", "lib/privileged.ts"]);
+  expect(using("@/lib/privileged")).toEqual(["app/(employee)/my/github/callback/route.ts", "app/api/calendar/[token]/route.ts", "app/api/cron/emails/route.ts", "app/calendar/actions.ts", "lib/collect-activity.ts", "lib/github.ts", "lib/inbound-email.ts", "lib/private-files.ts", "lib/report-emails.ts", "lib/review-requests.ts", "lib/sync-reviews.ts", "lib/team-email.ts"]);
+  expect(using("import { connect }")).toEqual(["lib/database/server.ts", "lib/privileged.ts"]);
 });

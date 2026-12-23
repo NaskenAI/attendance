@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AttendanceReport } from "@/lib/report";
 import { addEmployeeRow, addMeetingRow, addProjectRow, addScheduleRow, createManager, tick } from "../helpers/project-data";
-import { apiClient, createUserWithRole, db, sql } from "../helpers/supabase";
+import { apiClient, createUserWithRole, db, sql } from "../helpers/database";
 
 type Api = ReturnType<typeof apiClient>;
 let api: Api;

@@ -5,7 +5,7 @@ import { z } from "zod";
 import { requireEmployee } from "@/lib/auth";
 import { startCollecting } from "@/lib/collect-activity";
 import { announceSubmission } from "@/lib/report-emails";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 import { MAX_REPORT_TEXT, type ReportText } from "@/lib/weekly-reports";
 
 const text = z.string().max(MAX_REPORT_TEXT);

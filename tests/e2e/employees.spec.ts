@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { choose, expectNoSidewaysScroll, signInAs } from "../helpers/browser-session";
 import { addProjectRow, createManager, uniqueCode } from "../helpers/project-data";
-import { ensureSuperAdmin, sql, uniqueEmail } from "../helpers/supabase";
+import { ensureSuperAdmin, sql, uniqueEmail } from "../helpers/database";
 
 // A browser in India, where Chrome still reports the old name Asia/Calcutta.
 test.use({ timezoneId: "Asia/Calcutta" });

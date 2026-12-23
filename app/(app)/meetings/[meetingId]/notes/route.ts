@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { openMeetingRoute, reply } from "@/lib/meeting-route";
 import { MAX_NOTES } from "@/lib/notes";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 
 const notesSchema = z.object({ notes: z.string().max(MAX_NOTES), version: z.number().int().nonnegative() });
 

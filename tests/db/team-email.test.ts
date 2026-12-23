@@ -4,7 +4,7 @@ import { sendHeldEmails } from "@/lib/inbound-email";
 import type { AppEmail, Conversation, RecordedEmail } from "@/lib/email-record";
 import { sendTeamEmail } from "@/lib/team-email";
 import { addEmployeeRow, addProjectRow, giveAccess } from "../helpers/project-data";
-import { apiClient, createAuthUser, createUserWithRole, db, ensureSuperAdmin, sql, stack, SUPER_ADMIN_EMAIL, uniqueEmail } from "../helpers/supabase";
+import { apiClient, createAuthUser, createUserWithRole, db, ensureSuperAdmin, sql, stack, SUPER_ADMIN_EMAIL, uniqueEmail } from "../helpers/database";
 import { deliveredEvent, gmailAnswer, outOfOffice, receivedEvent } from "../fixtures/resend";
 import { signed, WEBHOOK_SECRET } from "../helpers/webhooks";
 
@@ -30,9 +30,7 @@ let asha: { id: string; email: string };
 let ben: { id: string; email: string };
 
 beforeAll(async () => {
-  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", stack.API_URL);
-  vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", stack.PUBLISHABLE_KEY);
-  vi.stubEnv("SUPABASE_SECRET_KEY", stack.SECRET_KEY);
+  for (const [name, value] of Object.entries(stack.env)) vi.stubEnv(name, value);
   vi.stubEnv("RESEND_API_KEY", "test-key");
   vi.stubEnv("RESEND_WEBHOOK_SECRET", WEBHOOK_SECRET);
   vi.spyOn(console, "warn").mockImplementation(() => {});

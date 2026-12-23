@@ -1,6 +1,6 @@
 import "server-only";
 import type { AccessChoice } from "@/lib/access-levels";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 
 /**
  * Every admin and tech lead, with their access to one project, or to every active one.
@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
  */
 export async function listAccess(projectId?: string) {
   const supabase = await createClient();
-  // Listed inside each person and no wider than needed: Supabase cuts any list at
+  // Listed inside each person and no wider than needed: the database's API cuts any list at
   // 1,000 rows, and access left out would look like "None".
   const admins = supabase
     .from("profiles")

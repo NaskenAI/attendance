@@ -1,7 +1,8 @@
 import "server-only";
 import type { KnowledgeDraft, KnowledgeDraftFull, KnowledgeFull, KnowledgeHome, KnowledgeScopes, KnowledgeVersion } from "@/lib/knowledge";
 import { markdownImages } from "@/lib/markdown";
-import { createClient } from "@/lib/supabase/server";
+import { readLinks } from "@/lib/private-files";
+import { createClient } from "@/lib/database/server";
 
 async function call<T>(name: string, args: Record<string, unknown> = {}) {
   const supabase = await createClient();
@@ -22,10 +23,9 @@ export const getDraft = (id: string) => call<KnowledgeDraftFull | null>("knowled
 export const getMyDrafts = () => call<KnowledgeDraft[]>("my_knowledge_drafts");
 export const getToReview = () => call<KnowledgeDraft[]>("knowledge_to_review");
 
-/** Five-minute links for the private images a text uses. Storage signs only what the viewer may read. */
+/** Five-minute links for the private images a text uses. The database allows only what the viewer may read. */
 export async function signImages(...sources: string[]) {
   const names = [...new Set(sources.flatMap(markdownImages))];
   if (names.length === 0) return {};
-  const { data } = await (await createClient()).storage.from("knowledge").createSignedUrls(names, 300);
-  return Object.fromEntries((data ?? []).flatMap(({ path, signedUrl }) => (path && signedUrl ? [[path, signedUrl]] : [])));
+  return readLinks("knowledge", names);
 }

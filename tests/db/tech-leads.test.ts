@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addEmployeeRow, addMeetingRow, addProjectRow, addScheduleRow, giveAccess, tick, uniqueCode } from "../helpers/project-data";
-import { apiClient, createAuthUser, createUserWithRole, db, ensureSuperAdmin, roleOf, sql, uniqueEmail } from "../helpers/supabase";
+import { apiClient, createAuthUser, createUserWithRole, db, ensureSuperAdmin, roleOf, sql, uniqueEmail } from "../helpers/database";
 
 let superAdmin: string;
 let projectId: string;
@@ -86,7 +86,7 @@ describe("making an admin an employee", () => {
     await sql("update public.projects set archived = true where id = $1", [archived]);
     expect((await make(admin, { p_employee_id: code })).error?.code).toBe("23505");
     expect((await make(admin, { p_project_id: archived })).error?.code).toBe("22023");
-    await sql("update auth.identities set identity_data = identity_data || '{\"email_verified\": false}' where user_id = $1", [admin]);
+    await sql(`update login."user" set "emailVerified" = false where id = $1`, [admin]);
     expect((await make(admin)).error?.code).toBe("22023");
     expect(await roleOf(admin)).toBe("admin");
     expect(await levels(admin)).toEqual([{ project_id: projectId, level: "manage" }]);

@@ -1,6 +1,6 @@
 import "server-only";
 import { movedAddress } from "@/lib/addresses";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 import type { Range } from "@/lib/time";
 import type { Item } from "@/lib/timeline";
 

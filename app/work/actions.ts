@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireMember } from "@/lib/auth";
 import { readFields, type FormState } from "@/lib/forms";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 
 const tryAgain = "Not saved. Reload the page and try again.";
 const text = (max: number, message: string) => z.string().trim().min(1, message).max(max, `Use ${max.toLocaleString("en")} characters or fewer`);

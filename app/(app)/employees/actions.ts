@@ -9,7 +9,7 @@ import { MAX_IMPORT_ROWS, matchKey, type EmployeeRow } from "@/lib/employee-impo
 import { asksAdmin, duplicateErrors, emailTaken, employeeCode, employeeEmail, employeeName, newEmployee } from "@/lib/employees";
 import { isInviteEmailReady, linkAddress, sendEmployeeSignIn } from "@/lib/manager-invites";
 import { employeeSignInInstructions } from "@/lib/sign-in-instructions";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 
 const optionalText = (max: number) =>
   z

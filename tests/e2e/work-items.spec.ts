@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { addDays, todayIn } from "@/lib/dates";
 import { choose, expectNoSidewaysScroll, openFromMenu, signInAs } from "../helpers/browser-session";
 import { addEmployeeRow, addProjectRow, giveAccess } from "../helpers/project-data";
-import { createAuthUser, createUserWithRole, sql, uniqueEmail } from "../helpers/supabase";
+import { createAuthUser, createUserWithRole, sql, uniqueEmail } from "../helpers/database";
 
 // Other runs share the database, so each name is new.
 const named = (first: string) => `${first} Example ${Math.random().toString(36).slice(2, 7)}`;

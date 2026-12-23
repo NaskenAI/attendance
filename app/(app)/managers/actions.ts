@@ -9,7 +9,7 @@ import { APP_TIME_ZONE, formatDate, formatDay } from "@/lib/dates";
 import { readFields, type FormState } from "@/lib/forms";
 import { isInviteEmailReady, linkAddress, sendManagerInvite } from "@/lib/manager-invites";
 import { signInInstructions } from "@/lib/sign-in-instructions";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 
 const decisionSchema = z.object({
   id: z.uuid(),

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { expectNoSidewaysScroll, openFromMenu, signInAs } from "../helpers/browser-session";
 import { addEmployeeRow, addProjectRow, createManager, giveAccess } from "../helpers/project-data";
-import { createAuthUser, createUserWithRole, sql, uniqueEmail } from "../helpers/supabase";
+import { createAuthUser, createUserWithRole, sql, uniqueEmail } from "../helpers/database";
 
 test("ask for a review, and see it as the requester, the reviewer and a manager", async ({ page, context, request }) => {
   // Three people's pages, and several waits for a sync.

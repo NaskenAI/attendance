@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { addDays } from "@/lib/dates";
 import { expectNoSidewaysScroll, signInAs } from "../helpers/browser-session";
 import { addEmployeeRow, addProjectRow, createManager } from "../helpers/project-data";
-import { createAuthUser, sql, uniqueEmail } from "../helpers/supabase";
+import { createAuthUser, sql, uniqueEmail } from "../helpers/database";
 
 test("connect GitHub, submit a report and see its activity", async ({ page, context, request }) => {
   await sql("delete from public.github_accounts where github_user_id = 4242");

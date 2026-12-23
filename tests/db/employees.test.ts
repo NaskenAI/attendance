@@ -3,7 +3,7 @@ import type { Database } from "@/lib/database.types";
 import { timeZoneNames } from "@/lib/timezones";
 import { assertLocalDevelopment, seed } from "@/scripts/seed.mts";
 import { addProjectRow, createManager, uniqueCode } from "../helpers/project-data";
-import { apiClient, db, sql, stack } from "../helpers/supabase";
+import { apiClient, db, sql, stack } from "../helpers/database";
 
 type NewEmployee = Database["public"]["Tables"]["employees"]["Insert"];
 
@@ -45,9 +45,9 @@ describe("seed script", () => {
     const hosted = "postgresql://postgres:x@db.abcdefghijklmnopqrst.supabase.co:5432/postgres";
     expect(() => assertLocalDevelopment(hosted, {})).toThrow("only writes to the local database");
     for (const env of [{ NODE_ENV: "production" }, { VERCEL: "1" }, { VERCEL_ENV: "preview" }]) {
-      expect(() => assertLocalDevelopment(stack.DB_URL, env)).toThrow("does not run in production");
+      expect(() => assertLocalDevelopment(stack.owner_url, env)).toThrow("does not run in production");
     }
-    expect(() => assertLocalDevelopment(stack.DB_URL, {})).not.toThrow();
+    expect(() => assertLocalDevelopment(stack.owner_url, {})).not.toThrow();
   });
 
   it("adds one demo project however often it runs", async () => {

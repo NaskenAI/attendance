@@ -1,21 +1,19 @@
 import { expect, it } from "vitest";
-import { addressToOpen } from "@/lib/one-address";
+import { oneAddress } from "@/lib/one-address";
 
-const app = "https://attendance.example.org";
-const open = (host: string | null, path = "/projects", method = "GET") => addressToOpen({ method, host, path }, app);
-
-it("sends pages at any other address to the one where sign-in works", () => {
-  expect(open("attendance-abc.vercel.app")).toBe(app);
-  expect(open("attendance-abc.vercel.app", "/sign-in")).toBe(app);
-  expect(open("attendance.example.org")).toBeNull();
-  expect(open("Attendance.Example.org")).toBeNull();
+it("sends pages at any other address to the one where sign-in works, but not /api", () => {
+  const [rule] = oneAddress("https://attendance.example.org");
+  expect(rule.destination).toBe("https://attendance.example.org/:path");
+  expect(rule.permanent).toBe(false);
+  const isOurs = new RegExp(`^${rule.missing[0].value}$`);
+  expect(isOurs.test("attendance.example.org")).toBe(true);
+  expect(isOurs.test("attendance-abc.vercel.app")).toBe(false);
+  expect(isOurs.test("attendanceXexample.org")).toBe(false);
+  const covers = (path: string) => new RegExp(`^${rule.source.replace(":path", "")}$`).test(path);
+  for (const path of ["/", "/sign-in", "/projects/1/work", "/apiary"]) expect(covers(path)).toBe(true);
+  for (const path of ["/api/cron/emails", "/api/webhooks/resend", "/_next/static/a.js"]) expect(covers(path)).toBe(false);
 });
 
-it("leaves the daily job, the email service, calendars and submitted forms alone", () => {
-  for (const path of ["/api/cron/emails", "/api/webhooks/resend", "/api/calendar/abc", "/api/auth/callback/google"]) {
-    expect(open("attendance-abc.vercel.app", path)).toBeNull();
-  }
-  expect(open("attendance-abc.vercel.app", "/projects", "POST")).toBeNull();
-  expect(open(null)).toBeNull();
-  expect(addressToOpen({ method: "GET", host: "anything.example", path: "/" }, undefined)).toBeNull();
+it("does nothing without an address", () => {
+  expect(oneAddress(undefined)).toEqual([]);
 });

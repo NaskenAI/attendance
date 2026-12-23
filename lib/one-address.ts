@@ -1,11 +1,19 @@
 /**
- * Where to send someone who opened the site at another of its addresses, such as the vercel.app one, or null. Sign-in
- * works at APP_URL only: its cookies belong to one address, and Google sends everyone back there. Forms already on
- * the screen and /api stay where they are, because the daily job and the email service don't follow a redirect.
+ * Sends pages opened at any other address of the site, such as the vercel.app one, to APP_URL. Sign-in works there
+ * only: its cookies belong to one address, and Google sends everyone back to it. /api answers at every address, because
+ * the daily job and the email service don't follow a redirect. Used by next.config.ts, so it is fixed by each build.
  */
-export function addressToOpen(request: { method: string; host: string | null; path: string }, appUrl: string | undefined) {
-  if (!appUrl || !request.host || !["GET", "HEAD"].includes(request.method)) return null;
-  if (request.path === "/api" || request.path.startsWith("/api/")) return null;
-  const app = new URL(appUrl);
-  return request.host.toLowerCase() === app.host ? null : app.origin;
+export function oneAddress(appUrl: string | undefined) {
+  if (!appUrl) return [];
+  const { host, origin } = new URL(appUrl);
+  return [
+    {
+      source: "/:path((?!api/|_next/).*)",
+      // The host is compared as a pattern, and without its port.
+      missing: [{ type: "host" as const, value: host.replace(/:\d+$/, "").replaceAll(".", "\\.") }],
+      destination: `${origin}/:path`,
+      // Temporary, so that no browser remembers it if the address changes.
+      permanent: false,
+    },
+  ];
 }

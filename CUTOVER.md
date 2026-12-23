@@ -34,7 +34,7 @@ Sign-in test on one computer: run `npm run dev:neon-test` and open <http://local
 3. **Google Cloud: return addresses added on 23 December 2026.** The live client, **Attendance production (Supabase)**, now allows `/api/auth/callback/google` on both of the site's addresses: `https://attendance.nasken.ai` and its `vercel.app` one.
    - The Supabase return address is still there, and must stay until 30 days after the switch. The live site and the way back both use it.
    - Still to do: **add a second client secret** for Vercel, in step 7. Do not turn off or delete the first one, because Supabase uses it.
-   - `<domain>` is `attendance.nasken.ai`. Pages opened at the `vercel.app` address go there by themselves (`lib/one-address.ts`). `/api` answers at both, so the daily job, Resend's webhook and calendar links keep working.
+   - `<domain>` is `attendance.nasken.ai`. Pages opened at the `vercel.app` address go there by themselves, through a rule built from `APP_URL` (`lib/one-address.ts`). Set `APP_URL` before the deployment. `/api` answers at both, so the daily job, Resend's webhook and calendar links keep working.
    - In the GitHub App's settings, check that `https://attendance.nasken.ai/my/github/callback` is one of the callback URLs. Without it, nobody can connect GitHub.
 4. **Remove every test branch and its key. Do not go live until this is done.** Neon accepts any key registered in the project on every branch, so a test key could reach production data.
    - Run `npm run db:branch migration-test -- --remove`, and the same for any other test branch. Deleting a branch in the console is not enough: its key stays registered.

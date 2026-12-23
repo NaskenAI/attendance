@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import type { NextConfig } from "next";
 import { checkDeploymentTarget } from "./lib/deployment-target";
 import { guidePages } from "./lib/guide";
+import { oneAddress } from "./lib/one-address";
 
 checkDeploymentTarget(process.env);
 
@@ -31,6 +32,7 @@ const nextConfig: NextConfig = {
   async redirects() {
     // Temporary, so a browser never keeps the answer for good.
     return [
+      ...oneAddress(process.env.APP_URL),
       { source: "/my/files", destination: "/my/project/files", permanent: false },
       // An employee's reviews and weekly reports moved into their project. Old links and emails still work.
       { source: "/my/reviews/:path*", destination: "/my/project/reviews/:path*", permanent: false },

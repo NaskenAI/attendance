@@ -2,13 +2,28 @@
 
 Each step needs the owner's approval. **Supabase is only read, never changed**, and stays as the way back for at least 30 days.
 
+**Until the switch, nothing changes on the live site:** it stays on Supabase, nothing is deployed to Vercel, and Neon's production branch stays empty. Only the Supabase project the app uses is involved. The company's other Supabase project has nothing to do with it and is never touched.
+
+| Stage | State |
+| --- | --- |
+| Compare, back up, and copy real data to the test branch | Done on 23 December 2026: no differences, and every table matched |
+| Sign-in test on one computer, with one manager and one employee | Waiting for approval |
+| The switch, then tests on the live site | Waiting for approval |
+| Nightly backups of Neon production | Straight after the switch |
+| Delete the Supabase project | After 30 days, only if the owner says so |
+
 Names used below: `<domain>` is the live site's domain. `$MOVE` is `node --env-file=.env.local scripts/move-data.mts`.
 
 ## Before the day
 
+Sign-in test on one computer: run `npm run dev:neon-test` and open <http://localhost:3000>. The manager and the employee each sign in there in a private window, and check that they see their own projects and records, and nothing else.
+
 1. **Rehearse with real data** on the test branch (`$MOVE backup`, then `$MOVE restore migration-test --replace`), and test there as one employee and one manager. Leave `RESEND_API_KEY` unset while testing: the copy holds real addresses, and emails would reach real people. Email is therefore tested on the live site, below.
 2. **Check the schema:** `$MOVE check` must end with "The live schema is the one in this repository."
-3. **Google Cloud:** open **Google Auth Platform > Clients > Attendance production** and **add** `https://<domain>/api/auth/callback/google`. Leave the Supabase address there.
+3. **Google Cloud:** open **Google Auth Platform > Clients** and the live client, **Attendance production (Supabase)**.
+   - **Add** the return address `https://<domain>/api/auth/callback/google`, exactly so, with no slash at the end. Leave the Supabase address there: the live site and the way back both use it.
+   - Vercel needs this client's ID and secret. If Google no longer shows the secret, add a second one, and leave the first one on, because Supabase uses it.
+   - `<domain>` must be the address people really open, and the same as `APP_URL`. Signing in from any other address of the site fails.
 4. **Remove every test branch and its key. Do not go live until this is done.** Neon accepts any key registered in the project on every branch, so a test key could reach production data.
    - Run `npm run db:branch migration-test -- --remove`, and the same for any other test branch. Deleting a branch in the console is not enough: its key stays registered.
    - The next step refuses to run while any key is left, and lists it. Production then gets a new key of its own.
@@ -84,11 +99,18 @@ After a day of real use, going back would lose that day's work. From then on, fi
 3. Look at Neon's usage after a week: compute hours, storage and traffic.
 4. For later testing, use a second Neon project, never a branch of the live one.
 
+## The 30 days after
+
+The Supabase project stays as the fallback. Change nothing in it.
+
+- On the free plan, Supabase pauses a project after about a week without use, and the old site doesn't work while it is paused. If it is needed again, restore it in the dashboard first. Don't leave it paused for long: Supabase limits how long a paused project can be restored.
+- The nightly backup of Neon has to work during this time: look at its runs each week, and restore one more backup before the 30 days end.
+
 ## After 30 days
 
-Ask the owner before each of these.
+Start only if the nightly backup works and a restore of it has been checked. **Ask the owner before each of these.**
 
-1. Remove the Supabase address from the Google client.
+1. Take the Supabase address out of the Google client, and rename the client. If a second secret was added, turn the first one off.
 2. Remove `NEXT_PUBLIC_SUPABASE_*`, `SUPABASE_SECRET_KEY` and `PRODUCTION_SUPABASE_PROJECT_REF` from Vercel.
 3. Remove `@supabase/ssr` and `@supabase/supabase-js`, and the `supabase/` folder. Keep `@supabase/postgrest-js`, which talks to Neon's Data API, and the `supabase` command, which writes `lib/database.types.ts`.
-4. Decide whether to delete the Supabase project. Keep a last backup of it.
+4. Delete the Supabase project the app used, and only that one. First check that the backup file from the switch opens (`pg_restore --list full.dump`), and that a copy is kept somewhere other than one computer. **Keep that file**: it holds personal details, so store it encrypted.

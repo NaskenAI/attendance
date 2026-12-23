@@ -15,6 +15,8 @@ import { OWNER_URL } from "./local-settings.mts";
 const [command, branch, ...flags] = process.argv.slice(2);
 /** Outside the repository, which is public. */
 const backups = join(homedir(), "attendance-backups");
+/** Supabase signs its database certificates itself. Its public certificate is in the dashboard's database settings. */
+const certificate = join(backups, "supabase-ca.crt");
 type Contents = Record<string, { rows: number; checksum: string }>;
 
 async function open(connectionString: string, readOnly: boolean) {
@@ -27,8 +29,14 @@ async function open(connectionString: string, readOnly: boolean) {
 function supabaseUrl() {
   const url = process.env.SUPABASE_DB_URL;
   if (!url) throw new Error("Set SUPABASE_DB_URL in .env.local");
-  if (new URL(url).port === "6543") throw new Error("Use the Session pooler (port 5432), not the Transaction pooler");
-  return url;
+  const address = new URL(url);
+  if (address.port === "6543") throw new Error("Use the Session pooler (port 5432), not the Transaction pooler");
+  if (["127.0.0.1", "localhost"].includes(address.hostname)) return url;
+  // Proves that this is Supabase before the password is sent. Whatever the saved address says about it is replaced.
+  for (const name of [...address.searchParams.keys()]) if (name.startsWith("ssl") || name === "uselibpqcompat") address.searchParams.delete(name);
+  address.searchParams.set("sslmode", "verify-full");
+  if (existsSync(certificate)) address.searchParams.set("sslrootcert", certificate);
+  return address.toString();
 }
 
 /** The password goes through the environment, so it never shows in the list of running programs. */
@@ -38,7 +46,7 @@ function dump(url: string, ...args: string[]) {
     stdio: ["ignore", "inherit", "inherit"],
     env: {
       NODE_ENV: "production", PATH: process.env.PATH, PGHOST: hostname, PGPORT: port || "5432", PGUSER: decodeURIComponent(username), PGPASSWORD: decodeURIComponent(password),
-      PGDATABASE: pathname.slice(1) || "postgres", PGSSLMODE: searchParams.get("sslmode") ?? (["127.0.0.1", "localhost"].includes(hostname) ? "disable" : "require"),
+      PGDATABASE: pathname.slice(1) || "postgres", PGSSLMODE: searchParams.get("sslmode") ?? "disable", ...(searchParams.has("sslmode") ? { PGSSLROOTCERT: searchParams.get("sslrootcert") ?? "system" } : {}),
       PGOPTIONS: "-c default_transaction_read_only=on",
     },
   });

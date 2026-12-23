@@ -17,9 +17,12 @@ Each step needs the owner's approval. **Supabase is only read, never changed**, 
 | Stage | State |
 | --- | --- |
 | Compare, back up, and copy real data to the test branch | Done on 23 December 2026: no differences, and every table matched |
-| Sign-in test on one computer | Owner and employee passed. Manager still to do |
+| Sign-in test on one computer | Done on 23 December 2026: owner, manager and employee all passed |
+| Test branch and its key removed. Neon production set up, with one key and at most 0.5 CU | Done on 23 December 2026 |
+| Final copy into Neon production | Done on 23 December 2026: every table matched. Run `$MOVE late` just before the deployment, and copy again with `--replace` if it names a table |
+| Vercel variables for Neon | Waiting |
 | Return addresses in the live Google client | Done on 23 December 2026 |
-| The switch, then tests on the live site | Waiting for approval |
+| The deployment, then tests on the live site | Waiting for approval |
 | Nightly backups of Neon production | Straight after the switch |
 | Delete the Supabase project | After 30 days, only if the owner says so |
 
@@ -33,9 +36,9 @@ Sign-in test on one computer: run `npm run dev:neon-test` and open <http://local
 2. **Check the schema:** `$MOVE check` must end with "The live schema is the one in this repository."
 3. **Google Cloud: return addresses added on 23 December 2026.** The live client, **Attendance production (Supabase)**, now allows `/api/auth/callback/google` on both of the site's addresses: `https://attendance.nasken.ai` and its `vercel.app` one.
    - The Supabase return address is still there, and must stay until 30 days after the switch. The live site and the way back both use it.
-   - Still to do: **add a second client secret** for Vercel, in step 7. Do not turn off or delete the first one, because Supabase uses it.
+   - A second client secret was added for Vercel. Do not turn off or delete the first one, because Supabase uses it.
    - `<domain>` is `attendance.nasken.ai`. Pages opened at the `vercel.app` address go there by themselves, through a rule built from `APP_URL` (`lib/one-address.ts`). Set `APP_URL` before the deployment. `/api` answers at both, so the daily job, Resend's webhook and calendar links keep working.
-   - In the GitHub App's settings, check that `https://attendance.nasken.ai/my/github/callback` is one of the callback URLs. Without it, nobody can connect GitHub.
+   - The GitHub App already lists `https://attendance.nasken.ai/my/github/callback`.
 4. **Remove every test branch and its key. Do not go live until this is done.** Neon accepts any key registered in the project on every branch, so a test key could reach production data.
    - Run `npm run db:branch migration-test -- --remove`, and the same for any other test branch. Deleting a branch in the console is not enough: its key stays registered.
    - The next step refuses to run while any key is left, and lists it. Production then gets a new key of its own.

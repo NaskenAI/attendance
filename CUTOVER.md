@@ -1,5 +1,15 @@
 # Switching from Supabase to Neon
 
+> [!WARNING]
+> **Changing `main` on GitHub is the deploy.** Vercel puts every change to `main` on the live site by itself. Do not push to `main`, merge the pull request, or turn on auto-merge until all of these are true:
+>
+> 1. The final copy is in Neon production, and every table matched.
+> 2. The Vercel environment variables for Neon are in place.
+> 3. The live site's return address is in the live Google client.
+> 4. The owner has approved this step, at that moment. An earlier approval does not count.
+>
+> Pushing the `migrate-to-neon` branch is safe: only `main` deploys.
+
 Each step needs the owner's approval. **Supabase is only read, never changed**, and stays as the way back for at least 30 days.
 
 **Until the switch, nothing changes on the live site:** it stays on Supabase, nothing is deployed to Vercel, and Neon's production branch stays empty. Only the Supabase project the app uses is involved. The company's other Supabase project has nothing to do with it and is never touched.
@@ -43,7 +53,7 @@ Pick a quiet hour. With 14 users, writes are not paused; the check for changed t
 1. **Final backup:** `$MOVE backup`. It goes to `~/attendance-backups`, outside this repository. Check the size, the rows and "0 stored files". If there are stored files, stop: the script does not copy them.
 2. **Load it:** `$MOVE restore production --production`. It must end with "Every table matches". If it stops, nothing was changed.
 3. **Check for late changes:** `$MOVE late` must say that nothing has changed. If something has, run step 1 again, then step 2 with `--replace` at the end.
-4. **Merge the pull request.** Vercel deploys `main`.
+4. **Ask the owner, then merge the pull request.** This is the deploy: check the four points in the warning at the top first. Mark the pull request as ready, merge it, and Vercel deploys `main`.
 5. **Check for late changes again** as soon as the new version is live: `$MOVE late`. If a table is named, someone saved during the deployment. Enter that change again by hand on the new site.
 
 ## Test the live site

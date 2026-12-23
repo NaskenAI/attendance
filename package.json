@@ -16,7 +16,7 @@
     "db:stop": "node scripts/local-database.mts stop",
     "db:reset": "node scripts/local-database.mts reset",
     "test:e2e": "playwright test",
-    "db:types": "supabase gen types typescript --db-url postgresql://postgres:local@127.0.0.1:55432/postgres --schema public > lib/database.types.ts",
+    "db:types": "supabase gen types typescript --db-url \"postgresql://postgres:local@127.0.0.1:55432/postgres?sslmode=disable\" --schema public > lib/database.types.ts",
     "db:seed": "node scripts/seed.mts",
     "icons": "node scripts/icons.mts",
     "db:migrate": "node --env-file=.env.local scripts/database.mts",

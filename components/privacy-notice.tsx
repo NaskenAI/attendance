@@ -184,7 +184,7 @@ export function PrivacyNotice({ nested = false }: { nested?: boolean }) {
 
         <Heading>Where it is kept</Heading>
         <p>
-          The database and sign-in service run on Supabase, the app runs on Vercel, and Google confirms who you are when
+          The database, private files and sign-in records are kept on Neon, the app runs on Vercel, and Google confirms who you are when
           you sign in. The app asks Google only for your name, email and profile picture address. Its only cookies are the
           ones that keep you signed in, one that remembers the theme you chose, and a short-lived one while you connect GitHub.
         </p>

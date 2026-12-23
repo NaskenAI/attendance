@@ -1,6 +1,6 @@
-import { execFileSync } from "node:child_process";
 import { generateKeyPairSync } from "node:crypto";
 import { defineConfig, devices } from "@playwright/test";
+import { localSettings } from "./scripts/local-settings.mts";
 import { WEBHOOK_SECRET } from "./tests/helpers/webhooks";
 
 const port = 3100;
@@ -9,13 +9,16 @@ const servicesPort = 3199;
 /** Settings for the app under test: made up, or from the local database. Workers do not need them. */
 function testSettings(): Record<string, string> {
   if (process.env.TEST_WORKER_INDEX !== undefined) return {};
-  const status = execFileSync("npx", ["supabase", "status", "-o", "json"], {
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "ignore"],
-  });
   const key = generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey;
   return {
-    SUPABASE_SECRET_KEY: JSON.parse(status).SECRET_KEY,
+    ...localSettings().env,
+    APP_URL: `http://localhost:${port}`,
+    GOOGLE_CLIENT_ID: "test-google-client",
+    GOOGLE_CLIENT_SECRET: "test-google-secret",
+    AWS_ENDPOINT_URL_S3: `http://localhost:${servicesPort}`,
+    AWS_REGION: "us-east-1",
+    AWS_ACCESS_KEY_ID: "test-key",
+    AWS_SECRET_ACCESS_KEY: "test-secret",
     CRON_SECRET: "test-cron-secret",
     // Team emails go to the stand-in. Without a sender, the app's own emails are off.
     RESEND_API_KEY: "test-key",

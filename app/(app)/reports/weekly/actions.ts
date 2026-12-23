@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireProjectViewer } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 
 export async function reopenReport(reportId: string): Promise<{ message?: string }> {
   await requireProjectViewer();

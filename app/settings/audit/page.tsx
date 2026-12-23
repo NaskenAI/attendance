@@ -19,7 +19,7 @@ import {
 import { requireSuperAdmin } from "@/lib/auth";
 import type { Tables } from "@/lib/database.types";
 import { APP_TIME_ZONE, formatDateTime, zoneName } from "@/lib/dates";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 
 export const metadata: Metadata = { title: "Audit log" };
 

@@ -2,7 +2,7 @@ import "server-only";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 
 /** Loads a project from an id in the address, or shows "not found". Read once per request. */
 export const getProject = cache(async (id: unknown) => {

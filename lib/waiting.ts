@@ -1,5 +1,5 @@
 import "server-only";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 import type { Role } from "@/lib/auth";
 
 /** How many people are waiting for an answer this admin can give. */

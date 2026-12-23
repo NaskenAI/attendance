@@ -1,9 +1,9 @@
 // Adds a demo project with made-up employees to the LOCAL database.
 // It never reads a database address from the environment or a file, so it
 // cannot be pointed at a hosted project.
-import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
+import { OWNER_URL } from "./local-settings.mts";
 
 const DEMO_PROJECT_ID = "00000000-0000-4000-8000-000000000001";
 
@@ -70,16 +70,7 @@ export async function seed(client: Pick<pg.Client, "query">) {
 }
 
 async function main() {
-  let databaseUrl: string;
-  try {
-    const status = execFileSync("npx", ["supabase", "status", "-o", "json"], {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    });
-    databaseUrl = JSON.parse(status).DB_URL;
-  } catch {
-    throw new Error("The local database is not running. Start it with: npm run db:start");
-  }
+  const databaseUrl = OWNER_URL;
   assertLocalDevelopment(databaseUrl, process.env);
 
   const client = new pg.Client({ connectionString: databaseUrl });

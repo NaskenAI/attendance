@@ -37,11 +37,8 @@ export function FeedbackForm({ page, version }: Props) {
       const wrong = screenshotProblem(file, new Uint8Array(await file.slice(0, 8).arrayBuffer()));
       if (wrong) return setProblem(wrong);
       setUploading(true);
-      const target = await screenshotUpload(file.type as "image/png" | "image/jpeg");
-      const body = new FormData();
-      body.append("cacheControl", "3600");
-      body.append("", file);
-      const stored = "url" in target && (await fetch(target.url, { method: "PUT", body, headers: { "x-upsert": "false" } }).catch(() => null));
+      const target = await screenshotUpload(file.type as "image/png" | "image/jpeg", file.size);
+      const stored = "url" in target && (await fetch(target.url, { method: "PUT", body: file, headers: { "content-type": file.type } }).catch(() => null));
       setUploading(false);
       if (!stored || !stored.ok) return setProblem("message" in target ? target.message : "The screenshot couldn't be added. Send without it, or try again.");
       formData.set("screenshot", "path" in target ? target.path : "");

@@ -1,6 +1,5 @@
 import "server-only";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
+import type { DatabaseClient } from "@/lib/database/api";
 import { emailConfig, sendEmail } from "@/lib/email";
 
 /**
@@ -8,7 +7,7 @@ import { emailConfig, sendEmail } from "@/lib/email";
  * email is set up. A failed email never blocks sign-in: the
  * request is always listed on the Admins page.
  */
-export async function notifyOfAccessRequest(supabase: SupabaseClient<Database>, userId: string, appUrl: string) {
+export async function notifyOfAccessRequest(supabase: DatabaseClient, userId: string, appUrl: string) {
   if (!emailConfig()) return;
 
   try {

@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/page-header";
 import { requireAdmin } from "@/lib/auth";
 import { formatDay } from "@/lib/dates";
 import { summaryTables, type LeaverSummary } from "@/lib/leaver-summary";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 import { EraseDetails } from "./erase-details";
 import { PrintButton } from "./print-button";
 

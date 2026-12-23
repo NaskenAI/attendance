@@ -1,15 +1,13 @@
 import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
 import { notifyOfAccessRequest } from "@/lib/access-request-email";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
+import { getSession } from "@/lib/sign-in";
 
-/** Google sends people back here, through Supabase, with a one-time code. */
+/** People come here once they have signed in with Google. */
 export async function GET(request: NextRequest) {
-  const code = request.nextUrl.searchParams.get("code");
-  if (!code) redirect("/sign-in?error=1");
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
-  if (error) redirect("/sign-in?error=1");
-  await notifyOfAccessRequest(supabase, data.user.id, request.nextUrl.origin);
+  const session = await getSession();
+  if (!session) redirect("/sign-in?error=1");
+  await notifyOfAccessRequest(await createClient(), session.userId, request.nextUrl.origin);
   redirect("/");
 }

@@ -1,0 +1,20 @@
+# Local and CI only: Postgres, and PostgREST in place of Neon's Data API. Started by scripts/local-database.mts.
+name: attendance-local
+services:
+  postgres:
+    image: postgres:18-alpine
+    command: postgres -c fsync=off -c synchronous_commit=off -c full_page_writes=off
+    environment: { POSTGRES_PASSWORD: local }
+    ports: ["127.0.0.1:55432:5432"]
+    healthcheck: { test: pg_isready -U postgres -h 127.0.0.1, interval: 1s, retries: 60 }
+  api:
+    image: postgrest/postgrest:v14.1
+    depends_on: { postgres: { condition: service_healthy } }
+    environment:
+      PGRST_DB_URI: postgresql://authenticator:local@postgres:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anonymous
+      PGRST_DB_MAX_ROWS: 1000
+      PGRST_JWT_AUD: attendance-data-api
+      PGRST_JWT_SECRET: ${PUBLIC_KEYS:-}
+    ports: ["127.0.0.1:55431:3000"]

@@ -17,7 +17,7 @@ import { isGitHubReady } from "@/lib/github";
 import { githubMessage } from "@/lib/github-return";
 import { isReportEmailReady } from "@/lib/report-emails";
 import { getPeopleToShareWith, getSharing } from "@/lib/sharing-data";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 import { isTeamEmailReady } from "@/lib/team-email";
 import { getTheme } from "@/lib/theme-cookie";
 import { getClock, getLabels, getTimeSettings } from "@/lib/time-data";

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { fileSchema } from "@/lib/files";
 import { readFields, type FormState } from "@/lib/forms";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 
 const fields = ["title", "purpose", "kind", "url"] as const;
 export type FileFormState = FormState<(typeof fields)[number]>;

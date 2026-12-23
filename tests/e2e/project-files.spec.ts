@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { choose, expectNoSidewaysScroll, signInAs } from "../helpers/browser-session";
 import { addEmployeeRow, addProjectRow, createManager } from "../helpers/project-data";
-import { createAuthUser, uniqueEmail } from "../helpers/supabase";
+import { createAuthUser, uniqueEmail } from "../helpers/database";
 
 test("add, find, change and delete project file links", async ({ page, context }) => {
   const projectId = await addProjectRow(`Files ${Date.now()}`, { timezone: "America/New_York" });

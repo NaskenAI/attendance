@@ -2,7 +2,7 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { addDays, formatDay, todayIn } from "@/lib/dates";
 import { expectNoSidewaysScroll, signInAs } from "../helpers/browser-session";
 import { addEmployeeRow, addMeetingRow, addProjectRow, giveAccess, tick } from "../helpers/project-data";
-import { createAuthUser, createUserWithRole, ensureSuperAdmin, sql, uniqueEmail } from "../helpers/supabase";
+import { createAuthUser, createUserWithRole, ensureSuperAdmin, sql, uniqueEmail } from "../helpers/database";
 
 const yesterday = addDays(todayIn("Asia/Kolkata"), -1);
 // Other runs leave people in the same database, so each name is new.

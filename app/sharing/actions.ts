@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireMember } from "@/lib/auth";
 import { nobodyChosen, readSharing, sharedKinds, type SharedKind, type SharingState } from "@/lib/sharing";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 
 /** Saves the viewer's usual setting for one kind of item. */
 export async function saveSharing(kind: SharedKind, _previous: SharingState, formData: FormData): Promise<SharingState> {

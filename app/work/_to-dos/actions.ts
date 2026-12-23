@@ -5,7 +5,7 @@ import { z } from "zod";
 import { requireMember } from "@/lib/auth";
 import { readFields, type FormState } from "@/lib/forms";
 import { nobodyChosen, readSharing } from "@/lib/sharing";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 
 export type ToDoState = FormState<"title" | "notes" | "due_on" | "project_id" | "people">;
 

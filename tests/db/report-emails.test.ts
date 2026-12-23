@@ -4,7 +4,7 @@ import { GET } from "@/app/api/cron/emails/route";
 import { addDays } from "@/lib/dates";
 import { announceSubmission, sendReportEmails } from "@/lib/report-emails";
 import { addEmployeeRow, addProjectRow, createManager } from "../helpers/project-data";
-import { apiClient, createAuthUser, createUserWithRole, db, sql, stack, uniqueEmail } from "../helpers/supabase";
+import { apiClient, createAuthUser, createUserWithRole, db, sql, stack, uniqueEmail } from "../helpers/database";
 
 const url = "https://attendance.example.com";
 const waiting: Promise<unknown>[] = [];
@@ -34,9 +34,7 @@ const choose = (id: string, digests: boolean, submissions = false) =>
   );
 
 beforeAll(async () => {
-  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", stack.API_URL);
-  vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", stack.PUBLISHABLE_KEY);
-  vi.stubEnv("SUPABASE_SECRET_KEY", stack.SECRET_KEY);
+  for (const [name, value] of Object.entries(stack.env)) vi.stubEnv(name, value);
   // Nothing leaves this machine: calls to the email service are caught here.
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     if (String(input) !== "https://api.resend.com/emails") return realFetch(input, init);

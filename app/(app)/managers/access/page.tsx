@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/page-header";
 import { Person } from "@/components/person";
 import { listAccess } from "@/lib/access-data";
 import { requireSuperAdmin } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 import { AccessSelect, ManageAll } from "../access-select";
 import { AdminTabs } from "../admin-tabs";
 import { accessHelp } from "@/lib/access-levels";

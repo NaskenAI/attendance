@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { choose, expectNoSidewaysScroll, openMenu, signInAs } from "../helpers/browser-session";
 import { addEmployeeRow, addProjectRow } from "../helpers/project-data";
-import { createAuthUser, ensureSuperAdmin, uniqueEmail } from "../helpers/supabase";
+import { createAuthUser, ensureSuperAdmin, uniqueEmail } from "../helpers/database";
 
 // On a phone it is in the menu, below the main links.
 const sendFeedback = async (page: Page, name: string | RegExp = /^Send feedback/) => {

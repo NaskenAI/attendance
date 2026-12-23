@@ -4,7 +4,7 @@ import type { MyProject, ProjectOverview } from "@/lib/project-home";
 import type { Register } from "@/lib/register";
 import type { AttendanceReport } from "@/lib/report";
 import { addEmployeeRow, addMeetingRow, addProjectRow, addScheduleRow, createManager, tick } from "../helpers/project-data";
-import { apiClient, createAuthUser, createUserWithRole, db, ensureSuperAdmin, sql, uniqueEmail } from "../helpers/supabase";
+import { apiClient, createAuthUser, createUserWithRole, db, ensureSuperAdmin, sql, uniqueEmail } from "../helpers/database";
 
 const zone = "Asia/Kolkata";
 const everyDay = [1, 2, 3, 4, 5, 6, 7];

@@ -18,7 +18,7 @@ A web app for recording who attends project meetings, with Google sign-in and ma
 
 The names in brackets are the ones the database and the code use. So are the access levels `view` and `manage`, which people see as View and Edit.
 
-The rules are enforced in Postgres with Row Level Security, so they also hold for someone calling the Supabase API directly. Roles are read from the database on every request, so revoking a manager takes effect at once.
+The rules are enforced in Postgres with Row Level Security, so they also hold for someone calling the database's API directly. Roles are read from the database on every request, so revoking a manager takes effect at once.
 
 ### Project access
 
@@ -123,7 +123,7 @@ When an employee submits a report, the app can save what they did on GitHub that
 - **What is saved:** commits on any branch, pull requests the person opened, merged or closed, and reviews they gave on other people's. People are matched by GitHub account number, so a new username changes nothing. Code is never requested or saved.
 - The report is saved first and never waits for GitHub. If collecting fails, it says **Not collected** with a **Retry** button. A report can be collected again five times.
 - Commits count on the date git recorded them on the branch, so a rebased commit counts in the week of the rebase. Commits on a branch deleted before the report was submitted are not found. Anything left out because of size is listed.
-- **Only the server can write this record.** Employees and managers can read it, but not change it, even through the Supabase API. The server uses the Supabase secret key for this in one file, `lib/privileged.ts`, and a test checks which files use it.
+- **Only the server can write this record.** Employees and managers can read it, but not change it, even through the database's API. The server acts as itself in one file, `lib/privileged.ts`, and a test checks which files use it.
 - With an Anthropic API key, a short AI summary appears above the list. Each point links to the commits or pull requests it came from, and a point citing anything else is dropped.
 
 ### Emails about reports
@@ -254,7 +254,7 @@ Phones can add the app to the home screen, where it opens without the browser ar
 - Screenshots go straight from the browser to the private `feedback` storage bucket, through a one-time upload link made for the sender, so a large file never passes through the app's server. Only the sender and the owner can read them, through links that work for five minutes.
 - **My feedback** (`/feedback`) lists your requests with their status and last reply. A dot on **Send feedback** means the owner replied or changed a status since you last opened it. If email is set up, you also get an email.
 - The owner's **Feedback** inbox (`/feedback/inbox`) has every request, with filters, search and a CSV download. **Copy for Claude Code** copies a ready-to-paste prompt without the sender's name or email. A request set to done can carry the pull request link, which the sender sees as "Fixed in".
-- Locally, storage is switched on in `supabase/config.jsonc`. On the hosted project, the migration creates the bucket and its policies.
+- The files are in Neon Object Storage. Who may add or read each one is decided by policies on `storage.objects` in Postgres, and the app signs a link only after asking. With `npm run dev` there is no storage unless you set the `AWS_*` variables.
 
 ## Knowledge
 
@@ -316,19 +316,17 @@ Figures come from one SQL function, `attendance_report`. The register needs canc
 You need Node.js 22.18 or later (CI uses 24) and Docker.
 
 1. Run `npm ci`.
-2. Run `npm run db:start`. It starts a local Supabase on ports 553xx and prints its URL and publishable key.
-3. Copy `.env.example` to `.env.local` and fill in those two values.
+2. Run `npm run db:start`. It starts Postgres and its API on ports 55432 and 55431, and writes their settings to `.env.development.local`, so `npm run dev` never uses a hosted database.
+3. To sign in, add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to `.env.local`, using the "preview and local" OAuth client from [Google sign-in](#2-google-sign-in).
 4. Optional: run `npm run db:seed` to add a demo project with 30 made-up employees and eight weeks of meetings. It writes only to the local database, and refuses to run in production or on Vercel.
 5. Run `npm run dev` and open <http://localhost:3000>.
-
-To sign in with Google locally, create `supabase/.env` with the two values described at the end of `.env.example`, using the "preview and local" OAuth client from step 2 below. Then run `npm run db:stop` and `npm run db:start`.
 
 ### Checks
 
 | Command | What it does |
 | --- | --- |
 | `npm run lint`, `npm run typecheck` | Code checks |
-| `npm test` | Unit tests, and access rules tested through the local Supabase API |
+| `npm test` | Unit tests, and access rules tested through the local database's API |
 | `npm run build && npm run test:e2e` | Browser tests at 360px. First run `npx playwright install chromium` |
 | `npm run db:reset` | Rebuild the local database from the migrations |
 | `npm run db:types` | Regenerate `lib/database.types.ts` after changing a migration |
@@ -341,28 +339,19 @@ If tests fail with "Cannot find native binding", delete `node_modules` and run `
 
 **Production** is the only hosted environment for now. Vercel deploys `main` and nothing else, and changes are tested locally and in CI before merging.
 
-The steps below also cover an optional **preview** environment, with its own Supabase project and made-up data. Skip everything marked preview unless you are [turning previews on](#turn-preview-deployments-on-optional).
+The steps below also cover an optional **preview** environment, with its own Neon project and made-up data. Skip everything marked preview unless you are [turning previews on](#turn-preview-deployments-on-optional).
 
-### 1. Supabase projects
+### 1. Neon
 
-1. In the [Supabase dashboard](https://supabase.com/dashboard), check how many active projects you have. The free plan allows two. This app needs one, or two with previews.
-2. Create `attendance-production`, and `attendance-preview` if you want previews. Choose the Mumbai region (`ap-south-1`) if your users are in India; the region cannot be changed later. Save each database password in a password manager.
-3. Note each project's reference: the 20 letters in `https://<ref>.supabase.co`.
-4. In each project, open **Authentication > Sign In / Providers** and **turn the Email provider off**. Leave Phone and anonymous sign-ins off. Google must be the only way in.
-5. Apply the migrations from this repository. If you have a preview project, start with it:
+1. In the [Neon console](https://console.neon.tech), create a project with Postgres in **AWS US East 1 (N. Virginia)**, next to where Vercel runs the app. The region and Postgres version cannot be changed later. Leave Neon Auth off: the app signs people in itself.
+2. In this folder, run `npx neon@latest init` and choose the project.
+3. Run `npm run db:branch production -- --production`. On an empty branch, it makes the buckets, turns on the Data API, applies `db/migrations`, creates the role used for sign-in, and writes the app's settings to `.env.neon-production`. Git ignores that file. Delete it once the values are in Vercel.
 
-   ```sh
-   npx supabase login
-   npx supabase link --project-ref <preview-ref>
-   npx supabase db push --remote --dry-run   # shows what will run
-   npx supabase db push --remote
-   ```
+   Do this before anyone signs in, and only once: running it again would replace the app's keys, so it refuses.
 
-   Then repeat `link` and `db push` with `<production-ref>`. Without `--remote`, `db push` changes only your local database.
+**Keep production in a Neon project of its own.** Neon accepts any signing key registered in a project on every branch of it, so a test branch's key would open the live data. The script refuses to mix them.
 
-   **Do this for every project, including one created through Vercel's Supabase integration.** The integration creates an empty database: no tables, no access rules and no owner. Deploying on Vercel never applies migrations, so sign-in cannot work until you run `db push`.
-
-   Push before anyone signs in. The migrations do not create profiles for accounts that already exist. Such an account has no access until it signs in with Google again.
+The Neon command line saves the database **owner's** address as `DATABASE_URL`. The owner skips every access rule, so use it for migrations and backups only, and never give it to the app.
 
 ### 2. Google sign-in
 
@@ -375,10 +364,8 @@ In the [Google Cloud console](https://console.cloud.google.com), create a projec
 
    | Client | Authorised redirect URIs |
    | --- | --- |
-   | Attendance production | `https://<production-ref>.supabase.co/auth/v1/callback` |
-   | Attendance preview and local | `https://<preview-ref>.supabase.co/auth/v1/callback` and `http://127.0.0.1:55321/auth/v1/callback` |
-
-5. In each Supabase project, open **Authentication > Sign In / Providers > Google**, turn it on, and paste the matching client ID and secret.
+   | Attendance production | `https://<your-production-domain>/api/auth/callback/google` |
+   | Attendance preview and local | `http://localhost:3000/api/auth/callback/google`, and one for each preview address you use |
 
 ### 3. Vercel
 
@@ -388,31 +375,18 @@ In the [Google Cloud console](https://console.cloud.google.com), create a projec
 
    | Name | Production | Preview |
    | --- | --- | --- |
-   | `NEXT_PUBLIC_SUPABASE_URL` | `https://<production-ref>.supabase.co` | `https://<preview-ref>.supabase.co` |
-   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | production publishable key | preview publishable key |
-   | `PRODUCTION_SUPABASE_PROJECT_REF` | `<production-ref>` | `<production-ref>` (the same) |
+   | Everything in `.env.neon-production` | as in the file | from the preview project's file |
+   | `PRODUCTION_NEON_ENDPOINT` | as in the file | the same as production |
+   | `APP_URL` | `https://<your-production-domain>` | the preview's address |
+   | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | production client | preview client |
    | `PRIVACY_CONTACT_EMAIL` (optional) | a public contact address | the same |
 
-   The publishable key is in Supabase under **Project Settings > API Keys**. A secret key is needed only for [GitHub activity](#github-activity-optional) and [weekly report emails](#email-optional).
-   If you connected Supabase through Vercel's integration, it also adds secret keys and `POSTGRES_*` variables. Delete them: the app uses only the variables named in this README.
+   Mark them as sensitive, except the addresses and IDs. Don't use Vercel's Neon integration: it adds the database owner's address, which skips every access rule.
 4. On the **Environment Variables** page, tick **Enable access to System Environment Variables**. Builds stop without it, because the app could not tell a preview from production.
 5. **Opt out of AI model training** in your Vercel team settings before adding real employees. On Hobby, [Vercel's terms](https://vercel.com/legal/terms) allow it to train AI models on your content, and to share it with others for that, unless you opt out.
 6. Deploy. Environment variable changes apply only to new deployments.
 
-### 4. Supabase redirect URLs
-
-In each Supabase project, open **Authentication > URL Configuration**.
-
-| Setting | Production project | Preview project |
-| --- | --- | --- |
-| Site URL | `https://<your-production-domain>` | `http://localhost:3000` |
-| Redirect URLs | `https://<your-production-domain>/auth/callback` | `https://*-<vercel-account-slug>.vercel.app/auth/callback` and `http://localhost:3000/auth/callback` |
-
-`<your-production-domain>` is the domain Vercel shows for production, such as `attendance-abc.vercel.app`. `<vercel-account-slug>` is the last part of any preview address: `attendance-git-some-branch-<slug>.vercel.app`.
-
-Keep the preview pattern out of the production project.
-
-### 5. Check it
+### 4. Check it
 
 1. Open the production site and sign in with the owner account. You should see **Owner** under your name and a **Managers** link straight away.
 2. In a private window, sign in with a different Google account. You should be asked how you will use Attendance. Choose **Request manager access**.
@@ -423,8 +397,8 @@ Keep the preview pattern out of the production project.
 
 `vercel.json` switches off deployments for every branch except `main`, because there is no preview database. To turn them on:
 
-1. Create the preview Supabase project and follow steps 1, 2 and 4 for it.
-2. In Vercel, add the **Preview** variables from step 3. They must point at the preview project. The build stops if they point at production.
+1. Create a second Neon project for previews and follow steps 1 and 2 for it.
+2. In Vercel, add the **Preview** variables from step 3. They must point at the preview project, and Google must list the preview's address. The build stops if they point at production.
 3. Delete the `git` part of `vercel.json`, but keep `crons`, and merge that change. Branches created after that get a preview for each push.
 
 ### Email (optional)
@@ -434,18 +408,16 @@ Without this, no emails are sent, manager pages say that email isn't set up, and
 1. Create a [Resend](https://resend.com) account. Under **Domains**, add a domain you own. Resend recommends a subdomain, such as `mail.example.com`. Add the DNS records it shows at your domain's provider, and wait until it is verified.
 2. Leave open and click tracking **off** for the domain. That is the default.
 3. Create an API key with sending access only, limited to that domain. [Team email](#team-email-optional) needs full access instead, because it also reads replies.
-4. Create a Supabase secret key as in step 4 of [GitHub activity](#github-activity-optional), unless you already have one. Access request emails work without it; weekly report emails do not.
-5. Make a long random secret for the daily job, for example with `openssl rand -hex 32`.
-6. In Vercel, add these for **Production** only, mark all except the sender as sensitive, then redeploy:
+4. Make a long random secret for the daily job, for example with `openssl rand -hex 32`.
+5. In Vercel, add these for **Production** only, mark all except the sender as sensitive, then redeploy:
 
    | Name | Value |
    | --- | --- |
    | `RESEND_API_KEY` | the key from step 3 |
    | `EMAIL_FROM` | a sender on that domain, such as `Attendance <attendance@mail.example.com>` |
-   | `SUPABASE_SECRET_KEY` | the key from step 4 |
-   | `CRON_SECRET` | the secret from step 5 |
+   | `CRON_SECRET` | the secret from step 4 |
 
-7. After the deployment, open the project's cron jobs in Vercel's settings. `/api/cron/emails` should be listed. Running it by hand is safe.
+6. After the deployment, open the project's cron jobs in Vercel's settings. `/api/cron/emails` should be listed. Running it by hand is safe.
 
 If you set this up before `EMAIL_FROM` existed, `ACCESS_REQUEST_EMAIL_FROM` still works. Add `EMAIL_FROM`, then delete the old one.
 
@@ -484,8 +456,7 @@ Without this, project and report pages say that GitHub isn't connected, and ever
 
 2. On the app's page, note the **App ID** and **Client ID**. Generate a **client secret** and a **private key**. The key downloads as a `.pem` file.
 3. **Install it.** Choose **Install App** in the app's menu, then NaskenAI, then **Only select repositories**, and pick the ones your projects use. The number at the end of the address of the page you land on (`.../settings/installations/<number>`) is the installation ID.
-4. **Create a Supabase secret key** in the production project under **Project Settings > API Keys**, in the section for secret keys. Use it for this app only, so that you can delete it without affecting anything else. Weekly report emails use the same key.
-5. In Vercel, add these for **Production** only, mark everything except the IDs and model as sensitive, then redeploy:
+4. In Vercel, add these for **Production** only, mark everything except the IDs and model as sensitive, then redeploy:
 
    | Name | Value |
    | --- | --- |
@@ -494,40 +465,43 @@ Without this, project and report pages say that GitHub isn't connected, and ever
    | `GITHUB_APP_CLIENT_ID` | the Client ID, which is not the App ID |
    | `GITHUB_APP_CLIENT_SECRET` | the client secret |
    | `GITHUB_APP_PRIVATE_KEY` | everything in the `.pem` file, including the first and last lines |
-   | `SUPABASE_SECRET_KEY` | the key from step 4 |
    | `ANTHROPIC_API_KEY` (optional) | turns on AI summaries |
    | `ANTHROPIC_MODEL` (optional) | a model to use in place of `claude-haiku-5-5` |
 
-6. Delete the `.pem` file from your computer. You can generate a new one at any time.
+5. Delete the `.pem` file from your computer. You can generate a new one at any time.
 
 To read a repository that belongs to another GitHub account or organisation, change the app to allow **Any account**. An owner over there then has to install it and choose the repository.
 
 ### Updating the hosted database
 
-Deploying never changes the database. When a pull request adds files to `supabase/migrations`, apply them just **before** merging, because the new code needs them:
+Deploying never changes the database. When a pull request adds files to `db/migrations`, apply them just **before** merging, because the new code needs them:
 
 ```sh
-npx supabase link --project-ref <production-ref>
-npx supabase db push --remote --dry-run   # should list only the new files
-npx supabase db push --remote
+npx neon@latest checkout production
+npx neon@latest env pull                # saves the owner's address in .env.local
+npm run db:migrate -- --production      # applies only what is missing, and lists it
+npx neon@latest data-api refresh-schema --branch production --database neondb
+npx neon@latest checkout <test branch>  # so that nothing else reaches production
 ```
+
+`select name from migrations.applied` lists what production has. A file that fails changes nothing.
 
 If a migration renames tables, the version already running stops working until the new one is deployed. Merge straight after the push.
 
 ### Custom domain (optional)
 
-Add the domain in Vercel (for example `attendance.nasken.ai`) and create the DNS record Vercel shows. Then update the production project's Site URL and Redirect URLs, and the privacy link in Google.
+Add the domain in Vercel (for example `attendance.nasken.ai`) and create the DNS record Vercel shows. Pages opened at any other address of the site then lead to `APP_URL`, because sign-in works at one address only. To make the change, set `APP_URL`, add the new address's `/api/auth/callback/google` in Google along with the new privacy link, and redeploy.
 
 ## Plans and limits
 
 | Service | Plan | What can stop the app |
 | --- | --- | --- |
 | Vercel | Hobby | [Personal or non-commercial use only](https://vercel.com/legal/terms). Vercel may disable a Hobby deployment at its discretion, or pause an account that goes over its limits. |
-| Supabase | Free | Pauses after a week without activity. 500 MB database, no automatic backups, two active projects. |
+| Neon | Free | 1 GB of data, 100 compute hours and 5 GB of traffic a month. Sleeps after 5 minutes without use, so the first page after a break takes a moment longer. Keeps 6 hours of history and makes no scheduled backups. |
 
-For business use, plan on **Vercel Pro** ($20 per developer a month) and **Supabase Pro** (from $25 a month). Prices were checked in December 2026.
+For business use, plan on **Vercel Pro** ($20 per developer a month) and a paid Neon plan, which has scheduled backups and a longer history. Vercel's price was checked in December 2026.
 
-Before real data goes in, set up the separate private repository `attendance-ops`. It keeps the production project awake and takes encrypted nightly backups. Until its first backup has run and you have restored it once, **there are no backups**.
+Before real data goes in, set up the separate private repository `attendance-ops`. It takes encrypted nightly backups. It was written for Supabase, so point it at Neon first. Until its first backup has run and you have restored it once, **there are no backups**.
 
 ## Changing the owner
 

@@ -3,7 +3,7 @@ import type { Activity } from "@/lib/activity";
 import { addDays } from "@/lib/dates";
 import { beginActivity, connectGitHub, failActivity, saveActivity, saveLogin, saveSummary, type ActivityRun } from "@/lib/privileged";
 import { addEmployeeRow, addProjectRow, createManager } from "../helpers/project-data";
-import { apiClient, createAuthUser, db, sql, stack, uniqueEmail } from "../helpers/supabase";
+import { apiClient, createAuthUser, db, sql, stack, uniqueEmail } from "../helpers/database";
 
 const snapshot: Activity = { repositories: [], cut: [] };
 let admin: ReturnType<typeof apiClient>;
@@ -11,9 +11,7 @@ let week: string;
 let lastAccount = Date.now() * 100;
 
 beforeAll(async () => {
-  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", stack.API_URL);
-  vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", stack.PUBLISHABLE_KEY);
-  vi.stubEnv("SUPABASE_SECRET_KEY", stack.SECRET_KEY);
+  for (const [name, value] of Object.entries(stack.env)) vi.stubEnv(name, value);
   admin = apiClient(await createManager());
   [{ week }] = await sql<{ week: string }>("select (date_trunc('week', now() at time zone 'Asia/Kolkata')::date - 7)::text as week");
 });

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addDays } from "@/lib/dates";
 import type { ReportGrid, ReportWeek } from "@/lib/weekly-reports";
 import { addEmployeeRow, addProjectRow, createManager, giveAccess } from "../helpers/project-data";
-import { apiClient, createAuthUser, createUserWithRole, db, ensureSuperAdmin, sql, uniqueEmail } from "../helpers/supabase";
+import { apiClient, createAuthUser, createUserWithRole, db, ensureSuperAdmin, sql, uniqueEmail } from "../helpers/database";
 
 let adminId: string;
 let thisWeek: string;

@@ -1,5 +1,4 @@
 import "server-only";
-import { createClient } from "@supabase/supabase-js";
 import type { Activity, Summary } from "@/lib/activity";
 import type { Database, Json } from "@/lib/database.types";
 import type { DigestPerson, WaitingEmail } from "@/lib/email-content";
@@ -7,20 +6,16 @@ import type { AnswerProblem, DeliveryStatus } from "@/lib/email-record";
 import type { SyncedPull } from "@/lib/github";
 import type { FeedItem } from "@/lib/ical";
 import type { ReviewRequestEmail } from "@/lib/reviews";
-import { supabaseEnv } from "@/lib/supabase/env";
+import { connect } from "@/lib/database/api";
 
 /**
- * The only file that may use the Supabase secret key, which skips every access
- * rule. It exports a few narrow functions and never the client itself. A test
+ * The only file that may act as the server, which may call the functions no
+ * person can. It exports a few narrow functions and never the client itself. A test
  * checks which files import it.
  */
-function secretClient() {
-  const key = process.env.SUPABASE_SECRET_KEY;
-  if (!key) throw new Error("SUPABASE_SECRET_KEY is not set");
-  return createClient<Database>(supabaseEnv().url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-}
+const secretClient = () => connect({ role: "service_role" });
 
-export const hasSecretKey = () => Boolean(process.env.SUPABASE_SECRET_KEY);
+export const hasSecretKey = () => Boolean(process.env.DATA_API_SIGNING_KEY);
 
 export type ActivityRun = {
   run: string;
@@ -318,4 +313,10 @@ export async function emailReviewRequests(profileId: string, requestIds: string[
 export async function unclaimReviewEmails(requestIds: string[]) {
   const { error } = await secretClient().rpc("unclaim_review_emails", { p_request_ids: requestIds });
   if (error) throw new Error("Could not record the review emails", { cause: error });
+}
+
+/** Records the size and type of a file, as the bucket itself reports them. */
+export async function confirmUpload(bucket: string, name: string, size: number, type: string) {
+  const { error } = await secretClient().rpc("confirm_upload", { p_bucket: bucket, p_name: name, p_size: size, p_type: type });
+  if (error) throw new Error("Could not record a file", { cause: error });
 }

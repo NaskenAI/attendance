@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { addDays, todayIn } from "@/lib/dates";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 import { mondayOf, previousRange, type Clock, type MyTime, type Range, type SharedEntry } from "@/lib/time";
 
 /** The viewer's clock, for the control on every page. */

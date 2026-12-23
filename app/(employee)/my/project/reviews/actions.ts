@@ -7,7 +7,7 @@ import { requireEmployee } from "@/lib/auth";
 import type { FormState } from "@/lib/forms";
 import { requestReviews } from "@/lib/review-requests";
 import { type EmailProblem, MAX_NOTE, MAX_REVIEWERS, type RequestProblem } from "@/lib/reviews";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 import { startSync } from "@/lib/sync-reviews";
 
 const schema = z.object({

@@ -2,7 +2,7 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { addDays, formatWeekday, todayIn } from "@/lib/dates";
 import { choose, expectNoSidewaysScroll, signInAs } from "../helpers/browser-session";
 import { addEmployeeRow, addProjectRow, giveAccess } from "../helpers/project-data";
-import { createAuthUser, createUserWithRole, sql, uniqueEmail } from "../helpers/supabase";
+import { createAuthUser, createUserWithRole, sql, uniqueEmail } from "../helpers/database";
 
 const zone = "Asia/Kolkata";
 const today = todayIn(zone);

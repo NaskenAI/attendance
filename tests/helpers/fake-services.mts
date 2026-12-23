@@ -8,6 +8,9 @@ let failNext = false;
 /** What Resend holds about received emails, set by a test. */
 const receivedEmails = new Map<string, unknown>();
 
+/** Private files, by path, as Neon's buckets keep them. */
+const files = new Map<string, { type: string; body: Buffer }>();
+
 const page = (nodes: unknown[]) => ({ pageInfo: { hasNextPage: false, endCursor: null }, nodes });
 const repository = {
   defaultBranchRef: { name: "main" },
@@ -59,6 +62,19 @@ createServer(async (request, response) => {
   const path = url.pathname;
 
   if (path === "/ready") return send(200, {});
+  if (path.startsWith("/feedback/") || path.startsWith("/knowledge/")) {
+    response.setHeader("Access-Control-Allow-Origin", "*").setHeader("Access-Control-Allow-Headers", "*").setHeader("Access-Control-Allow-Methods", "*");
+    if (request.method === "OPTIONS") return response.writeHead(204).end();
+    if (!url.searchParams.has("X-Amz-Signature")) return send(403, {});
+    if (request.method === "PUT") {
+      files.set(path, { type: request.headers["content-type"] ?? "", body: Buffer.concat(chunks) });
+      return send(200, {});
+    }
+    const file = files.get(path);
+    if (!file) return send(404, {});
+    response.writeHead(200, { "Content-Type": file.type, "Content-Length": file.body.length });
+    return response.end(request.method === "HEAD" ? undefined : file.body);
+  }
   if (path === "/fail-next") {
     failNext = true;
     return send(200, {});

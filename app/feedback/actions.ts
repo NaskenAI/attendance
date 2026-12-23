@@ -9,22 +9,23 @@ import { feedbackUpdateEmail } from "@/lib/email-content";
 import { appVersion } from "@/lib/feedback-data";
 import { feedbackPage } from "@/lib/feedback";
 import { readFields, type FormState } from "@/lib/forms";
+import { checkUpload, uploadLink, type ImageType } from "@/lib/private-files";
 import { appUrl, isReportEmailReady } from "@/lib/report-emails";
 import { requestOrigin } from "@/lib/request-origin";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 
 const tryAgain = "Not sent. Reload the page and try again.";
 
 /**
  * A one-time link to upload the screenshot straight to the private bucket, so a large image never passes through
- * the app's server. Storage checks the folder belongs to the person asking.
+ * the app's server. The database checks the folder belongs to the person asking.
  */
-export async function screenshotUpload(type: "image/png" | "image/jpeg"): Promise<{ path: string; token: string; url: string } | { message: string }> {
+export async function screenshotUpload(type: ImageType, size: number): Promise<{ path: string; url: string } | { message: string }> {
   const profile = await requireMember();
   const path = `${profile.id}/${crypto.randomUUID()}.${type === "image/png" ? "png" : "jpg"}`;
-  const { data, error } = await (await createClient()).storage.from("feedback").createSignedUploadUrl(path);
-  if (error || !data) return { message: "The screenshot couldn't be added. Send without it, or try again." };
-  return { path, token: data.token, url: data.signedUrl };
+  const url = await uploadLink("feedback", path, type, size);
+  if (!url) return { message: "The screenshot couldn't be added. Send without it, or try again." };
+  return { path, url };
 }
 
 export type FeedbackState = FormState<"kind" | "title" | "details" | "impact" | "page" | "time_zone" | "browser" | "screenshot">;
@@ -40,11 +41,12 @@ const schema = z.object({
 });
 
 export async function sendFeedback(_previous: FeedbackState, formData: FormData): Promise<FeedbackState> {
-  await requireMember();
+  const profile = await requireMember();
   const values = readFields(formData, ["kind", "title", "details", "impact", "page", "time_zone", "browser", "screenshot"]);
   const parsed = schema.safeParse(values);
   if (!parsed.success) return { values, errors: z.flattenError(parsed.error).fieldErrors };
   const { kind, title, details, impact, page, time_zone, browser, screenshot } = parsed.data;
+  if (screenshot?.startsWith(`${profile.id}/`)) await checkUpload("feedback", screenshot);
   const { data, error } = await (await createClient()).rpc("send_feedback", {
     p_kind: kind, p_title: title, p_details: details, p_impact: impact, p_page: page as string, p_app_version: appVersion() as string,
     p_time_zone: time_zone as string, p_browser: browser as string, p_screenshot: screenshot ?? undefined,

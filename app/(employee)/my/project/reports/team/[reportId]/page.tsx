@@ -7,7 +7,7 @@ import { markOpened } from "@/lib/attention-data";
 import { requireEmployee } from "@/lib/auth";
 import { getMyAccount } from "@/lib/my-account";
 import { formatWeek } from "@/lib/dates";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 import { getWeeklyReport } from "@/lib/weekly-report-data";
 
 export const metadata: Metadata = { title: "Team report" };

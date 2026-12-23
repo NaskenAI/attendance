@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addDays, todayIn } from "@/lib/dates";
 import { addEmployeeRow, addProjectRow, giveAccess } from "../helpers/project-data";
-import { apiClient, createUserWithRole, sql, uniqueEmail } from "../helpers/supabase";
+import { apiClient, createUserWithRole, sql, uniqueEmail } from "../helpers/database";
 
 const zone = "Asia/Kolkata";
 const today = todayIn(zone);

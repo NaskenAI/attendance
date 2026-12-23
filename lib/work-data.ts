@@ -1,5 +1,5 @@
 import "server-only";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 import type { BlockerDetails, CatchUp, MyWork, ProjectWork, WorkFilter, WorkItem, WorkItemDetails } from "@/lib/work";
 
 async function call<T>(name: string, args: Record<string, unknown> = {}) {

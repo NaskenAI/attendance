@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { addDays, todayIn } from "@/lib/dates";
 import { expectNoSidewaysScroll, openFromMenu, openMenu, signInAs } from "../helpers/browser-session";
 import { addEmployeeRow, addMeetingRow, addProjectRow, addScheduleRow, createManager, tick } from "../helpers/project-data";
-import { apiClient, createAuthUser, createUserWithRole, sql, uniqueEmail } from "../helpers/supabase";
+import { apiClient, createAuthUser, createUserWithRole, sql, uniqueEmail } from "../helpers/database";
 
 const everyDay = [1, 2, 3, 4, 5, 6, 7];
 const today = () => todayIn("Asia/Kolkata");

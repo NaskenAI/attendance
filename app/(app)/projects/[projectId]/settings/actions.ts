@@ -6,7 +6,7 @@ import { parseRepository } from "@/lib/activity";
 import { requireManager } from "@/lib/access";
 import { requireProjectViewer } from "@/lib/auth";
 import { readFields, type FormState } from "@/lib/forms";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 
 export type RepositoryState = FormState<"repository">;
 

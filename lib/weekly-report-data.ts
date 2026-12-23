@@ -2,7 +2,7 @@ import "server-only";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import type { PeriodChoice } from "@/lib/periods";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 import type { ReportGrid, ReportWeek } from "@/lib/weekly-reports";
 
 /** The signed-in employee's weeks, newest first. */

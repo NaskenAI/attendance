@@ -4,7 +4,7 @@ import { beginPullRefresh, beginPullSync, recordDelivery, savePullRequests, stop
 import { requestReviews } from "@/lib/review-requests";
 import { pullReport, reviewReport, reviewSentence, type MyReviews, type ProjectPulls, type ProjectReviews, type ReviewOptions } from "@/lib/reviews";
 import { addEmployeeRow, addProjectRow, createManager, giveAccess } from "../helpers/project-data";
-import { apiClient, createAuthUser, createUserWithRole, db, sql, stack, uniqueEmail } from "../helpers/supabase";
+import { apiClient, createAuthUser, createUserWithRole, db, sql, stack, uniqueEmail } from "../helpers/database";
 
 type Sent = { from: string; to: string; reply_to: string; subject: string; text: string; html: string; tags: { name: string; value: string }[] };
 type Coder = { id: string; email: string; profileId: string; githubId: number; api: ReturnType<typeof apiClient> };
@@ -18,9 +18,7 @@ let lastNumber = Date.now();
 let admin: ReturnType<typeof apiClient>;
 
 beforeAll(async () => {
-  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", stack.API_URL);
-  vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", stack.PUBLISHABLE_KEY);
-  vi.stubEnv("SUPABASE_SECRET_KEY", stack.SECRET_KEY);
+  for (const [name, value] of Object.entries(stack.env)) vi.stubEnv(name, value);
   vi.stubEnv("RESEND_API_KEY", "test-key");
   // Nothing leaves this machine: calls to the email service are caught here.
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {

@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeEach, expect, it, vi } from "vitest";
 import { notifyOfAccessRequest } from "@/lib/access-request-email";
-import { apiClient, createUserWithRole, db, SUPER_ADMIN_EMAIL } from "../helpers/supabase";
+import { apiClient, createUserWithRole, db, SUPER_ADMIN_EMAIL } from "../helpers/database";
 
 const realFetch = globalThis.fetch;
 let emails: { to: string; text: string }[];

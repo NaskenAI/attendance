@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addProjectRow, addEmployeeRow, giveAccess } from "../helpers/project-data";
-import { apiClient, createAuthUser, createUserWithRole, ensureSuperAdmin, sql, uniqueEmail } from "../helpers/supabase";
+import { apiClient, createAuthUser, createUserWithRole, ensureSuperAdmin, sql, uniqueEmail } from "../helpers/database";
 
 type Entry = { key: string; kind: string; title: string; overdue: boolean; hideable: boolean };
 type Attention = { todo: Entry[]; news: Entry[]; total: number; counts: Record<string, number>; open_panel: boolean; dismissed: string[] };

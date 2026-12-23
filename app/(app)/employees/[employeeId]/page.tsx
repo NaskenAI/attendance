@@ -12,7 +12,7 @@ import { requireProjectViewer } from "@/lib/auth";
 import { formatDay, todayIn } from "@/lib/dates";
 import { listPersonEmails } from "@/lib/email-data";
 import { shownName } from "@/lib/person-name";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 import { updateEmployee } from "../actions";
 import { EmployeeForm } from "../employee-form";
 import { EmployeeDetails } from "./details";

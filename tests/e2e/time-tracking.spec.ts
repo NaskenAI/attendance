@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { addDays, formatWeekday, todayIn } from "@/lib/dates";
 import { expectNoSidewaysScroll, openFromMenu, openMenu, signInAs } from "../helpers/browser-session";
 import { addEmployeeRow, addProjectRow, giveAccess } from "../helpers/project-data";
-import { createAuthUser, createUserWithRole, ensureSuperAdmin, sql, uniqueEmail } from "../helpers/supabase";
+import { createAuthUser, createUserWithRole, ensureSuperAdmin, sql, uniqueEmail } from "../helpers/database";
 
 /** A timezone where it is daytime now, so that a short shift does not run past midnight or 3 am. */
 const zone = ["Asia/Kolkata", "America/New_York", "Pacific/Auckland"].find((timeZone) => {

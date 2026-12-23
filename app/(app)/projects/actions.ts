@@ -6,7 +6,7 @@ import { z } from "zod";
 import { requireProjectViewer } from "@/lib/auth";
 import { readFields, type FormState } from "@/lib/forms";
 import { tidy } from "@/lib/employee-import";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 import { isTimeZone } from "@/lib/timezones";
 
 const projectSchema = z

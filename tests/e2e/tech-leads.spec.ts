@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { choose, expectNoSidewaysScroll, openMenu, signInAs } from "../helpers/browser-session";
 import { addEmployeeRow, addMeetingRow, addProjectRow, giveAccess, tick, uniqueCode } from "../helpers/project-data";
-import { createAuthUser, createUserWithRole, ensureSuperAdmin, roleOf, sql, uniqueEmail } from "../helpers/supabase";
+import { createAuthUser, createUserWithRole, ensureSuperAdmin, roleOf, sql, uniqueEmail } from "../helpers/database";
 
 const levelOf = async (id: string) =>
   (await sql("select level::text from public.project_access where profile_id = $1", [id])).map(({ level }) => level);

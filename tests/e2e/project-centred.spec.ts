@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { expectNoSidewaysScroll, openMenu, signInAs } from "../helpers/browser-session";
 import { addEmployeeRow, addMeetingRow, addProjectRow, createManager, giveAccess, tick } from "../helpers/project-data";
-import { createAuthUser, sql, uniqueEmail } from "../helpers/supabase";
+import { createAuthUser, sql, uniqueEmail } from "../helpers/database";
 
 /** An employee on a project with one meeting attended and one missed, and a colleague on another project. */
 async function setUp() {

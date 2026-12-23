@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { expectNoSidewaysScroll, openFromMenu, openMenu, signInAs } from "../helpers/browser-session";
 import { addEmployeeRow, addMeetingRow, addProjectRow, giveAccess, tick } from "../helpers/project-data";
-import { apiClient, createUserWithRole, ensureSuperAdmin, roleOf, sql, uniqueEmail, createAuthUser } from "../helpers/supabase";
+import { apiClient, createUserWithRole, ensureSuperAdmin, roleOf, sql, uniqueEmail, createAuthUser } from "../helpers/database";
 
 test("a manager of one project finds nothing at another's addresses", async ({ page, context }) => {
   const mine = await addProjectRow(`Mine ${Date.now()}`);
@@ -117,7 +117,7 @@ test("the owner gives access, and it counts at once", async ({ page, context }) 
   const admin = await createUserWithRole("admin");
   const [{ email, full_name }] = await sql("select email, full_name from public.profiles where id = $1", [admin]);
   const label = `${full_name ?? email}, ${name}`;
-  // More rows than one answer from Supabase holds. Checking 1,100 timezone names takes 20 seconds, so that is skipped.
+  // More rows than one answer from the database holds. Checking 1,100 timezone names takes 20 seconds, so that is skipped.
   await sql(`
     alter table public.projects disable trigger check_project_timezone;
     insert into public.projects (name, timezone, start_date, archived)

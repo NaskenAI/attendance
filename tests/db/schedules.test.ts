@@ -3,7 +3,7 @@ import { addDays, todayIn } from "@/lib/dates";
 import type { AttendanceReport, ListedMeeting } from "@/lib/report";
 import type { ProjectOverview } from "@/lib/project-home";
 import { addEmployeeRow, addMeetingRow, addProjectRow, addScheduleRow, createManager, tick } from "../helpers/project-data";
-import { apiClient, createUserWithRole, db, ensureSuperAdmin, sql } from "../helpers/supabase";
+import { apiClient, createUserWithRole, db, ensureSuperAdmin, sql } from "../helpers/database";
 
 type Api = ReturnType<typeof apiClient>;
 let api: Api;

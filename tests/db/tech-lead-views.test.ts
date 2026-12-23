@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addEmployeeRow, addMeetingRow, addProjectRow, createManager, giveAccess, tick } from "../helpers/project-data";
-import { apiClient, createAuthUser, db, ensureSuperAdmin, sql, uniqueEmail } from "../helpers/supabase";
+import { apiClient, createAuthUser, db, ensureSuperAdmin, sql, uniqueEmail } from "../helpers/database";
 
 // A tech lead of one project, given View on another by the Owner.
 let owner: string;

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { expectNoSidewaysScroll, openFromAccountMenu, signInAs } from "../helpers/browser-session";
 import { addEmployeeRow, addProjectRow, createManager } from "../helpers/project-data";
-import { apiClient, createAuthUser, sql, uniqueEmail } from "../helpers/supabase";
+import { apiClient, createAuthUser, sql, uniqueEmail } from "../helpers/database";
 
 test("share reports with the team, and change email settings", async ({ page, context, request }) => {
   const projectId = await addProjectRow(`Emails ${Date.now()}`);

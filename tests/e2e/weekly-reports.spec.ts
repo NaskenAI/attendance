@@ -4,7 +4,7 @@ import { addDays, formatWeek } from "@/lib/dates";
 import { periods } from "@/lib/periods";
 import { choose, expectNoSidewaysScroll, signInAs } from "../helpers/browser-session";
 import { addEmployeeRow, addProjectRow, createManager } from "../helpers/project-data";
-import { createAuthUser, sql, uniqueEmail } from "../helpers/supabase";
+import { createAuthUser, sql, uniqueEmail } from "../helpers/database";
 
 test("write, submit, reopen and submit a weekly report again", async ({ page, context }) => {
   const [{ monday }] = await sql<{ monday: string }>(

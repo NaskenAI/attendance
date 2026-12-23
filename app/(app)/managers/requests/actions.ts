@@ -5,7 +5,7 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { duplicateErrors, employeeCode, employeeName } from "@/lib/employees";
 import { readFields, type FormState } from "@/lib/forms";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 
 const approveFields = ["full_name", "employee_id", "project_id", "start_date"] as const;
 const approveSchema = z.object({

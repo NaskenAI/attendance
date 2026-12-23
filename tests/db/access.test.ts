@@ -7,7 +7,7 @@ import {
   db,
   ensureSuperAdmin,
   sql,
-} from "../helpers/supabase";
+} from "../helpers/database";
 
 const tables = ["projects", "project_access", "project_schedules", "employees", "meetings", "attendance", "employee_requests", "weekly_reports", "project_repositories", "github_accounts", "report_activity", "project_files", "email_settings", "email_log"] as const;
 const code = uniqueCode();

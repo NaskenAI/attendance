@@ -3,7 +3,7 @@ import { addDays, todayIn } from "@/lib/dates";
 import type { SharedToDo, ToDo } from "@/lib/to-dos";
 import type { Item } from "@/lib/timeline";
 import { addEmployeeRow, addMeetingRow, addProjectRow, addScheduleRow, giveAccess } from "../helpers/project-data";
-import { apiClient, createAuthUser, createUserWithRole, db, ensureSuperAdmin, sql, uniqueEmail } from "../helpers/supabase";
+import { apiClient, createAuthUser, createUserWithRole, db, ensureSuperAdmin, sql, uniqueEmail } from "../helpers/database";
 
 /*
  * Every kind of item that can be shared, with every setting, against every kind

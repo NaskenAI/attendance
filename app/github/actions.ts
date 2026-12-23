@@ -6,7 +6,7 @@ import { canManage, getOwnRecords, requireManager } from "@/lib/access";
 import { getMyGitHub } from "@/lib/activity-data";
 import { startCollecting } from "@/lib/collect-activity";
 import { getSyncState, listRepositories } from "@/lib/review-data";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 import { refreshRepositories, startSync } from "@/lib/sync-reviews";
 
 /** Collects a report's activity again, for its author or someone who manages the project. */

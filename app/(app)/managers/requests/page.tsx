@@ -11,7 +11,7 @@ import { requireAdmin } from "@/lib/auth";
 import { formatDate } from "@/lib/dates";
 import { matchKey } from "@/lib/employee-import";
 import { listEmployees } from "@/lib/employees";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 import { PeopleTabs } from "@/app/(app)/employees/people-tabs";
 import { AdminTabs } from "../admin-tabs";
 import { ApproveRequest, RejectRequest } from "./request-forms";

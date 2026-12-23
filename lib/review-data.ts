@@ -1,7 +1,7 @@
 import "server-only";
 import { notFound, redirect } from "next/navigation";
 import type { MyReviews, ProjectPulls, ProjectReviews, ReviewOptions, ReviewPeriodChoice } from "@/lib/reviews";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 
 /** Longer than any sync can take. The database lets someone try again after this. */
 const STUCK_AFTER_MS = 2 * 60_000;

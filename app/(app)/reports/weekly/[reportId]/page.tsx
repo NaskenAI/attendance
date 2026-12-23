@@ -9,7 +9,7 @@ import { WeekStatus } from "@/components/week-status";
 import { canManage, getOwnRecords, homeCrumb } from "@/lib/access";
 import { requireProjectViewer } from "@/lib/auth";
 import { formatDateTime, formatWeek } from "@/lib/dates";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 import { getWeeklyReport } from "@/lib/weekly-report-data";
 import { ReopenForm } from "./reopen-form";
 

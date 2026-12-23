@@ -1,4 +1,4 @@
-import { createUserWithRole, sql } from "./supabase";
+import { createUserWithRole, sql } from "./database";
 
 const managers: string[] = [];
 const projects: string[] = [];

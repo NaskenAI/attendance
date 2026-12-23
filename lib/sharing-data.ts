@@ -1,6 +1,6 @@
 import "server-only";
 import type { Sharing, SharedKind } from "@/lib/sharing";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/database/server";
 
 /** The viewer's usual setting for one kind of item. */
 export async function getSharing(kind: SharedKind) {
